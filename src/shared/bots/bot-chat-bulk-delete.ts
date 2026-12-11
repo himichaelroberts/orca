@@ -3,9 +3,10 @@
 import type { OrcaChatDeleteRefusal } from '../agent-session/chat-deletion/orca-chat-delete'
 import { botChatOffersDelete, type BotChatTreeChat } from './bot-chat-tree'
 
-/** `home`: anyone's Home Chat; `running`: replying or waiting on someone; `menu-only`: no chat to
- *  delete (a terminal run), or one the row's menu doesn't offer; `gone`: no longer listed. */
-export type BotChatBulkSkip = 'home' | 'running' | 'menu-only' | 'gone'
+/** `home`: anyone's Home Chat; `running`: replying or waiting on someone; `workers`: workers it
+ *  started still run; `menu-only`: no chat to delete (a terminal run), or one the row's menu doesn't
+ *  offer; `gone`: no longer listed. */
+export type BotChatBulkSkip = 'home' | 'running' | 'workers' | 'menu-only' | 'gone'
 
 export function botChatBulkSkipReason(chat: BotChatTreeChat | undefined): BotChatBulkSkip | null {
   if (!chat) {
@@ -17,20 +18,24 @@ export function botChatBulkSkipReason(chat: BotChatTreeChat | undefined): BotCha
   if (!botChatOffersDelete(chat)) {
     return 'menu-only'
   }
-  return chat.live === 'idle' ? null : 'running'
+  if (chat.live !== 'idle') {
+    return 'running'
+  }
+  return chat.running.length > 0 || chat.runningTotal > 0 ? 'workers' : null
 }
 
 export function botChatBulkSelectable(chat: BotChatTreeChat): boolean {
   return botChatBulkSkipReason(chat) === null
 }
 
-/** The selection kept to chats still listed and still selectable, so a chat that starts a turn drops out. */
+/** The selection kept to chats still shown and still selectable: one hidden by a search or a fold,
+ *  or that starts a turn, drops out, so a delete only takes rows the owner sees checked. */
 export function pruneBotChatSelection(
   selected: ReadonlySet<string>,
-  chats: readonly BotChatTreeChat[]
+  shown: readonly BotChatTreeChat[]
 ): ReadonlySet<string> {
   const kept = new Set(
-    chats
+    shown
       .filter((chat) => selected.has(chat.chatId) && botChatBulkSelectable(chat))
       .map((c) => c.chatId)
   )

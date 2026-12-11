@@ -24,6 +24,9 @@ export function botChatBulkSkipText(t: Translate, reason: BotChatBulkSkip): stri
   if (reason === 'running') {
     return t('bots.chats.select.runningBlocked', "A running chat can't be picked")
   }
+  if (reason === 'workers') {
+    return t('bots.chats.select.workersBlocked', "A chat whose workers still run can't be picked")
+  }
   return t('bots.chats.select.menuOnlyBlocked', "This chat can't be deleted in a batch")
 }
 
@@ -67,6 +70,7 @@ export function BotChatsSelectBar({
   selected,
   allState,
   selectableCount,
+  offline,
   onToggleAll,
   onDone
 }: {
@@ -76,6 +80,7 @@ export function BotChatsSelectBar({
   selected: ReadonlySet<string>
   allState: boolean | 'indeterminate'
   selectableCount: number
+  offline: boolean
   onToggleAll: () => void
   onDone: () => void
 }): React.JSX.Element {
@@ -114,7 +119,7 @@ export function BotChatsSelectBar({
       <Button
         variant="destructive"
         size="xs"
-        disabled={selectedCount === 0 || deleting}
+        disabled={selectedCount === 0 || deleting || offline}
         onClick={onDelete}
       >
         <Trash2 />

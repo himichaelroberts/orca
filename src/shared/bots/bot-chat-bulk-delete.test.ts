@@ -37,6 +37,7 @@ describe('bot chat bulk delete', () => {
     chat('replying', { live: 'replying' }),
     chat('needs-you', { live: 'needs-you' }),
     chat('run', { origin: 'automation', run: { automationId: 'a', runId: 'r' } }),
+    chat('with-workers', { runningTotal: 1 }),
     chat('a'),
     chat('b', { closed: true })
   ]
@@ -49,10 +50,10 @@ describe('bot chat bulk delete', () => {
     expect([...toggleAllBotChats(all, listed)]).toEqual([])
   })
 
-  it('drops a picked chat once it starts a turn or leaves the list', () => {
-    const picked = new Set(['a', 'b'])
-    const now = [chat('a', { live: 'replying' })]
-    expect([...pruneBotChatSelection(picked, now)]).toEqual([])
+  it('drops a picked chat once it starts a turn or is no longer shown', () => {
+    const picked = new Set(['a', 'b', 'c'])
+    const shown = [chat('a', { live: 'replying' }), chat('c')]
+    expect([...pruneBotChatSelection(picked, shown)]).toEqual(['c'])
   })
 
   it('re-reads the list before each delete and never deletes a chat that became live or Home', async () => {

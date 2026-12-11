@@ -11,6 +11,27 @@ import {
   type BotChatBulkDeleteReport
 } from '../../../../../shared/bots/bot-chat-bulk-delete'
 import { prepareOrcaChatDelete } from './orca-chat-delete'
+import { orcaChatDeleteRefusalText } from '../../../../../shared/agent-session/chat-deletion/orca-chat-delete'
+
+/** Why some chats stayed: changed since the pick (kept, never stopped), then the host's own refusal. */
+function bulkDeleteMissedText(report: BotChatBulkDeleteReport): string {
+  const refusal = report.refused[0]?.reason
+  return [
+    report.skipped.length > 0
+      ? translate(
+          'chats.bulkDelete.skippedWhy',
+          'Kept chats that started running or changed since you picked them.'
+        )
+      : null,
+    refusal === undefined
+      ? null
+      : refusal === 'failed'
+        ? translate('chats.delete.failed', "Couldn't delete the chat")
+        : orcaChatDeleteRefusalText(translate, refusal)
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
 
 /** Null when nothing ran: the owner cancelled, or the host can't delete chats. */
 export function useDeleteOrcaChats(): (
@@ -79,12 +100,7 @@ export function useDeleteOrcaChats(): (
             count,
             defaultValue_one: 'Deleted {{deleted}} of {{count}} chat'
           }),
-          {
-            description: translate(
-              'chats.bulkDelete.partialWhy',
-              'Skipped chats that are running, a Home Chat, or still owed to an orchestration.'
-            )
-          }
+          { description: bulkDeleteMissedText(report) }
         )
       }
       return report

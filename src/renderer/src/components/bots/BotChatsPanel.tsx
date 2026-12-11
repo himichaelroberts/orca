@@ -170,7 +170,7 @@ export function BotChatsTab({
   // A search lists the chats it found by their own words, then the workers it found by title.
   const chatHits = found.filter((hit) => hit.matches === null)
   const shownChats = chatHits.map((hit) => hit.chat)
-  const select = useChatSelection(bot, chats)
+  const select = useChatSelection(bot, shownChats)
   const allState = botChatSelectAllState(select.selected, shownChats)
   const selectableCount = shownChats.filter((chat) => botChatBulkSkipReason(chat) === null).length
   const workerHits = found.flatMap(({ chat, matches }) =>
@@ -201,7 +201,7 @@ export function BotChatsTab({
               adornment={entries ? 'trailing' : 'none'}
               disabled={offline}
             />
-            {entries && !select.on ? (
+            {entries ? (
               <BotChatsPersonFilter
                 entries={entries}
                 pick={pick}
@@ -233,6 +233,7 @@ export function BotChatsTab({
             selected={select.selected}
             allState={allState}
             selectableCount={selectableCount}
+            offline={offline}
             onToggleAll={() => select.setSelected(toggleAllBotChats(select.selected, shownChats))}
             onDone={select.stop}
           />
@@ -329,13 +330,19 @@ export function BotChatsTab({
   )
 }
 
-/** Select mode over the tab's chats; a chat that starts a turn or leaves the list drops out of it. */
-function useChatSelection(bot: Bot, chats: readonly BotChatTreeChat[]) {
+/** Select mode over the shown chats; one hidden, or that starts a turn, drops out for good. */
+function useChatSelection(bot: Bot, shown: readonly BotChatTreeChat[]) {
   const t = useTranslate()
   const hostReason = useOrcaChatDeleteHostReason(bot.hostId)
   const [on, setOn] = useState(false)
   const [picked, setSelected] = useState<ReadonlySet<string>>(() => new Set())
-  const selected = useMemo(() => pruneBotChatSelection(picked, chats), [picked, chats])
+  const selected = useMemo(() => pruneBotChatSelection(picked, shown), [picked, shown])
+  // Kept pruned, so a chat that finishes its turn doesn't come back checked on its own.
+  useEffect(() => {
+    if (selected !== picked) {
+      setSelected(selected)
+    }
+  }, [selected, picked])
   return {
     on,
     selected,

@@ -32614,7 +32614,8 @@
         "done": "Done",
         "homeBlocked": "A Home Chat is deleted from its own menu",
         "runningBlocked": "A running chat can't be picked",
-        "menuOnlyBlocked": "This chat can't be deleted in a batch"
+        "menuOnlyBlocked": "This chat can't be deleted in a batch",
+        "workersBlocked": "A chat whose workers still run can't be picked"
       }
     },
     "cloudSignIn": {
@@ -34013,7 +34014,7 @@
       "done_other": "Deleted {{count}} chats",
       "partial_one": "Deleted {{deleted}} of {{count}} chat",
       "partial_other": "Deleted {{deleted}} of {{count}} chats",
-      "partialWhy": "Skipped chats that are running, a Home Chat, or still owed to an orchestration."
+      "skippedWhy": "Kept chats that started running or changed since you picked them."
     }
   },
   "activityBar": {
