@@ -1,6 +1,6 @@
 // A bot page's Chats tab: search (with a person filter on a shared bot) on top, then every chat as one folded row, its workers behind a chevron.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { ListChecks, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
@@ -43,6 +43,19 @@ import {
   sameBotPersonPick,
   type BotChatPersonPick
 } from '../../../../shared/bots/bot-chat-people'
+import {
+  botChatBulkSkipReason,
+  botChatSelectAllState,
+  pruneBotChatSelection,
+  toggleAllBotChats
+} from '../../../../shared/bots/bot-chat-bulk-delete'
+import { useOrcaChatDeleteHostReason } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
+import {
+  BotChatsSelectBar,
+  botChatBulkSkipText,
+  type BotChatRowSelection
+} from './BotChatsSelectBar'
+import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 
 const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMemo, useState })
 
@@ -156,6 +169,10 @@ export function BotChatsTab({
   const searching = query.trim() !== ''
   // A search lists the chats it found by their own words, then the workers it found by title.
   const chatHits = found.filter((hit) => hit.matches === null)
+  const shownChats = chatHits.map((hit) => hit.chat)
+  const select = useChatSelection(bot, shownChats)
+  const allState = botChatSelectAllState(select.selected, shownChats)
+  const selectableCount = shownChats.filter((chat) => botChatBulkSkipReason(chat) === null).length
   const workerHits = found.flatMap(({ chat, matches }) =>
     matches
       ? [...chat.running, ...chat.finished]
@@ -171,8 +188,8 @@ export function BotChatsTab({
       >
         {/* Outside the fieldset, so its settings open offline too and say what's unavailable. */}
         {offline ? <OfflineHeader bot={bot} /> : null}
-        <div className="relative px-0.5 pb-2">
-          <div className="relative min-w-0">
+        <div className="flex items-center gap-1 px-0.5 pb-2">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
@@ -195,7 +212,32 @@ export function BotChatsTab({
               />
             ) : null}
           </div>
+          {/* An older paired host can't delete chats, so it has nothing to select for. */}
+          {select.on || select.hostReason ? null : (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t('bots.chats.select.start', 'Select chats')}
+              title={t('bots.chats.select.start', 'Select chats')}
+              disabled={offline || chats.length === 0}
+              onClick={select.start}
+            >
+              <ListChecks />
+            </Button>
+          )}
         </div>
+        {select.on ? (
+          <BotChatsSelectBar
+            hostId={bot.hostId}
+            chats={chats}
+            selected={select.selected}
+            allState={allState}
+            selectableCount={selectableCount}
+            offline={offline}
+            onToggleAll={() => select.setSelected(toggleAllBotChats(select.selected, shownChats))}
+            onDone={select.stop}
+          />
+        ) : null}
         <fieldset disabled={offline} className="contents">
           {chats.length === 0 && tree.state !== 'ready' ? (
             // A host still connecting has nothing to say yet: its chats are loading, not unreadable.
@@ -225,6 +267,7 @@ export function BotChatsTab({
               unfolded={searching ? null : unfolded.has(chat.chatId)}
               onFold={(open) => fold(chat.chatId, open)}
               loadMore={tree.loadMore}
+              selection={select.on ? select.rowSelection(chat) : undefined}
             />
           ))}
           {workerHits.length > 0 ? (
@@ -285,4 +328,46 @@ export function BotChatsTab({
       </div>
     </BotUsageLimitStopsContext.Provider>
   )
+}
+
+/** Select mode over the shown chats; one hidden, or that starts a turn, drops out for good. */
+function useChatSelection(bot: Bot, shown: readonly BotChatTreeChat[]) {
+  const t = useTranslate()
+  const hostReason = useOrcaChatDeleteHostReason(bot.hostId)
+  const [on, setOn] = useState(false)
+  const [picked, setSelected] = useState<ReadonlySet<string>>(() => new Set())
+  const selected = useMemo(() => pruneBotChatSelection(picked, shown), [picked, shown])
+  // Kept pruned, so a chat that finishes its turn doesn't come back checked on its own.
+  useEffect(() => {
+    if (selected !== picked) {
+      setSelected(selected)
+    }
+  }, [selected, picked])
+  return {
+    on,
+    selected,
+    hostReason,
+    setSelected,
+    start: () => setOn(true),
+    stop: () => {
+      setOn(false)
+      setSelected(new Set())
+    },
+    rowSelection: (chat: BotChatTreeChat): BotChatRowSelection => {
+      const skip = botChatBulkSkipReason(chat)
+      return {
+        checked: selected.has(chat.chatId),
+        blockedReason: skip ? botChatBulkSkipText(t, skip) : null,
+        onToggle: (checked) => {
+          const next = new Set(selected)
+          if (checked) {
+            next.add(chat.chatId)
+          } else {
+            next.delete(chat.chatId)
+          }
+          setSelected(next)
+        }
+      }
+    }
+  }
 }
