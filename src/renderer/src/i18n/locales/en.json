@@ -32603,6 +32603,18 @@
         "label": "Filter by person",
         "you": "You",
         "everyone": "Everyone"
+      },
+      "select": {
+        "start": "Select chats",
+        "all": "Select all",
+        "one": "Select {{name}}",
+        "count_one": "{{count}} selected",
+        "count_other": "{{count}} selected",
+        "delete": "Delete",
+        "done": "Done",
+        "homeBlocked": "A Home Chat is deleted from its own menu",
+        "runningBlocked": "A running chat can't be picked",
+        "menuOnlyBlocked": "This chat can't be deleted in a batch"
       }
     },
     "cloudSignIn": {
@@ -33988,6 +34000,20 @@
       "groupRoom": "A group room's chat can't be deleted",
       "workerOwed": "An orchestration still waits on this chat",
       "home": "A managed agent's Home Chat can't be deleted"
+    },
+    "bulkDelete": {
+      "title_one": "Delete {{count}} chat?",
+      "title_other": "Delete {{count}} chats?",
+      "descriptionHost_one": "Permanently removes {{count}} chat from {{host}}. This can't be undone. Its agent's own transcript, memory, items and workers stay.",
+      "descriptionHost_other": "Permanently removes {{count}} chats from {{host}}. This can't be undone. Their agents' own transcripts, memory, items and workers stay.",
+      "description_one": "Permanently removes {{count}} chat. This can't be undone. Its agent's own transcript, memory, items and workers stay.",
+      "description_other": "Permanently removes {{count}} chats. This can't be undone. Their agents' own transcripts, memory, items and workers stay.",
+      "action": "Delete {{count}}",
+      "done_one": "Deleted {{count}} chat",
+      "done_other": "Deleted {{count}} chats",
+      "partial_one": "Deleted {{deleted}} of {{count}} chat",
+      "partial_other": "Deleted {{deleted}} of {{count}} chats",
+      "partialWhy": "Skipped chats that are running, a Home Chat, or still owed to an orchestration."
     }
   },
   "activityBar": {
