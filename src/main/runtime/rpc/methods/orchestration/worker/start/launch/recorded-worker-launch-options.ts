@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../../../../../../../shared/schema/lazy-zod-schema'
 
 const RecordedStartOptions = lazyZodSchema(() =>

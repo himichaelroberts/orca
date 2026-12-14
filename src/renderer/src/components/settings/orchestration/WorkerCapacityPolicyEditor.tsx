@@ -9,6 +9,19 @@ import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import type { WorkerCapacityPolicy } from '../../../../../shared/orchestration/worker-capacity-policy'
 import { useTranslate } from '../../../i18n/use-translate'
 
+async function saveWorkerCapacityPolicy(
+  onSave: (policy: WorkerCapacityPolicy) => Promise<void>,
+  policy: WorkerCapacityPolicy,
+  setSaving: (saving: boolean) => void
+): Promise<void> {
+  setSaving(true)
+  try {
+    await onSave(policy)
+  } finally {
+    setSaving(false)
+  }
+}
+
 export function WorkerCapacityPolicyEditor({
   policy,
   disabled,
@@ -143,14 +156,7 @@ export function WorkerCapacityPolicyEditor({
         </Button>
         <Button
           disabled={locked || !valid || JSON.stringify(normalized) === JSON.stringify(policy)}
-          onClick={async () => {
-            setSaving(true)
-            try {
-              await onSave(normalized)
-            } finally {
-              setSaving(false)
-            }
-          }}
+          onClick={() => saveWorkerCapacityPolicy(onSave, normalized, setSaving)}
         >
           {t('settings.workerCapacity.save', 'Save routes')}
         </Button>

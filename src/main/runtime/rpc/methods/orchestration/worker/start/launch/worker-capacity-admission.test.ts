@@ -1,7 +1,9 @@
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { createWorkerReleaseFixture } from '../../release/worker-release.test-fixture'
 import { parseRecordedWorkerLaunchOptions } from './worker-launch-preferences'
 import { routeWorkerByCapacity } from './worker-capacity-routing'
+
+afterEach(() => vi.useRealTimers())
 
 it('refuses an unconfigured automatic start without allocating a worker or worktree', async () => {
   const { runtime, db, call } = createWorkerReleaseFixture()
@@ -48,7 +50,8 @@ it('rehydrates the persisted effective automatic choice for retry instead of ran
 })
 
 it('preflights the concrete route and fences a changed account without reranking or allocating', async () => {
-  const now = Date.now()
+  const now = 1_800_000_000_000
+  vi.useFakeTimers({ now })
   let current = true
   const settings = {
     agentDefaultSurface: 'chat',
