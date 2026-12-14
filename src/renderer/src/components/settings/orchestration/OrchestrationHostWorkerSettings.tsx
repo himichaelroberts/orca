@@ -1,4 +1,5 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import { WorkerCapacityPolicyEditor } from './WorkerCapacityPolicyEditor'
 import { NumberField, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import {
@@ -44,6 +45,7 @@ export function OrchestrationHostWorkerSettings({
     updateFailedMessage: getHostSettingUpdateFailedMessage(hostLabel, t)
   }
   const depth = useHostSetting({ ...host, settingKey: 'nestedWorkerMaxDepth' })
+  const capacity = useHostSetting({ ...host, settingKey: 'workerCapacityPolicy' })
   const autoRelease = useHostSetting({
     ...host,
     settingKey: 'orchestrationWorkerAutoReleaseEnabled'
@@ -68,6 +70,17 @@ export function OrchestrationHostWorkerSettings({
   const approvalsState = approvals.readOnly ? 'read-only' : approvals.setting.state
   return (
     <>
+      <WorkerCapacityPolicyEditor
+        key={`${JSON.stringify(hostScope.target)}:${JSON.stringify(capacity.setting)}`}
+        policy={
+          'value' in capacity.setting
+            ? capacity.setting.value
+            : { version: 1, enabled: false, candidates: [] }
+        }
+        disabled={capacity.readOnly || capacity.setting.state !== 'ready' || !hostScope.available}
+        note={note(capacity.readOnly ? 'read-only' : capacity.setting.state)}
+        onSave={capacity.update}
+      />
       <NumberField
         label={getNestedWorkerDepthTitle(t)}
         description={note(depthState) ?? getNestedWorkerDepthDescription(t)}

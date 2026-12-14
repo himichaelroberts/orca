@@ -151,6 +151,7 @@ export async function requestCodexBackendUsage(
         })
   return {
     provider: 'codex',
+    usageMetadata: { subscriptionQuotaPool: 'codex' },
     session,
     weekly,
     monthly,

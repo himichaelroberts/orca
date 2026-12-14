@@ -1,3 +1,4 @@
+import { capacityRoutingEnabled, capacityRefusal } from './worker-capacity-admission'
 import { isTuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import {
   isTuiAgentEnabled,
@@ -57,8 +58,12 @@ const TERMINAL_WITH_AGENT_REFUSAL =
 
 export function validateFederatedWorkerStartPlacement(
   params: WorkerStartInput,
-  createsWorktree: boolean
+  createsWorktree: boolean,
+  runtime: OrcaRuntimeService
 ): void {
+  if (params.inheritedCapacityStandard || capacityRoutingEnabled(runtime, params)) {
+    throw capacityRefusal('federated_capacity_routing_unsupported')
+  }
   if (createsWorktree && !params.repo) {
     throw new OrchestrationError(
       'invalid_argument',

@@ -1,6 +1,6 @@
+import { prepareLocalCapacityWorkerLaunch } from './launch/worker-capacity-routing'
 import { createLocalWorkerStartDispatch } from './local-worker-start-dispatch'
 import type { RpcCallerScope } from '../../../../callers/rpc-caller-scope'
-import { resolveLocalWorkerStartLaunch } from './launch/worker-opencode-model-preflight'
 import type { OrcaRuntimeService } from '../../../../../orca-runtime'
 import type { OrchestrationDb } from '../../../../../orchestration/db/orchestration-db'
 import type {
@@ -15,7 +15,6 @@ import {
   refuseUnmatchedWorkerSelector,
   workerStartTargetLabel
 } from './worker-start-selector-refusal'
-import { preflightWorkerLaunchMode } from './launch/worker-agent-host-preflight'
 import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import { EXISTING_WORKTREE_SETUP, placeWorkerAgent } from './placement/worker-start-agent-placement'
 import { resolveExistingWorkerWorkspace } from './placement/folder-worktree-placement'
@@ -77,7 +76,7 @@ export async function startLocalWorker(args: {
   const recordStart = prepareWorkerStartCard(runtime, callerSession)
   // `--terminal` names a party: a chat by its `/clear` root address, as its Dispatch does.
   const terminal = args.params.terminal && resolveDispatchAssigneeParty(args.params.terminal, db)
-  const params = terminal ? { ...args.params, terminal: terminal.address } : args.params
+  let params = terminal ? { ...args.params, terminal: terminal.address } : args.params
   const chat = terminal ? chatAssigneeOf(terminal) : null
   const requestedWorktree =
     params.worktree ?? (await explicitWorkerWorkspace(runtime, db, terminal))
@@ -91,19 +90,6 @@ export async function startLocalWorker(args: {
   const existingWorktree =
     requestedWorktree === 'current' ? `id:${coordinatorWorktreeId}` : requestedWorktree
   const targetLabel = workerStartTargetLabel({ ...args.params, createsWorktree, requestedWorktree })
-  const resolvedLaunch = await resolveLocalWorkerStartLaunch({
-    params,
-    createsWorktree,
-    existingWorktree,
-    reopensTerminal: followUp?.reopensTerminal,
-    targetLabel,
-    runtime,
-    resolveTarget: async () =>
-      createsWorktree
-        ? { repo: (await creationTargetFor(coordinatorWorktreeId)).repoSelector }
-        : { worktree: existingWorktree }
-  })
-  const { agent } = resolvedLaunch
   const creationTarget = createsWorktree
     ? await creationTargetFor(coordinatorWorktreeId)
     : undefined
@@ -121,21 +107,30 @@ export async function startLocalWorker(args: {
       resolvedWorktreeId: resolvedWorktree?.id
     })
   }
-  const preflight = await preflightWorkerLaunchMode({
+  const { capacity, resolvedLaunch, preflight } = await prepareLocalCapacityWorkerLaunch({
     ...args,
     params,
-    agent,
+    chat,
     resolvedWorktree,
     creationTarget,
-    chat,
+    createsWorktree,
+    existingWorktree,
+    followUp: Boolean(followUp),
     reopensTerminal: followUp?.reopensTerminal,
-    resolvedLaunch
+    targetLabel,
+    resolveTarget: async () =>
+      createsWorktree
+        ? { repo: (await creationTargetFor(coordinatorWorktreeId)).repoSelector }
+        : { worktree: existingWorktree }
   })
+  params = capacity?.params ?? params
+  const { agent } = resolvedLaunch
   let { mode } = preflight
   const { launch, warning: retryLaunchWarning } = preflight
   if (followUp?.retainedChat) {
     await runtime.ensureStructuredAgentSessionHost()
   }
+  await capacity?.assertCurrent(true)
   const { run, started, retained, effects } = createLocalWorkerStartDispatch(args, {
     params,
     requestedWorktree,
@@ -182,6 +177,9 @@ export async function startLocalWorker(args: {
   }
   try {
     placed = await placeWorkerAgent({
+      capacityAdmission: capacity
+        ? (worktreeId) => capacity.assertCurrent(false, worktreeId)
+        : undefined,
       runtime,
       db,
       dispatchId: started.dispatch.id,
@@ -252,6 +250,7 @@ export async function startLocalWorker(args: {
       bindTerminal()
     }
     const handOver = async (deliveryDeadline = readinessDeadline): Promise<unknown> => {
+      await capacity?.assertCurrent(false, placement.worktree.id)
       bindTerminal()
       if (workerChat) {
         rebindReusedStructuredWorker(handle, db)

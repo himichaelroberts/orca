@@ -96,6 +96,8 @@ export type AgentLaunchPreferences = {
   model?: string
   effort?: string
   mode?: string
+  fastMode?: 'false'
+  serviceTier?: 'default'
 }
 
 export const OPENCODE_RESUME_PREFERENCES_REFUSAL =

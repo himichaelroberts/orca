@@ -13,4 +13,8 @@ export abstract class RuntimeProjectLaunchContext extends RuntimeWorktreeLineage
     const repo = await this.resolveRepoSelector(repoSelector)
     return detectProjectLaunchContext(this.requireStore(), repo, onlyTuiAgent)
   }
+
+  async workerCapacityProjectPath(repoSelector: string): Promise<string> {
+    return (await this.resolveRepoSelector(repoSelector)).path
+  }
 }

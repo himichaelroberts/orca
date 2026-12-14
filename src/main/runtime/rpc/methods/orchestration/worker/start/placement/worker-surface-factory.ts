@@ -1,4 +1,5 @@
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
+import { capacityRefusal } from '../launch/worker-capacity-admission'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
 import { workerTabPerson } from '../../../../../../../bots/team-share/chat-tab-person'
@@ -17,6 +18,7 @@ export type WorkerStructuredSession = Awaited<
 >
 
 type WorkerSurfaceFactoryArgs = {
+  capacityAdmission?: (worktreeId?: string) => Promise<void>
   runtime: OrcaRuntimeService
   db: OrchestrationDb
   dispatchId: string
@@ -45,6 +47,7 @@ export function workerSurfaceFactory(
   }
   return {
     createStructuredSession: async ({ worktreeId }) => {
+      await args.capacityAdmission?.(worktreeId)
       recordSurfaceStage(worktreeId)
       const dispatch = args.db.getDispatchContextById(args.dispatchId)
       const session = await createStructuredWorkerSessionForWorktree({
@@ -65,6 +68,9 @@ export function workerSurfaceFactory(
       }
     },
     createTerminalAgent: async ({ worktreeId }) => {
+      if (args.capacityAdmission) {
+        throw capacityRefusal('terminal_fallback_unsupported', undefined, false)
+      }
       recordSurfaceStage(worktreeId)
       const dispatch = args.db.getDispatchContextById(args.dispatchId)
       const terminal = await createExistingWorktreeWorkerTerminal({
