@@ -1,3 +1,7 @@
+import {
+  WORKER_CAPACITY_RUNTIME_CAPABILITY,
+  workerCapacityRequested
+} from '../../../shared/orchestration/worker-capacity-policy'
 import type { CommandHandler } from '../../dispatch/dispatch'
 import { printResult } from '../../output/command-result-output'
 import { withReceiptNext } from '../receipt-next-text'
@@ -38,9 +42,26 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
     const terminal = getPresentStringFlag(flags, 'terminal')
     const model = getOptionalStringFlag(flags, 'model')
     const effort = getOptionalStringFlag(flags, 'effort')
-    if (model || effort) {
+    const capacity = getPresentStringFlag(flags, 'capacity')
+    const agent = getOptionalStringFlag(flags, 'agent')
+    const retryOf = getOptionalStringFlag(flags, 'retry-of')
+    if (capacity !== undefined && capacity !== 'auto' && capacity !== 'fixed') {
+      throw new RuntimeClientError('invalid_argument', '--capacity must be auto or fixed.')
+    }
+    const automatic = workerCapacityRequested(
+      { capacity, agent, model, effort, terminal, retryOf },
+      undefined
+    )
+    if (automatic || model || effort) {
       const status = await client.call<RuntimeStatus>('status.get')
+      if (automatic && !status.result.capabilities?.includes(WORKER_CAPACITY_RUNTIME_CAPABILITY)) {
+        throw new RuntimeClientError(
+          'incompatible_runtime',
+          'The connected runtime does not support worker capacity routing. Update the execution host.'
+        )
+      }
       if (
+        (model || effort) &&
         !status.result.capabilities?.includes(
           ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY
         )
@@ -77,11 +98,12 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
       displayName: getOptionalStringFlag(flags, 'display-name'),
       comment: getOptionalStringFlag(flags, 'comment'),
       setup: getOptionalStringFlag(flags, 'setup'),
-      agent: getOptionalStringFlag(flags, 'agent'),
+      agent,
+      capacity,
       model,
       effort,
       terminal,
-      retryOf: getOptionalStringFlag(flags, 'retry-of'),
+      retryOf,
       timeoutMs: getOptionalPositiveIntegerValueFlag(flags, 'timeout-ms'),
       run: getOptionalStringFlag(flags, 'run'),
       from: await resolveCoordinatorTerminalHandle(flags, cwd, client),

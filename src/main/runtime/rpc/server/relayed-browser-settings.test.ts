@@ -43,6 +43,11 @@ afterEach(async () => {
 const person = [ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY]
 // A value each desktop-only key accepts that differs from its default.
 const written = {
+  workerCapacityPolicy: {
+    version: 1,
+    enabled: true,
+    candidates: [{ agent: 'claude', model: 'opus' }]
+  },
   artifactSharingEnabled: true,
   agentSkillSharingEnabled: true,
   nestedWorkerMaxDepth: 9,

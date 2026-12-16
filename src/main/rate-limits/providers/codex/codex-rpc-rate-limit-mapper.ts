@@ -32,6 +32,9 @@ export function mapCodexRpcRateLimits(wrapper: RpcRateLimitsResponse): ProviderR
   const planType = wrapper?.rateLimits?.planType
   return {
     provider: 'codex',
+    ...(wrapper.rateLimits?.limitId == null || wrapper.rateLimits.limitId === 'codex'
+      ? { usageMetadata: { subscriptionQuotaPool: 'codex' as const } }
+      : {}),
     session,
     weekly,
     monthly,

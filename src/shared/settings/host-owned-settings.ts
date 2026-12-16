@@ -1,4 +1,8 @@
 import * as z from 'zod'
+import {
+  HOST_WORKER_SETTING_SHAPE,
+  HOST_WORKER_SETTING_DEFAULTS
+} from './host-owned-worker-settings'
 import type { GlobalSettings } from './global-settings-types'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { HOST_OWNED_INTEGRATIONS, type HostOwnedIntegration } from './host-owned-integrations'
@@ -9,7 +13,6 @@ import {
 } from './provider-account-order-schema'
 import { PausedAccountsSchema } from './paused-accounts'
 import { DEFAULT_NATIVE_CHAT_IDLE_STOP_MINUTES } from '../native-chat/settings/native-chat-idle-stop'
-import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
 import {
   DEFAULT_TERMINAL_THEME_DARK,
   DEFAULT_TERMINAL_THEME_LIGHT,
@@ -146,6 +149,7 @@ export function nextAutomaticAccountSwitchState(
 
 /** Settings a host reads for its own work, so Settings edits them on the host its picker names. */
 const HostOwnedSettingsSchema = z.object({
+  ...HOST_WORKER_SETTING_SHAPE,
   branchPrefix: z.enum(['git-username', 'custom', 'none']),
   branchPrefixCustom: z.string(),
   nestWorkspaces: z.boolean(),
@@ -176,10 +180,6 @@ const HostOwnedSettingsSchema = z.object({
   antigravityServerAutoUpdateEnabled: z.boolean(),
   artifactSharingEnabled: z.boolean(),
   agentSkillSharingEnabled: z.boolean(),
-  nestedWorkerMaxDepth: z.number().int().min(1),
-  orchestrationWorkerAutoReleaseEnabled: z.boolean(),
-  // The host that runs a worker answers its permission prompts, so the value must live there.
-  orchestrationCoordinatorApprovalsEnabled: z.boolean(),
   giteaApiBaseUrl: z.string().nullable()
 } satisfies { [K in keyof GlobalSettings]?: z.ZodType<Exclude<GlobalSettings[K], undefined>> })
 
@@ -188,6 +188,7 @@ export type HostOwnedSettingKey = keyof HostOwnedSettings
 
 /** What the host acts on when its profile has no value. */
 const HOST_OWNED_SETTING_FALLBACKS: HostOwnedSettings = {
+  ...HOST_WORKER_SETTING_DEFAULTS,
   branchPrefix: 'git-username',
   branchPrefixCustom: '',
   nestWorkspaces: true,
@@ -214,9 +215,6 @@ const HOST_OWNED_SETTING_FALLBACKS: HostOwnedSettings = {
   antigravityServerAutoUpdateEnabled: true,
   artifactSharingEnabled: false,
   agentSkillSharingEnabled: false,
-  nestedWorkerMaxDepth: NESTED_WORKER_MAX_DEPTH_DEFAULT,
-  orchestrationWorkerAutoReleaseEnabled: true,
-  orchestrationCoordinatorApprovalsEnabled: false,
   giteaApiBaseUrl: null
 }
 
@@ -239,6 +237,7 @@ export type ReportedHostOwnedSettings = Omit<HostOwnedSettings, WithholdableHost
 
 /** These limit what agents and the CLI may do, so only a person at a paired Orca desktop app may change them. */
 export const PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS: readonly HostOwnedSettingKey[] = [
+  'workerCapacityPolicy',
   'artifactSharingEnabled',
   'agentSkillSharingEnabled',
   'nestedWorkerMaxDepth',

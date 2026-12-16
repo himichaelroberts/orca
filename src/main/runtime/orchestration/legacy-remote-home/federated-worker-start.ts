@@ -68,7 +68,7 @@ export async function startFederatedWorker(args: FederatedWorkerStartRequest): P
   const createMode = worktree === 'new-top-level' || worktree === 'new-child' ? worktree : undefined
   const createsWorktree = createMode !== undefined
   assertWorkerLaunchPreferencesCreateTerminal(params)
-  validateFederatedWorkerStartPlacement(params, createsWorktree)
+  validateFederatedWorkerStartPlacement(params, createsWorktree, runtime)
   const server = await runtime.resolveOrchestrationWorkerServer(params.on as string)
   const pairingFence = { expectedEnvironmentPairingRevision: server.pairingRevision }
   const budgets = resolveFederatedWorkerStartBudgets(params.timeoutMs)

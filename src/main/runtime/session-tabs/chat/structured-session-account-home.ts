@@ -1,3 +1,8 @@
+import { readWorkerCapacityAccount } from '../../agent-session/installation/worker-capacity-account'
+import {
+  hostShellEnvironment,
+  hostShellEnvironmentRevision
+} from '../../agent-session/environment/structured-agent-shell-environment'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { structuredAgentRuntimeMetadata } from '../../agent-session/installation/structured-agent-runtime-metadata'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
@@ -13,6 +18,26 @@ import { getCompatibleSelectedCodexHomePath } from '../../../ipc/pty/host-env/co
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 
 export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRuntimeWithStructuredSessionCliWriterHost {
+  async readWorkerCapacityAccount(provider: 'claude' | 'codex', workspacePath: string) {
+    return readWorkerCapacityAccount(
+      provider,
+      {
+        rateLimits: () => this.accounts.usageRateLimits(),
+        settings: () => this.requireStore().getSettings(),
+        shellEnvironment: () => hostShellEnvironment(true),
+        shellEnvironmentRevision: hostShellEnvironmentRevision,
+        claudeLaunchEnv: (value) => this.structuredAgentLaunchEnv('claude', value)
+      },
+      () => this.resolveStructuredAgentAccountHome(provider, 'read'),
+      workspacePath,
+      await resolveHostStructuredAgentLaunchEnvironment(
+        provider,
+        this.requireStore().getSettings(),
+        true
+      )
+    )
+  }
+
   // Single-flight and memoized per host Codex selection so concurrent/repeated non-Codex spawns prepare once.
   private preparedNonCodexChatCodexHome: {
     key: string

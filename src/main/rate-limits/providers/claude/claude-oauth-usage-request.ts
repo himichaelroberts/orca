@@ -220,6 +220,7 @@ export async function fetchClaudeOAuthUsage(
   const weekly = mapClaudeUsageWindow(data.seven_day, 10080)
   return {
     provider: 'claude',
+    usageMetadata: { subscriptionQuotaPool: 'claude' },
     session,
     weekly,
     fableWeekly: mapFableWeeklyWindow(data),

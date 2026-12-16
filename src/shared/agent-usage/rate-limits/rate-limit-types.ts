@@ -96,6 +96,7 @@ export type UsageReadingAccount = {
 }
 
 export type UsageRateLimitMetadata = {
+  subscriptionQuotaPool?: 'claude' | 'codex'
   source?: UsageRateLimitSource
   attemptedSources?: UsageRateLimitSource[]
   failureKind?: UsageRateLimitFailureKind

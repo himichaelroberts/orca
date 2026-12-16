@@ -1,3 +1,4 @@
+import type { WorkerCapacitySettings } from '../orchestration/worker-capacity-policy'
 import type { ProviderAccountOrder } from '../agent-accounts/provider-account-order'
 import type { PausedAccounts } from './paused-accounts'
 import type { WorkspaceChatHistorySettings } from './workspace-chat-history-settings'
@@ -112,6 +113,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   BrowserUseGlobalSettings &
   PerfNoticeGlobalSettings &
   NestedWorkerDepthSettings &
+  WorkerCapacitySettings &
   AgentWorkspaceTrustSettings &
   KeybindingGlobalSettings &
   WorkspaceCleanupPolicySettings &

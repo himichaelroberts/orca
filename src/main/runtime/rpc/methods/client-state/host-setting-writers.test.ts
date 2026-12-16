@@ -39,6 +39,7 @@ afterEach(async () => {
 })
 
 const before = {
+  workerCapacityPolicy: undefined,
   artifactSharingEnabled: false,
   agentSkillSharingEnabled: false,
   nestedWorkerMaxDepth: 4,
@@ -46,6 +47,11 @@ const before = {
   orchestrationCoordinatorApprovalsEnabled: false
 }
 const after = {
+  workerCapacityPolicy: {
+    version: 1,
+    enabled: true,
+    candidates: [{ agent: 'claude', model: 'opus' }]
+  },
   artifactSharingEnabled: true,
   agentSkillSharingEnabled: true,
   nestedWorkerMaxDepth: 9,

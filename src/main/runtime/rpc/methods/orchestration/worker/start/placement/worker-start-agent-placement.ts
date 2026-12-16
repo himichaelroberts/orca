@@ -1,4 +1,5 @@
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
+import { capacityRefusal } from '../launch/worker-capacity-admission'
 /** Use the shared executor for new workers; structured worktrees omit startup agent, then resolve host support before chat creation.
  * Keep worker lineage/effects and background presentation in factories; caller passes the pre-decided mode.
  * Structured create refusals fail start through the worker error contract instead of silently downgrading. */
@@ -48,6 +49,7 @@ export type WorkerAgentPlacement = {
 }
 
 type WorkerAgentPlacementArgs = {
+  capacityAdmission?: (worktreeId?: string) => Promise<void>
   runtime: OrcaRuntimeService
   db: OrchestrationDb
   dispatchId: string
@@ -179,6 +181,10 @@ async function launchWorkerAgent(
           })
         },
         createWorktree: async ({ startupAgent, promisedAgentChat, onWorkspaceCreated }) => {
+          if (args.capacityAdmission && startupAgent) {
+            throw capacityRefusal('terminal_fallback_unsupported', undefined, false)
+          }
+          await args.capacityAdmission?.()
           created = await createWorkerWorktree({
             runtime: args.runtime,
             db: args.db,

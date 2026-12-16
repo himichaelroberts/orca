@@ -3189,6 +3189,17 @@
         "readFailed": "Could not read config: {{message}}",
         "readFileFallback": "Could not read config file"
       }
+    },
+    "workerCapacity": {
+      "title": "Choose workers by available capacity",
+      "description": "For new Chat workers, choose from the routes below using this host’s fresh subscription usage. Explicit launch choices and existing workers keep their target.",
+      "order": "Add eligible agent and model pairs in tie order. Leave the switch off to use these pairs only with --capacity auto.",
+      "agent": "Agent",
+      "model": "Model ID",
+      "remove": "Remove",
+      "support": "Requires Chat mode, a managed account and a model verified on this host. Supports standard Claude families and Codex gpt-5.5 / gpt-5.2-codex. Unknown quota pools and remote execution routes are refused.",
+      "add": "Add route",
+      "save": "Save routes"
     }
   },
   "menu": {
