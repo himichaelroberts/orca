@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 import {
   chooseWorkerCapacity,
+  workerCapacityModelOptions,
+  workerCapacityQuotaPool,
   workerCapacityRequested,
   workerCapacityUsage
 } from './worker-capacity-policy'
@@ -129,4 +131,34 @@ it('requires the selected model pool, including Fable-specific windows, without 
       now
     )
   ).toEqual({ reason: 'quota_exhausted' })
+})
+
+it('offers only models the validator accepts, host-listed first, and keeps a saved unknown value', () => {
+  for (const agent of ['claude', 'codex'] as const) {
+    for (const option of workerCapacityModelOptions(agent, undefined)) {
+      expect(workerCapacityQuotaPool({ agent, model: option.id })).toBe(agent)
+    }
+  }
+  expect(workerCapacityModelOptions('codex', undefined)).toEqual([
+    { id: 'gpt-5.5', label: 'Codex GPT-5.5 (gpt-5.5)', status: 'supported' },
+    { id: 'gpt-5.2-codex', label: 'Codex GPT-5.2 Codex (gpt-5.2-codex)', status: 'supported' }
+  ])
+  expect(
+    workerCapacityModelOptions(
+      'claude',
+      ['sonnet', 'claude-opus-5-5', 'default', 'gpt-5.5', 'sonnet'],
+      'claude-sonet-4'
+    ).map(({ id, label, status }) => `${status}:${id}:${label}`)
+  ).toEqual([
+    'listed:sonnet:Claude Sonnet (sonnet)',
+    'listed:claude-opus-5-5:Claude Opus 5.5 (claude-opus-5-5)',
+    'supported:opus:Claude Opus (opus)',
+    'supported:haiku:Claude Haiku (haiku)',
+    'supported:fable:Claude Fable (fable)',
+    'unsupported:claude-sonet-4:claude-sonet-4'
+  ])
+  expect(workerCapacityModelOptions('codex', ['gpt-5.5'], 'gpt-5.5').map((o) => o.status)).toEqual([
+    'listed',
+    'supported'
+  ])
 })

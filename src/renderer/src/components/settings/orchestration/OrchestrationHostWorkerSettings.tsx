@@ -1,5 +1,9 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { WorkerCapacityPolicyEditor } from './WorkerCapacityPolicyEditor'
+import { useAgentSettingsModelCatalog } from '../../agent/launch-settings/use-agent-settings-model-catalog'
+import { finishedListingIds } from '../../../../../shared/agent-session/options/model-catalog/structured-agent-session-listing-verified-ids'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import { NumberField, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import {
@@ -29,6 +33,15 @@ type OrchestrationHostWorkerSettingsProps = {
   updateSettings: (updates: Partial<GlobalSettings>) => void | Promise<void>
 }
 
+/** Ids the host's finished listing names; admission still re-lists per workspace before launch. */
+function useHostListedModels(
+  agent: TuiAgent,
+  target: RuntimeClientTarget | null
+): readonly string[] | undefined {
+  const { catalog, usesSeedModels } = useAgentSettingsModelCatalog(agent, target)
+  return catalog && !usesSeedModels ? finishedListingIds(catalog) : undefined
+}
+
 /** A coordinator's own host enforces these, so the rows read and write the host Settings shows. */
 export function OrchestrationHostWorkerSettings({
   hostScope,
@@ -46,6 +59,9 @@ export function OrchestrationHostWorkerSettings({
   }
   const depth = useHostSetting({ ...host, settingKey: 'nestedWorkerMaxDepth' })
   const capacity = useHostSetting({ ...host, settingKey: 'workerCapacityPolicy' })
+  const catalogTarget = hostScope.available ? hostScope.target : null
+  const claudeModels = useHostListedModels('claude', catalogTarget)
+  const codexModels = useHostListedModels('codex', catalogTarget)
   const autoRelease = useHostSetting({
     ...host,
     settingKey: 'orchestrationWorkerAutoReleaseEnabled'
@@ -79,6 +95,7 @@ export function OrchestrationHostWorkerSettings({
         }
         disabled={capacity.readOnly || capacity.setting.state !== 'ready' || !hostScope.available}
         note={note(capacity.readOnly ? 'read-only' : capacity.setting.state)}
+        listedModels={{ claude: claudeModels, codex: codexModels }}
         onSave={capacity.update}
       />
       <NumberField

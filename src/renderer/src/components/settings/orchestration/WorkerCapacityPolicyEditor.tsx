@@ -2,11 +2,23 @@ import { useState } from 'react'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import { TUI_AGENT_DISPLAY_NAMES } from '../../../../../shared/agent-launch/catalog/tui-agent-display-names'
 import { Button } from '../../ui/button'
-import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue
+} from '../../ui/select'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
-import type { WorkerCapacityPolicy } from '../../../../../shared/orchestration/worker-capacity-policy'
+import {
+  workerCapacityModelOptions,
+  type WorkerCapacityCandidate,
+  type WorkerCapacityModelOption,
+  type WorkerCapacityPolicy
+} from '../../../../../shared/orchestration/worker-capacity-policy'
 import { useTranslate } from '../../../i18n/use-translate'
 
 async function saveWorkerCapacityPolicy(
@@ -22,15 +34,22 @@ async function saveWorkerCapacityPolicy(
   }
 }
 
+export type WorkerCapacityListedModels = Partial<
+  Record<WorkerCapacityCandidate['agent'], readonly string[]>
+>
+
 export function WorkerCapacityPolicyEditor({
   policy,
   disabled,
   note,
+  listedModels,
   onSave
 }: {
   policy: WorkerCapacityPolicy
   disabled: boolean
   note?: string
+  /** Model ids the host's finished listing names, per agent; absent when it has none. */
+  listedModels?: WorkerCapacityListedModels
   onSave: (policy: WorkerCapacityPolicy) => Promise<void>
 }): React.JSX.Element {
   const t = useTranslate()
@@ -88,7 +107,7 @@ export function WorkerCapacityPolicyEditor({
                 setDraft({
                   ...draft,
                   candidates: draft.candidates.map((c, i) =>
-                    i === index ? { ...c, agent: value } : c
+                    i === index && c.agent !== value ? { ...c, agent: value, model: '' } : c
                   )
                 })
               }}
@@ -104,22 +123,36 @@ export function WorkerCapacityPolicyEditor({
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <Label htmlFor={`capacity-model-${index}`}>
-              {t('settings.workerCapacity.model', 'Model ID')}
+              {t('settings.workerCapacity.model', 'Model')}
             </Label>
-            <Input
-              id={`capacity-model-${index}`}
+            <Select
               value={candidate.model}
               disabled={locked}
-              maxLength={512}
-              onChange={(event) => {
+              onValueChange={(value) => {
                 setDraft({
                   ...draft,
                   candidates: draft.candidates.map((c, i) =>
-                    i === index ? { ...c, model: event.target.value } : c
+                    i === index ? { ...c, model: value } : c
                   )
                 })
               }}
-            />
+            >
+              <SelectTrigger id={`capacity-model-${index}`} className="w-full">
+                <SelectValue
+                  placeholder={t('settings.workerCapacity.modelPlaceholder', 'Choose a model')}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                <WorkerCapacityModelItems
+                  options={workerCapacityModelOptions(
+                    candidate.agent,
+                    listedModels?.[candidate.agent],
+                    candidate.model
+                  )}
+                  hostListed={listedModels?.[candidate.agent] !== undefined}
+                />
+              </SelectContent>
+            </Select>
           </div>
           <Button
             variant="ghost"
@@ -162,5 +195,48 @@ export function WorkerCapacityPolicyEditor({
         </Button>
       </div>
     </div>
+  )
+}
+
+function WorkerCapacityModelItems({
+  options,
+  hostListed
+}: {
+  options: readonly WorkerCapacityModelOption[]
+  hostListed: boolean
+}): React.JSX.Element {
+  const t = useTranslate()
+  const groups = [
+    {
+      status: 'listed',
+      label: t('settings.workerCapacity.listedGroup', 'Listed on this host')
+    },
+    {
+      status: 'supported',
+      label: hostListed
+        ? t('settings.workerCapacity.unlistedGroup', 'Not listed on this host yet')
+        : t('settings.workerCapacity.supportedGroup', 'Supported models')
+    },
+    {
+      status: 'unsupported',
+      label: t('settings.workerCapacity.unsupportedGroup', 'Saved, not supported')
+    }
+  ] as const
+  return (
+    <>
+      {groups.map((group) => {
+        const items = options.filter((option) => option.status === group.status)
+        return items.length ? (
+          <SelectGroup key={group.status}>
+            <SelectLabel>{group.label}</SelectLabel>
+            {items.map((option) => (
+              <SelectItem key={option.id} value={option.id}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        ) : null
+      })}
+    </>
   )
 }
