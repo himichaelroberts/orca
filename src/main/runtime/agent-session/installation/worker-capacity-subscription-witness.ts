@@ -1,4 +1,4 @@
-import { readFile, stat, realpath } from 'node:fs/promises'
+import { readFile, realpath } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
@@ -59,59 +59,64 @@ function subscriptionConfig(provider: 'claude' | 'codex', raw: string): boolean 
   }
 }
 
-/** Unmodeled project/provider configuration cannot borrow a managed account's subscription meter. */
+export type WorkerSubscriptionWitness =
+  | { witness: string }
+  | { refusal: 'auth_env' | 'account_home' | 'provider_config' | 'project_config'; path?: string }
+
+/** Provider configuration that changes billing cannot borrow a managed account's subscription meter. */
 export async function workerSubscriptionWitness(
   provider: 'claude' | 'codex',
   home: AgentSessionAccountHome,
   workspacePath: string,
   env: NodeJS.ProcessEnv,
   systemHome = homedir()
-): Promise<string | undefined> {
+): Promise<WorkerSubscriptionWitness> {
   if (nonSubscriptionEnvironment(env)) {
-    return undefined
+    return { refusal: 'auth_env' }
   }
   const path = agentSessionAccountHomePath(home)
   if (!path) {
-    return undefined
+    return { refusal: 'account_home' }
   }
-  const configs = [
-    ...new Set([
-      join(path, provider === 'claude' ? 'settings.json' : 'config.toml'),
-      join(systemHome, provider === 'claude' ? '.claude/settings.json' : '.codex/config.toml')
-    ])
-  ]
-  const contents = await Promise.all(configs.map(configText))
-  if (contents.some((raw) => raw === undefined || !subscriptionConfig(provider, raw))) {
-    return undefined
+  const configs = new Map<string, string>()
+  for (const config of new Set([
+    join(path, provider === 'claude' ? 'settings.json' : 'config.toml'),
+    join(systemHome, provider === 'claude' ? '.claude/settings.json' : '.codex/config.toml')
+  ])) {
+    const raw = await configText(config)
+    if (raw === undefined || !subscriptionConfig(provider, raw)) {
+      return { refusal: 'provider_config', path: config }
+    }
+    configs.set(config, raw)
   }
+  const witness = createHash('sha256')
+    .update(JSON.stringify([...configs]))
+    .digest('hex')
+  const files =
+    provider === 'claude'
+      ? ['.claude/settings.json', '.claude/settings.local.json']
+      : ['.codex/config.toml']
   for (const root of new Set([
     workspacePath,
     await realpath(workspacePath).catch(() => workspacePath)
   ])) {
-    let directory = root
-    for (;;) {
-      const files =
-        provider === 'claude'
-          ? ['.claude/settings.json', '.claude/settings.local.json']
-          : ['.codex/config.toml']
+    // Why: every workspace under home reaches the user config, so ancestors are judged by content, not presence.
+    // Validate-only: hashing them would tie the witness to one checkout and fail admission in the new worktree.
+    for (let directory = root; ; directory = dirname(directory)) {
       for (const file of files) {
-        const absent = await stat(join(directory, file)).then(
-          () => false,
-          (error: unknown) =>
-            Boolean(
-              error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT'
-            )
-        )
-        if (!absent) {
-          return undefined
+        const config = join(directory, file)
+        if (configs.has(config)) {
+          continue
+        }
+        const raw = await configText(config)
+        if (raw === undefined || !subscriptionConfig(provider, raw)) {
+          return { refusal: 'project_config', path: config }
         }
       }
-      const parent = dirname(directory)
-      if (parent === directory) {
+      if (dirname(directory) === directory) {
         break
       }
-      directory = parent
     }
   }
-  return createHash('sha256').update(JSON.stringify(contents)).digest('hex')
+  return { witness }
 }
