@@ -37,6 +37,11 @@ the link's owner and repo. It picks, in order:
 2. A project whose remote has the same repo name under another owner, such as a clone of upstream
    opening its fork's pull request.
 
+A server reads a PR through a project only when the PR's repo is that project's `origin` or
+`upstream` remote. For any other match, such as a fork's PR opened through a clone of upstream,
+Orca reads the conversation by owner and repo instead, on the same host and then this computer.
+Files and Checks are not available for that PR.
+
 Ties go to the chat's own project, then to the chat's host. Hidden projects and projects on a
 paired Orca server count. If nothing matches, Orca says so and offers **Open on GitHub**.
 
