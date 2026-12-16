@@ -15,6 +15,7 @@ import type { TaskSourceContext } from '../../../../../shared/work-items/task-so
 import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../../../../../shared/github/repositories/repository-identity'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { callGitHubTargetOperation } from './github-work-item-target-request'
+import { withPullRequestSlugFallback } from './github-pull-request-slug-details'
 import {
   GITHUB_EXACT_OPERATION_UNSUPPORTED,
   matchesGitHubWorkItemTarget,
@@ -234,14 +235,15 @@ export async function lookupGitHubWorkItemDetailsForSource(
           sourceContext
         )
       : null
+  const target: RuntimeClientTarget =
+    args.target ??
+    (runtimeHost
+      ? { kind: 'environment', environmentId: runtimeHost.environmentId }
+      : { kind: 'local' })
   let result: GitHubWorkItemDetails | null
   try {
     result = await callGitHubTargetOperation<GitHubWorkItemDetails | null>({
-      target:
-        args.target ??
-        (runtimeHost
-          ? { kind: 'environment', environmentId: runtimeHost.environmentId }
-          : { kind: 'local' }),
+      target,
       ownerRepo: args.ownerRepo,
       expectedGhAccount: args.expectedGhAccount,
       canonical: args.canonical ?? false,
@@ -282,6 +284,9 @@ export async function lookupGitHubWorkItemDetailsForSource(
       return null
     }
     throw error
+  }
+  if (args.type === 'pr' && args.ownerRepo && !args.canonical) {
+    result = await withPullRequestSlugFallback(result, target, args.ownerRepo, args.number)
   }
   if (args.accepts?.() === false) {
     return null
