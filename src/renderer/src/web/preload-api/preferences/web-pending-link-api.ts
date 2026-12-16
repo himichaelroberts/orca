@@ -7,5 +7,7 @@ export const WEB_PENDING_LINK_API = {
   onBotLinkPending: () => noopUnsubscribe,
   consumePendingBotLink: () => Promise.resolve(null),
   onOpenPluginInstallLink: () => noopUnsubscribe,
-  consumePendingPluginInstallLink: () => Promise.resolve(null)
+  consumePendingPluginInstallLink: () => Promise.resolve(null),
+  onOpenPullRequestLink: () => noopUnsubscribe,
+  consumePendingPullRequestLink: () => Promise.resolve(null)
 }

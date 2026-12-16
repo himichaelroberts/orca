@@ -12,13 +12,18 @@ import { NATIVE_CHAT_CI_RESULT_LINES_SETTING_SECTION_ID } from '../../../setting
 import { NativeChatCardHideButton } from '../disclosure/NativeChatCardHideButton'
 import { NativeChatEventRow } from '../events/NativeChatEventRow'
 import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
+import { clickNativeChatPullRequestRow } from '../../links/actions/native-chat-pull-request-row-link'
+import type { PullRequestDeepLinkTab } from '../../../../../../shared/github/pull-request-deep-link'
 
 function LineLink({
   href,
+  pullRequestTab,
   className,
   children
 }: {
   href: string
+  /** Set on the PR's own link: a plain click opens that tab of Orca's PR page. */
+  pullRequestTab?: PullRequestDeepLinkTab
   className?: string
   children: React.ReactNode
 }): React.JSX.Element {
@@ -26,7 +31,11 @@ function LineLink({
   return (
     <a
       href={href}
-      onClick={(event) => onLinkClick?.(event, href)}
+      onClick={(event) =>
+        pullRequestTab
+          ? clickNativeChatPullRequestRow(event, href, onLinkClick, pullRequestTab)
+          : onLinkClick?.(event, href)
+      }
       className={cn(
         'rounded-sm text-chat-foreground-faint underline-offset-2 hover:text-chat-foreground hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
         className
@@ -71,7 +80,11 @@ export function NativeChatPullRequestEventLine({
       {event ? (
         // Only the lead and PR name truncate, so the commit link always stays reachable.
         <span className="flex min-w-0">
-          <LineLink href={pullRequestEventPullRequestUrl(event)} className="min-w-0 truncate">
+          <LineLink
+            href={pullRequestEventPullRequestUrl(event)}
+            pullRequestTab="checks"
+            className="min-w-0 truncate"
+          >
             {failing
               ? t('components.native-chat.ciResultLine.failingLead', 'CI failing on')
               : t('components.native-chat.ciResultLine.greenLead', 'CI green on')}{' '}
