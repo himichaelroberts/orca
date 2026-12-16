@@ -105,14 +105,17 @@ export function BotChatContextMenu({
   bot,
   chat,
   onOpen,
+  disabled = false,
   children
 }: {
   bot: Bot
   chat: BotChatTreeChat
   onOpen: () => void
+  /** Select mode keeps the menu shut, so a right-click can't delete one chat mid-pick. */
+  disabled?: boolean
   children: React.ReactElement
 }): React.JSX.Element {
-  if (!botChatHasMenu(chat)) {
+  if (disabled || !botChatHasMenu(chat)) {
     return children
   }
   return (

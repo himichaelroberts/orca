@@ -31,6 +31,7 @@ import { BotChatPaging, FOLD_TOGGLE_CLASS, MENU_TAKES_PLACE } from './BotChatRow
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
 import { openWorkspaceChatRow } from './bot-session-open'
+import { BotChatSelectBox, type BotChatRowSelection } from './BotChatsSelectBar'
 
 /** A chat row's second line, as the Chats tab shows it (the `@` list's chat rows too). With
  *  `liveAtEnd`, the chat's live state is left to the line's end (`ChatRowLive`), so the preview stays. */
@@ -207,7 +208,8 @@ export function BotChatTreeGroup({
   unfolded,
   onFold,
   loadMore,
-  hidePerson = false
+  hidePerson = false,
+  selection
 }: {
   bot: Bot
   workspaceId?: string
@@ -217,6 +219,8 @@ export function BotChatTreeGroup({
   unfolded: boolean | null
   onFold: (open: boolean) => void
   loadMore: (chatId: string) => void
+  /** Select mode: a press picks the row instead of opening it, and its menu stays shut. */
+  selection?: BotChatRowSelection
 }): React.JSX.Element {
   const intlLocale = useIntlLocale()
   const t = useTranslate()
@@ -248,6 +252,12 @@ export function BotChatTreeGroup({
   }
   // A press only opens the chat, the open one too; the chevron alone folds. A double-click opens once.
   const pressRow = (event: { detail: number }): void => {
+    if (selection) {
+      if (!selection.blockedReason) {
+        selection.onToggle(!selection.checked)
+      }
+      return
+    }
     if (event.detail <= 1) {
       openWorkspaceChatRow(bot, chat, workspaceId)
     }
@@ -258,6 +268,7 @@ export function BotChatTreeGroup({
         bot={bot}
         chat={chat}
         onOpen={() => openWorkspaceChatRow(bot, chat, workspaceId)}
+        disabled={selection !== undefined}
       >
         <div className="group/bot-chat relative flex w-full min-w-0 items-start gap-1 rounded-md py-1.5 pr-2 pl-2 hover:bg-accent">
           <button
@@ -265,6 +276,7 @@ export function BotChatTreeGroup({
             aria-label={[label, chat.unread ? t('bots.chats.unread', 'Unread') : null]
               .filter(Boolean)
               .join(' · ')}
+            {...(selection ? { 'aria-pressed': selection.checked } : {})}
             className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             onClick={pressRow}
             // A held key repeats its click; it must not open the chat again and again.
@@ -274,6 +286,7 @@ export function BotChatTreeGroup({
               }
             }}
           />
+          {selection ? <BotChatSelectBox title={title} selection={selection} /> : null}
           {/* A chat with workers: its source icon turns into the fold chevron on hover, and stays one while unfolded. */}
           <span className="relative flex h-5 w-4 shrink-0 items-center justify-center">
             <BotChatStatusSlot
@@ -338,12 +351,14 @@ export function BotChatTreeGroup({
                     {formatUiShortTimeAgo(chat.lastActiveAt, intlLocale)}
                   </span>
                 ) : null}
-                <BotChatMoreButton
-                  bot={bot}
-                  chat={chat}
-                  onOpen={() => openWorkspaceChatRow(bot, chat, workspaceId)}
-                  className="absolute top-1/2 right-0 -translate-y-1/2"
-                />
+                {selection ? null : (
+                  <BotChatMoreButton
+                    bot={bot}
+                    chat={chat}
+                    onOpen={() => openWorkspaceChatRow(bot, chat, workspaceId)}
+                    className="absolute top-1/2 right-0 -translate-y-1/2"
+                  />
+                )}
               </span>
             </span>
             <span className="flex min-w-0 items-center gap-2">

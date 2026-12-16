@@ -1756,6 +1756,10 @@
     "chats": {
       "moreMatches_one": "{{count}} more match. Search for more of a name to narrow it.",
       "moreMatches_other": "{{count}} more matches. Search for more of a name to narrow it.",
+      "select": {
+        "count_one": "{{count}} selected",
+        "count_other": "{{count}} selected"
+      },
       "showMoreWorkers_one": "Show {{count}} more worker",
       "showMoreWorkers_other": "Show {{count}} more workers"
     },
@@ -2547,6 +2551,20 @@
     "permission": {
       "manyOtherSites_one": "Read and change your data on {{hosts}} and {{count}} other site",
       "manyOtherSites_other": "Read and change your data on {{hosts}} and {{count}} other sites"
+    }
+  },
+  "chats": {
+    "bulkDelete": {
+      "descriptionHost_one": "Permanently removes {{count}} chat from {{host}}. This can't be undone. Its agent's own transcript, memory, items and workers stay.",
+      "descriptionHost_other": "Permanently removes {{count}} chats from {{host}}. This can't be undone. Their agents' own transcripts, memory, items and workers stay.",
+      "description_one": "Permanently removes {{count}} chat. This can't be undone. Its agent's own transcript, memory, items and workers stay.",
+      "description_other": "Permanently removes {{count}} chats. This can't be undone. Their agents' own transcripts, memory, items and workers stay.",
+      "done_one": "Deleted {{count}} chat",
+      "done_other": "Deleted {{count}} chats",
+      "partial_one": "Deleted {{deleted}} of {{count}} chat",
+      "partial_other": "Deleted {{deleted}} of {{count}} chats",
+      "title_one": "Delete {{count}} chat?",
+      "title_other": "Delete {{count}} chats?"
     }
   },
   "codeHost": {

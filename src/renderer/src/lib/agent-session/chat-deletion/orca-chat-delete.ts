@@ -61,40 +61,67 @@ export function useOrcaChatDeleteHostReason(hostId: ExecutionHostId): string | n
   return lacksDelete ? hostUpdateReason(label) : null
 }
 
+/** A delete pinned to the chat host's current pairing, with its label; null (said in a toast) when it can't run. */
+export type PreparedOrcaChatDelete = {
+  hostLabel: string | null
+  run: (sessionId: string) => Promise<OrcaChatDeleteResult>
+}
+
+/** Pins the pairing before any prompt, so a re-pair while it is open must not receive the delete. */
+export async function prepareOrcaChatDelete(
+  target: Omit<OrcaChatDeleteTarget, 'sessionId'>
+): Promise<PreparedOrcaChatDelete | null> {
+  const state = useAppStore.getState()
+  const environmentId = runtimeEnvironmentOf(target.hostId)
+  const hostLabel = environmentId ? selectExecutionHostDisplayLabel(state, target.hostId) : null
+  const callTarget = ipcOrRuntimeTargetForHostId(target.hostId)
+  if (!callTarget) {
+    return null
+  }
+  const pairingRevision = environmentId
+    ? target.pairingRevision !== undefined
+      ? resolveContinuedRuntimeEnvironmentRevision(environmentId, target.pairingRevision)
+      : getRuntimeEnvironmentRevision(environmentId)
+    : undefined
+  if (environmentId && pairingRevision === undefined) {
+    // No pairing to pin (the row's was replaced by another machine, or none is known yet).
+    toast.error(translate('chats.delete.failed', "Couldn't delete the chat"))
+    return null
+  }
+  if (
+    environmentId &&
+    hostLabel &&
+    !(await runtimeEnvironmentSupportsCapability(
+      environmentId,
+      AGENT_SESSION_DELETE_RUNTIME_CAPABILITY
+    ).catch(() => true))
+  ) {
+    toast.error(hostUpdateReason(hostLabel))
+    return null
+  }
+  return {
+    hostLabel,
+    run: (sessionId) =>
+      callStructuredAgentSession<OrcaChatDeleteResult>(
+        callTarget,
+        'agentSession.delete',
+        { sessionId },
+        pairingRevision !== undefined ? { expectedEnvironmentPairingRevision: pairingRevision } : {}
+      )
+  }
+}
+
 /** Confirms, unless the owner chose not to be asked, then deletes on the chat's host. True once deleted. */
 export function useDeleteOrcaChat(): (target: OrcaChatDeleteTarget) => Promise<boolean> {
   const confirm = useConfirmationDialog()
   return useCallback(
     async (target) => {
       const state = useAppStore.getState()
-      const environmentId = runtimeEnvironmentOf(target.hostId)
-      const hostLabel = environmentId ? selectExecutionHostDisplayLabel(state, target.hostId) : null
-      const callTarget = ipcOrRuntimeTargetForHostId(target.hostId)
-      if (!callTarget) {
+      const prepared = await prepareOrcaChatDelete(target)
+      if (!prepared) {
         return false
       }
-      // Pinned before the prompt: a re-pair while it is open must not receive the delete.
-      const pairingRevision = environmentId
-        ? target.pairingRevision !== undefined
-          ? resolveContinuedRuntimeEnvironmentRevision(environmentId, target.pairingRevision)
-          : getRuntimeEnvironmentRevision(environmentId)
-        : undefined
-      if (environmentId && pairingRevision === undefined) {
-        // No pairing to pin (the row's was replaced by another machine, or none is known yet).
-        toast.error(translate('chats.delete.failed', "Couldn't delete the chat"))
-        return false
-      }
-      if (
-        environmentId &&
-        hostLabel &&
-        !(await runtimeEnvironmentSupportsCapability(
-          environmentId,
-          AGENT_SESSION_DELETE_RUNTIME_CAPABILITY
-        ).catch(() => true))
-      ) {
-        toast.error(hostUpdateReason(hostLabel))
-        return false
-      }
+      const { hostLabel } = prepared
       if (!state.settings?.skipDeleteChatConfirm) {
         const confirmed = await confirm({
           title: translate('chats.delete.title', 'Delete this chat?'),
@@ -124,14 +151,7 @@ export function useDeleteOrcaChat(): (target: OrcaChatDeleteTarget) => Promise<b
         }
       }
       try {
-        const result = await callStructuredAgentSession<OrcaChatDeleteResult>(
-          callTarget,
-          'agentSession.delete',
-          { sessionId: target.sessionId },
-          pairingRevision !== undefined
-            ? { expectedEnvironmentPairingRevision: pairingRevision }
-            : {}
-        )
+        const result = await prepared.run(target.sessionId)
         // Not found: another delete got there first, so the chat is gone all the same.
         if (result.outcome === 'deleted' || result.reason === 'not-found') {
           return true
