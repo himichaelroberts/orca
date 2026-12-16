@@ -13,7 +13,7 @@ Example: `orca://pull/stablyai/orca/1234/checks`.
 
 ## In chat
 
-Write it as a Markdown link. A bare `orca://` URL is not turned into a link.
+Write it as a Markdown link. Plain `orca://` text is not turned into a link.
 
 ```markdown
 [Open #1234 in Orca](orca://pull/stablyai/orca/1234)
@@ -26,7 +26,7 @@ it with the GitHub URL when the reader might not use Orca.
 
 On macOS, `open "orca://pull/stablyai/orca/1234"` from a terminal or a link in another app opens it
 in the Orca app that macOS has registered for `orca://`. With two Orca builds installed, that is
-usually the packaged app.
+usually the packaged app, even when a dev build is running.
 
 ## Which project opens it
 

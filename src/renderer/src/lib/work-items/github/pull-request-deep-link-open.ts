@@ -127,14 +127,3 @@ export function showUnresolvedPullRequestToast(link: PullRequestDeepLink): void 
     }
   )
 }
-
-/** Opens the PR page, or says why not with a way to GitHub; never a silent no-op. */
-export function openPullRequestDeepLinkOrExplain(
-  state: Pick<AppState, 'repos' | 'openTaskPage'>,
-  link: PullRequestDeepLink,
-  preference: PullRequestLinkPreference = {}
-): void {
-  if (!openPullRequestDeepLink(state, link, preference)) {
-    showUnresolvedPullRequestToast(link)
-  }
-}

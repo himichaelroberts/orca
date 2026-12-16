@@ -15,7 +15,10 @@ import {
   toRuntimeExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import { getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
-import { openPullRequestDeepLinkOrExplain } from '@/lib/work-items/github/pull-request-deep-link-open'
+import {
+  openPullRequestDeepLink,
+  showUnresolvedPullRequestToast
+} from '@/lib/work-items/github/pull-request-deep-link-open'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
 import {
   useNativeChatExplicitFileOpener,
@@ -79,18 +82,25 @@ export function useNativeChatLinkClick(
         return
       }
       const pullRequest = href ? parsePullRequestDeepLink(href) : null
+      // Orca's own PR rows send this link but keep their github.com href, which a miss falls back to.
+      const rowHref = pullRequest ? event.currentTarget.getAttribute('href') : null
       if (pullRequest) {
         // An explicit Orca link: handled here, never handed to the OS, which may route it to another Orca.
-        event.preventDefault()
-        openPullRequestDeepLinkOrExplain(useAppStore.getState(), pullRequest, {
+        const opened = openPullRequestDeepLink(useAppStore.getState(), pullRequest, {
           repoId: getRepoIdFromWorktreeId(context.worktreeId),
           hostId: context.runtimeEnvironmentId
             ? toRuntimeExecutionHostId(context.runtimeEnvironmentId)
             : LOCAL_EXECUTION_HOST_ID
         })
-        return
+        if (opened || !rowHref || !/^https?:/i.test(rowHref)) {
+          event.preventDefault()
+          if (!opened) {
+            showUnresolvedPullRequestToast(pullRequest)
+          }
+          return
+        }
       }
-      const route = routeNativeChatHref(href)
+      const route = routeNativeChatHref(pullRequest && rowHref ? rowHref : href)
       if (route.kind === 'file') {
         openFileLink?.(event, href)
         return

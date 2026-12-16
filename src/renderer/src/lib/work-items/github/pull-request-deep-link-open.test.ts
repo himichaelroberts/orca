@@ -10,7 +10,7 @@ vi.mock('@/lib/browser/navigation/app-http-link-open', () => ({ openAppHttpLink 
 import {
   findRepoForPullRequestLink,
   openPullRequestDeepLink,
-  openPullRequestDeepLinkOrExplain
+  showUnresolvedPullRequestToast
 } from './pull-request-deep-link-open'
 
 function repo(id: string, remote: string | null, extra: Partial<Repo> = {}): Repo {
@@ -105,7 +105,8 @@ describe('openPullRequestDeepLink', () => {
 
   it('explains an unknown PR with a way to GitHub instead of doing nothing', () => {
     const openTaskPage = vi.fn()
-    openPullRequestDeepLinkOrExplain({ repos: [unrelated], openTaskPage }, forkPr)
+    expect(openPullRequestDeepLink({ repos: [unrelated], openTaskPage }, forkPr)).toBe(false)
+    showUnresolvedPullRequestToast(forkPr)
     expect(openTaskPage).not.toHaveBeenCalled()
     const [[, options]] = toastError.mock.calls
     options.action.onClick()
