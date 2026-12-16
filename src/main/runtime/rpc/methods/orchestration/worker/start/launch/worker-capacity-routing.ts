@@ -1,4 +1,8 @@
-import { capacityRoutingEnabled, capacityRefusal } from './worker-capacity-admission'
+import {
+  capacityRoutingEnabled,
+  capacityRefusal,
+  type WorkerCapacityCandidateRefusal
+} from './worker-capacity-admission'
 import {
   chooseWorkerCapacity,
   workerCapacityUsage,
@@ -74,12 +78,26 @@ export async function routeWorkerByCapacity(
     params: WorkerStartInput & { agent: 'claude' | 'codex'; model: string }
     resolvedLaunch: Awaited<ReturnType<typeof resolveLocalWorkerStartLaunch>>
     preflight: Awaited<ReturnType<typeof preflightWorkerLaunchMode>>
-    account: NonNullable<Awaited<ReturnType<OrcaRuntimeService['readWorkerCapacityAccount']>>>
+    account: Exclude<
+      Awaited<ReturnType<OrcaRuntimeService['readWorkerCapacityAccount']>>,
+      { refusal: string }
+    >
   }
   const eligible: Eligible[] = []
   const reasons = new Set<string>()
+  const refused: WorkerCapacityCandidateRefusal[] = []
   let nextResetAt: number | undefined
   for (const candidate of parsed.data.candidates) {
+    const refuse = (reason: string, detail?: { refusal: string; path?: string }) => {
+      reasons.add(reason)
+      refused.push({
+        agent: candidate.agent,
+        model: candidate.model,
+        reason,
+        ...(detail ? { detail: detail.refusal } : {}),
+        ...(detail?.path ? { path: detail.path } : {})
+      })
+    }
     try {
       const context = await runtime.detectProjectLaunchContext(repoSelector, candidate.agent)
       if (
@@ -88,12 +106,12 @@ export async function routeWorkerByCapacity(
         context.executionContext.projectRuntime.status !== 'resolved' ||
         context.executionContext.projectRuntime.runtime.kind === 'wsl'
       ) {
-        reasons.add('execution_host_or_inventory_unverified')
+        refuse('execution_host_or_inventory_unverified')
         continue
       }
       const account = await runtime.readWorkerCapacityAccount(candidate.agent, path)
-      if (!account) {
-        reasons.add('launch_account_unverified')
+      if ('refusal' in account) {
+        refuse('launch_account_unverified', account)
         continue
       }
       for (const window of [
@@ -122,7 +140,7 @@ export async function routeWorkerByCapacity(
         (args.createsWorktree && listing.modelsDifferByWorkspace) ||
         !finishedListingIds(listing)?.includes(candidate.model)
       ) {
-        reasons.add('model_inventory_unverified')
+        refuse('model_inventory_unverified')
         continue
       }
       const params = { ...args.params, ...candidate }
@@ -148,26 +166,31 @@ export async function routeWorkerByCapacity(
         resolvedLaunch
       })
       if (preflight.mode.mode !== 'structured') {
-        reasons.add('terminal_account_binding_unsupported')
+        refuse('terminal_account_binding_unsupported')
         continue
       }
       const usage = workerCapacityUsage(candidate, account.reading, account.account, Date.now())
       if ('reason' in usage) {
-        reasons.add(usage.reason)
+        refuse(usage.reason)
         continue
       }
       if (!(await account.stillCurrent())) {
-        reasons.add('launch_account_changed')
+        refuse('launch_account_changed')
         continue
       }
       eligible.push({ ...usage, params, resolvedLaunch, preflight, account })
     } catch {
-      reasons.add('target_preflight_unavailable')
+      refuse('target_preflight_unavailable')
     }
   }
   const selected = chooseWorkerCapacity(eligible)
   if (!selected) {
-    throw capacityRefusal([...reasons].join(', ') || 'no_eligible_candidate', nextResetAt)
+    throw capacityRefusal(
+      [...reasons].join(', ') || 'no_eligible_candidate',
+      nextResetAt,
+      true,
+      refused
+    )
   }
   const decision: WorkerCapacityDecision = {
     version: 1,

@@ -133,3 +133,66 @@ it('preflights the concrete route and fences a changed account without reranking
     data: { effectsApplied: false, reason: 'capacity_or_account_changed' }
   })
 })
+
+it('keeps the summary reason and names each refused route with its cause', async () => {
+  const settings = {
+    workerCapacityPolicy: {
+      version: 1,
+      enabled: true,
+      candidates: [
+        { agent: 'claude', model: 'sonnet' },
+        { agent: 'codex', model: 'gpt-5.5' }
+      ]
+    }
+  }
+  const runtime = {
+    requireStore: () => ({ getSettings: () => settings }),
+    resolveStructuredAgentCatalogWorkspacePath: async () => '/fixture/workspace',
+    detectProjectLaunchContext: async () => ({
+      agents: ['claude', 'codex'],
+      executionContext: {
+        kind: 'host',
+        projectRuntime: { status: 'resolved', runtime: { kind: 'local-host' } }
+      }
+    }),
+    readWorkerCapacityAccount: async (agent: 'claude' | 'codex') =>
+      agent === 'claude'
+        ? { refusal: 'project_config', path: '/fixture/.claude/settings.json' }
+        : { refusal: 'not_managed' }
+  }
+  await expect(
+    routeWorkerByCapacity({
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: both routes refuse at the account read, before any other runtime call.
+      runtime: runtime as never,
+      params: { from: 'coordinator', spec: 'work', capacity: 'auto' },
+      createsWorktree: false,
+      existingWorktree: 'id:workspace',
+      resolvedWorktree: { id: 'workspace', repoId: 'repo' },
+      chat: null,
+      mode: { mode: 'terminal', preferred: 'terminal', reason: 'user_default', detail: 'default' }
+    })
+  ).rejects.toMatchObject({
+    code: 'worker_capacity_unavailable',
+    message:
+      'No eligible worker capacity route: launch_account_unverified [claude/sonnet launch_account_unverified:project_config (/fixture/.claude/settings.json); codex/gpt-5.5 launch_account_unverified:not_managed]. Choose an explicit --agent and --model or refresh usage on the execution host.',
+    data: {
+      effectsApplied: false,
+      reason: 'launch_account_unverified',
+      candidates: [
+        {
+          agent: 'claude',
+          model: 'sonnet',
+          reason: 'launch_account_unverified',
+          detail: 'project_config',
+          path: '/fixture/.claude/settings.json'
+        },
+        {
+          agent: 'codex',
+          model: 'gpt-5.5',
+          reason: 'launch_account_unverified',
+          detail: 'not_managed'
+        }
+      ]
+    }
+  })
+})
