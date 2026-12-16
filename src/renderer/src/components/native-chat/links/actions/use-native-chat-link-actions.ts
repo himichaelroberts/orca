@@ -9,6 +9,8 @@ import { useAppStore } from '../../../../store/index'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { resolveNativeChatHttpLinkRouting } from './native-chat-link-target-actions'
 import { handleNativeChatWebLink } from './native-chat-web-link-actions'
+import { openGitHubPullRequestLinkInOrca } from './native-chat-pull-request-link'
+import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
 import {
   useNativeChatExplicitFileOpener,
@@ -82,6 +84,15 @@ export function useNativeChatLinkClick(
       // Read at click time: settings and workspace ownership must not re-render the transcript.
       const state = useAppStore.getState()
       const plainClickBehavior = nativeChatPlainLinkClickBehavior(state.settings)
+      // A plain click on a PR Orca knows opens its PR page; modifier clicks and the context menu still reach GitHub.
+      if (
+        plainClickBehavior !== 'none' &&
+        isTerminalLinkActionActivation(event) &&
+        openGitHubPullRequestLinkInOrca(state, context.worktreeId, route.url)
+      ) {
+        event.preventDefault()
+        return
+      }
       const anchor = event.currentTarget
       handleNativeChatWebLink(event, route.url, {
         worktreeId: context.worktreeId,

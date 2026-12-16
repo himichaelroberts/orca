@@ -63,8 +63,10 @@ export function PullRequestPageHeader({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const ownerRepo = parseOwnerRepoFromItemUrl(workItem.url)
-  const headBranch = workItem.branchName
-  const baseBranch = workItem.baseRefName
+  // Why: an item opened from a bare link has placeholder fields until details arrive.
+  const shownItem = displayWorkItem ?? workItem
+  const headBranch = shownItem.branchName
+  const baseBranch = shownItem.baseRefName
   const stateBadgeItem = { ...workItem, state: localState }
   const workspaceLabel = hasAttachedWorkspace
     ? t('auto.components.PullRequestPage.c9e7094a7b', 'Resume workspace')
@@ -211,9 +213,9 @@ export function PullRequestPageHeader({
 
       <h1
         className="line-clamp-2 break-words px-6 pt-1 text-[18px] font-semibold leading-snug text-foreground @max-2xl:text-[16px]"
-        title={workItem.title}
+        title={shownItem.title}
       >
-        {workItem.title}
+        {shownItem.title}
       </h1>
       <div className="flex h-[34px] min-w-0 items-center gap-2.5 overflow-hidden whitespace-nowrap px-6 text-[12px] text-muted-foreground">
         <span
@@ -226,15 +228,15 @@ export function PullRequestPageHeader({
           {getStateLabel(stateBadgeItem, t)}
         </span>
         <span className="flex min-w-0 shrink-[3] items-center gap-1.5 @max-lg:hidden">
-          {workItem.author ? (
+          {shownItem.author ? (
             <GitHubUserAvatar
-              login={workItem.author}
+              login={shownItem.author}
               avatarUrl={displayWorkItem?.authorAvatarUrl ?? workItem.authorAvatarUrl}
               className="size-4"
             />
           ) : null}
           <span className="truncate font-medium text-foreground">
-            {workItem.author ?? t('auto.components.PullRequestPage.77d9388fb0', 'unknown')}
+            {shownItem.author ?? t('auto.components.PullRequestPage.77d9388fb0', 'unknown')}
           </span>
         </span>
         <span className="flex min-w-0 items-center gap-1.5">
