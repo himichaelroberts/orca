@@ -35,20 +35,82 @@ export type WorkerCapacityDecision = {
   quotaPool: 'claude' | 'codex'
 }
 
+export const WORKER_CAPACITY_CLAUDE_FAMILIES = ['opus', 'sonnet', 'haiku', 'fable'] as const
+export const WORKER_CAPACITY_CODEX_MODELS = ['gpt-5.5', 'gpt-5.2-codex'] as const
+const CLAUDE_MODEL_ID = new RegExp(
+  `^claude-(${WORKER_CAPACITY_CLAUDE_FAMILIES.join('|')})-(\\d+(?:-\\d+)*)$`
+)
+const CLAUDE_ALIASES: readonly string[] = WORKER_CAPACITY_CLAUDE_FAMILIES
+const CODEX_IDS: readonly string[] = WORKER_CAPACITY_CODEX_MODELS
+const CODEX_LABELS = new Map([
+  ['gpt-5.5', 'GPT-5.5'],
+  ['gpt-5.2-codex', 'GPT-5.2 Codex']
+])
+
 export function workerCapacityQuotaPool(
   candidate: WorkerCapacityCandidate
 ): 'claude' | 'codex' | undefined {
   if (
     candidate.agent === 'claude' &&
-    (['opus', 'sonnet', 'haiku', 'fable'].includes(candidate.model) ||
-      /^claude-(opus|sonnet|haiku|fable)-\d+(?:-\d+)*$/.test(candidate.model))
+    (CLAUDE_ALIASES.includes(candidate.model) || CLAUDE_MODEL_ID.test(candidate.model))
   ) {
     return 'claude'
   }
-  if (candidate.agent === 'codex' && ['gpt-5.5', 'gpt-5.2-codex'].includes(candidate.model)) {
+  if (candidate.agent === 'codex' && CODEX_IDS.includes(candidate.model)) {
     return 'codex'
   }
   return undefined
+}
+
+export type WorkerCapacityModelOption = {
+  id: string
+  label: string
+  /** listed: supported and in the host's model listing; unsupported: a saved value routing refuses. */
+  status: 'listed' | 'supported' | 'unsupported'
+}
+
+const capitalize = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
+
+function workerCapacityModelLabel(agent: WorkerCapacityCandidate['agent'], id: string): string {
+  if (agent === 'codex') {
+    const name = CODEX_LABELS.get(id)
+    return name ? `Codex ${name} (${id})` : id
+  }
+  if (CLAUDE_ALIASES.includes(id)) {
+    return `Claude ${capitalize(id)} (${id})`
+  }
+  const match = CLAUDE_MODEL_ID.exec(id)
+  return match ? `Claude ${capitalize(match[1])} ${match[2].replaceAll('-', '.')} (${id})` : id
+}
+
+/** Models a route can pick: host-listed supported ids first, then the rest, keeping a saved value. */
+export function workerCapacityModelOptions(
+  agent: WorkerCapacityCandidate['agent'],
+  listedIds: readonly string[] | undefined,
+  current = ''
+): WorkerCapacityModelOption[] {
+  const known = agent === 'claude' ? CLAUDE_ALIASES : CODEX_IDS
+  const listed = new Set(
+    (listedIds ?? []).filter((model) => workerCapacityQuotaPool({ agent, model }))
+  )
+  const ids = [
+    ...known.filter((id) => listed.has(id)),
+    ...[...listed].filter((id) => !known.includes(id)),
+    ...known.filter((id) => !listed.has(id))
+  ]
+  const model = current.trim()
+  if (model && !ids.includes(model)) {
+    ids.push(model)
+  }
+  return ids.map((id) => ({
+    id,
+    label: workerCapacityModelLabel(agent, id),
+    status: listed.has(id)
+      ? 'listed'
+      : workerCapacityQuotaPool({ agent, model: id })
+        ? 'supported'
+        : 'unsupported'
+  }))
 }
 
 export function workerCapacityRequested(
