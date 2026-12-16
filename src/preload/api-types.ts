@@ -83,6 +83,7 @@ import type {
 } from './api/diagnostics/telemetry-api'
 import type { UiCommandEventApi } from './api/window-ui/ui-command-event-api'
 import type { HistorySwipeUiApi } from './api/window-ui/ui-history-swipe-api'
+import type { PullRequestLinkUiApi } from './api/window-ui/ui-pull-request-link-api'
 import type { StartupDraftUiApi } from './api/window-ui/ui-startup-draft-api'
 import type { UiWindowApi } from './api/window-ui/ui-window-api'
 import type { BotLinkEventApi } from './api/bot-link-event-api'
@@ -186,7 +187,12 @@ export type PreloadApi = {
   fs: FilesystemApi['fs']
   git: Merged<GitInspectionApi & GitOperationApi>
   ui: Merged<
-    UiCommandEventApi & UiWindowApi & BotLinkEventApi & StartupDraftUiApi & HistorySwipeUiApi
+    UiCommandEventApi &
+      UiWindowApi &
+      BotLinkEventApi &
+      StartupDraftUiApi &
+      HistorySwipeUiApi &
+      PullRequestLinkUiApi
   >
   runtime: RuntimeApi['runtime']
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']

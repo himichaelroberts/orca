@@ -10,7 +10,10 @@ import {
   commentMarkdownSanitizeSchema,
   commentMarkdownAllowedTagNames
 } from '../../../../shared/markdown/comment-markdown-sanitize-schema'
-import { commentMarkdownUrlTransform } from './comment-markdown-sanitize'
+import {
+  commentMarkdownFileUriUrlTransform,
+  commentMarkdownUrlTransform
+} from './comment-markdown-sanitize'
 import {
   commentMarkdownRemarkPlugins as remarkPlugins,
   doubleTildeStrikethrough
@@ -51,14 +54,6 @@ import {
 
 type MarkdownPlugins = NonNullable<MarkdownOptions['rehypePlugins']>
 type RemarkPlugins = NonNullable<MarkdownOptions['remarkPlugins']>
-type UrlTransform = NonNullable<MarkdownOptions['urlTransform']>
-
-const commentMarkdownFileUriUrlTransform: UrlTransform = (value, key, node) => {
-  if (key === 'href' && node?.tagName === 'a' && value.trim().toLowerCase().startsWith('file:')) {
-    return value
-  }
-  return commentMarkdownUrlTransform(value, key, node)
-}
 
 function remarkNativeChatFileLinks(
   exists: FileLinkExists,

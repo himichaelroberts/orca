@@ -34,6 +34,7 @@ import {
 import { NativeChatLinkPeekContext } from '../../links/previews/native-chat-link-peek-context'
 import { NativeChatMarkdownImageOwnerContext } from '../../media/images/native-chat-markdown-image-owner'
 import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
+import { clickNativeChatPullRequestRow } from '../../links/actions/native-chat-pull-request-row-link'
 
 /** The chat's newest finished command that may have changed a pull request; cards reread on it. */
 export const NativeChatPullRequestChangeContext = createContext<string | undefined>(undefined)
@@ -176,11 +177,7 @@ function OpenedPullRequestRow({
   return (
     <a
       href={pullRequest.url}
-      onClick={(event) => {
-        if (onLinkClick) {
-          onLinkClick(event, pullRequest.url)
-        }
-      }}
+      onClick={(event) => clickNativeChatPullRequestRow(event, pullRequest.url, onLinkClick)}
       className="flex min-w-0 items-center gap-2 rounded-md px-1 py-1 text-chat-foreground no-underline hover:bg-chat-code-surface"
     >
       {createElement((item && getReviewStateIcon(item.state)) || GitPullRequest, {
@@ -240,7 +237,7 @@ function OneOpenedPullRequest({
       <span className="flex min-w-0 items-center">
         <a
           href={pullRequest.url}
-          onClick={(event) => onLinkClick?.(event, pullRequest.url)}
+          onClick={(event) => clickNativeChatPullRequestRow(event, pullRequest.url, onLinkClick)}
           className="shrink-0 rounded-sm underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {t('components.native-chat.openedPullRequests.one', 'Opened {{name}}', {

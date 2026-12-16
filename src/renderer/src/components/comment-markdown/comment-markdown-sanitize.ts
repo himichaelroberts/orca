@@ -1,5 +1,6 @@
 import { defaultUrlTransform, type Options as MarkdownOptions } from 'react-markdown'
 import { jiraImageReference } from '../../../../shared/jira/jira-attachment-image'
+import { parsePullRequestDeepLink } from '../../../../shared/github/pull-request-deep-link'
 
 export function isTrustedCompactImageSrc(src: string | undefined): src is string {
   if (!src) {
@@ -20,4 +21,16 @@ export const commentMarkdownUrlTransform: UrlTransform = (value, key, node) => {
     return value
   }
   return defaultUrlTransform(value)
+}
+
+/** Chat with a link handler: `file:` links and `orca://pull/...` stay; every other `orca:` link is stripped. */
+export const commentMarkdownFileUriUrlTransform: UrlTransform = (value, key, node) => {
+  if (
+    key === 'href' &&
+    node?.tagName === 'a' &&
+    (value.trim().toLowerCase().startsWith('file:') || parsePullRequestDeepLink(value) !== null)
+  ) {
+    return value
+  }
+  return commentMarkdownUrlTransform(value, key, node)
 }

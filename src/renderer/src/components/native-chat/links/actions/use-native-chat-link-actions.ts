@@ -9,8 +9,16 @@ import { useAppStore } from '../../../../store/index'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { resolveNativeChatHttpLinkRouting } from './native-chat-link-target-actions'
 import { handleNativeChatWebLink } from './native-chat-web-link-actions'
-import { openGitHubPullRequestLinkInOrca } from './native-chat-pull-request-link'
-import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
+import { parsePullRequestDeepLink } from '../../../../../../shared/github/pull-request-deep-link'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  toRuntimeExecutionHostId
+} from '../../../../../../shared/execution-host/execution-host'
+import { getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
+import {
+  openPullRequestDeepLink,
+  showUnresolvedPullRequestToast
+} from '@/lib/work-items/github/pull-request-deep-link-open'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
 import {
   useNativeChatExplicitFileOpener,
@@ -73,7 +81,26 @@ export function useNativeChatLinkClick(
       if (!context) {
         return
       }
-      const route = routeNativeChatHref(href)
+      const pullRequest = href ? parsePullRequestDeepLink(href) : null
+      // Orca's own PR rows send this link but keep their github.com href, which a miss falls back to.
+      const rowHref = pullRequest ? event.currentTarget.getAttribute('href') : null
+      if (pullRequest) {
+        // An explicit Orca link: handled here, never handed to the OS, which may route it to another Orca.
+        const opened = openPullRequestDeepLink(useAppStore.getState(), pullRequest, {
+          repoId: getRepoIdFromWorktreeId(context.worktreeId),
+          hostId: context.runtimeEnvironmentId
+            ? toRuntimeExecutionHostId(context.runtimeEnvironmentId)
+            : LOCAL_EXECUTION_HOST_ID
+        })
+        if (opened || !rowHref || !/^https?:/i.test(rowHref)) {
+          event.preventDefault()
+          if (!opened) {
+            showUnresolvedPullRequestToast(pullRequest)
+          }
+          return
+        }
+      }
+      const route = routeNativeChatHref(pullRequest && rowHref ? rowHref : href)
       if (route.kind === 'file') {
         openFileLink?.(event, href)
         return
@@ -84,15 +111,6 @@ export function useNativeChatLinkClick(
       // Read at click time: settings and workspace ownership must not re-render the transcript.
       const state = useAppStore.getState()
       const plainClickBehavior = nativeChatPlainLinkClickBehavior(state.settings)
-      // A plain click on a PR Orca knows opens its PR page; modifier clicks and the context menu still reach GitHub.
-      if (
-        plainClickBehavior !== 'none' &&
-        isTerminalLinkActionActivation(event) &&
-        openGitHubPullRequestLinkInOrca(state, context.worktreeId, route.url)
-      ) {
-        event.preventDefault()
-        return
-      }
       const anchor = event.currentTarget
       handleNativeChatWebLink(event, route.url, {
         worktreeId: context.worktreeId,

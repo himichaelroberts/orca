@@ -34813,5 +34813,10 @@
     "runtime": {
       "pairServerFirst": "Pair this web client with an Orca server first."
     }
+  },
+  "pullRequestLink": {
+    "unresolved": "Orca can't open {{name}}",
+    "unresolvedDescription": "No project here or on a paired server has a GitHub remote for {{repo}}.",
+    "openOnGitHub": "Open on GitHub"
   }
 }
