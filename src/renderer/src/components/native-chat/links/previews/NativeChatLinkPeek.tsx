@@ -1,5 +1,9 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import {
+  readPullRequestSlideOut,
+  usePullRequestSlideOut
+} from '@/components/pull-request-page/slide-out/pull-request-slide-out-store'
 import { useTranslate } from '@/i18n/use-translate'
 import { NativeChatGitHubPeekBody, githubPeekTarget } from './NativeChatGitHubLinkPeek'
 import { NativeChatWebPeekBody } from './NativeChatWebLinkPeek'
@@ -123,9 +127,20 @@ function LinkPeekCard({
   const pendingOpen = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const cancelPendingOpen = () => clearTimeout(pendingOpen.current)
   useEffect(() => () => clearTimeout(pendingOpen.current), [])
+  // The PR slide-out sits over the chat; a card left open, or opened by focus returning to its link, would float above it.
+  const slideOut = usePullRequestSlideOut()
+  useEffect(() => {
+    if (slideOut) {
+      clearTimeout(pendingOpen.current)
+      setOpen(false)
+    }
+  }, [slideOut])
   const scheduleOpen = () => {
     cancelPendingOpen()
     pendingOpen.current = setTimeout(() => {
+      if (readPullRequestSlideOut()) {
+        return
+      }
       setPlaced(sideWithRoom(side, trigger.current))
       setOpen(true)
     }, 350)

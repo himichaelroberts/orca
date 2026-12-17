@@ -253,6 +253,7 @@ import {
   BotItemsOwnerShow,
   BotItemsOwnerSnooze,
   BotItemsOwnerStatus,
+  BotItemsOwnerTimeline,
   BotItemsReassign,
   BotItemsSet,
   BotItemsShow
@@ -1540,6 +1541,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.items.owner.show': BotItemsOwnerShow,
   'bots.items.owner.snooze': BotItemsOwnerSnooze,
   'bots.items.owner.status': BotItemsOwnerStatus,
+  'bots.items.owner.timeline': BotItemsOwnerTimeline,
   'bots.items.reassign': BotItemsReassign,
   'bots.items.set': BotItemsSet,
   'bots.items.show': BotItemsShow,

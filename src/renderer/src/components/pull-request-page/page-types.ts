@@ -33,6 +33,8 @@ export type PullRequestPageProps = {
     reviewRequests: GitHubAssignableUser[]
   ) => void
   onClose: () => void
+  /** Shown in a slide-out panel: `onClose` closes the panel, and the header offers the full page. */
+  panel?: { onOpenFullPage: () => void }
   /** Project-origin slug routing overrides repoPath for writes to the row’s repo. */
   projectOrigin?: PullRequestPageProjectOrigin
 }

@@ -69,7 +69,12 @@ export const BotItemsSet = lazyZodSchema(() =>
     /** With needs-you: the comment's body (`--comment`), its question lines (`--ask`) and quick replies (`--option`). */
     ask: BotItemAskSchema.optional(),
     /** Attached to the comment `comment` or `ask` writes. */
-    files: Files
+    files: Files,
+    /** `--eta`: working time still needed from now; null clears it. Older hosts drop this field. */
+    eta: z
+      .object({ lowMs: z.number().int().positive(), highMs: z.number().int().positive() })
+      .nullable()
+      .optional()
   })
 )
 
@@ -193,6 +198,15 @@ export const BotItemsOwnerShow = lazyZodSchema(() =>
     after: OptionalString,
     newest: z.boolean().optional(),
     before: OptionalString
+  })
+)
+
+/** The item's stats: its status moves, ETAs, linked workers' runs and its host's sleeps. */
+export const BotItemsOwnerTimeline = lazyZodSchema(() =>
+  z.object({
+    item: Item,
+    /** The bot whose item it is; a teammate's call names its shared bot. */
+    botId: OptionalString
   })
 )
 

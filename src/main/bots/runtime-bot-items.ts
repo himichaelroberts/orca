@@ -7,6 +7,7 @@ import type { RuntimeStore } from '../runtime/construction/runtime-store-contrac
 import { createCanonicalOrcaSessionResolver } from '../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { BotItemsHost, type BotItemsHostDeps } from './bot-items-runtime'
+import { botItemPrEndedAt, type BotItemGitHubCache } from './bot-items-link-join'
 import { BotItemNumbers } from './bot-item-numbers'
 import {
   disposePrRefreshPool,
@@ -31,6 +32,8 @@ export function runtimeBotItems(runtime: {
 }): BotItemsHost & {
   numbers: BotItemNumbers
   refreshPrState: (ref: string, signal?: AbortSignal) => Promise<LivePrCheckResult | null>
+  chatLabel: (ownerBotId: string, chatId: string) => { title: string | null; home: boolean } | null
+  prEndedAt: (url: string) => number | null
 } {
   const rootOf = (sessionId: string) => {
     const records = readAgentSessionRecordStore()
@@ -38,18 +41,22 @@ export function runtimeBotItems(runtime: {
       ? createCanonicalOrcaSessionResolver(records)(sessionId)
       : sessionId
   }
+  const githubCache: BotItemGitHubCache = () =>
+    runtime.store()?.getGitHubCache() ?? { pr: {}, issue: {} }
+  const chatTitle = (chatId: string) =>
+    readAgentSessionRecordStore()?.getRecord(chatId)?.conversationName ?? null
+  const chatExists = (chatId: string) => {
+    const records = readAgentSessionRecordStore()
+    return !records || Boolean(records.getRecord(chatId))
+  }
   const host = new BotItemsHost({
     workRuntime: runtime.workRuntime,
     db: runtime.db,
     bots: runtime.bots,
-    githubCache: () => runtime.store()?.getGitHubCache() ?? { pr: {}, issue: {} },
+    githubCache,
     automations: () => runtime.store()?.listAutomations?.() ?? [],
-    chatTitle: (chatId) =>
-      readAgentSessionRecordStore()?.getRecord(chatId)?.conversationName ?? null,
-    chatExists: (chatId) => {
-      const records = readAgentSessionRecordStore()
-      return !records || Boolean(records.getRecord(chatId))
-    },
+    chatTitle,
+    chatExists,
     chatRoot: rootOf,
     threadChats: () => {
       const store = runtime.store()
@@ -82,5 +89,13 @@ export function runtimeBotItems(runtime: {
     disposePrRefreshPool(refreshPrState)
     disposeHost()
   }
-  return Object.assign(host, { numbers, refreshPrState })
+  /** A chat that ran for an owner bot's item, as Stats names it; null once it is deleted. */
+  const chatLabel = (ownerBotId: string, chatId: string) => {
+    const home = runtime.bots().find((bot) => bot.id === ownerBotId)?.chatSessionId
+    return chatExists(chatId)
+      ? { title: chatTitle(chatId), home: Boolean(home && rootOf(home) === chatId) }
+      : null
+  }
+  const prEndedAt = (url: string) => botItemPrEndedAt(githubCache, url)
+  return Object.assign(host, { numbers, refreshPrState, chatLabel, prEndedAt })
 }

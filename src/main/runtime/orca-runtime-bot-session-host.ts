@@ -1,3 +1,4 @@
+import { endBotItemTurn } from '../bots/bot-item-bot-turns'
 import { botGroupSessionMembershipCurrent } from '../bots/bot-group-session-access'
 import type { OrcaRuntimeService } from './orca-runtime'
 import { sessionRepliesInSlack } from '../external-conversations/external-conversation-links'
@@ -61,6 +62,14 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
         lookAround: this.lookAround,
         requestTurnEnded: (sessionId, turnId, ended) =>
           this.botSessions.turnEnded(sessionId, turnId, ended),
+        itemTurnEnded: (sessionId, turnId, readItems) => {
+          const items = this.botItems.openedStore()
+          if (items) {
+            void endBotItemTurn(items, sessionId, turnId, readItems).catch((error: unknown) =>
+              console.warn('[bots] could not end an item bot turn', error)
+            )
+          }
+        },
         turnReplied: (sessionId, turnId) => this.botSessions.turnReplied(sessionId, turnId),
         recentChats: (botId, sessionId) => this.botSessions.recentChats(botId, sessionId),
         unansweredQuestionNote: (...args) => this.botSessions.unansweredQuestionNote(...args),

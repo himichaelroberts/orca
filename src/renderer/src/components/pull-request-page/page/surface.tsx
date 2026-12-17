@@ -51,7 +51,8 @@ function PullRequestPageItem({
   projectOrigin,
   onUse,
   onReviewRequestsChange,
-  onClose
+  onClose,
+  panel
 }: PullRequestPageProps & { workItem: GitHubWorkItem }): React.JSX.Element {
   const t = useTranslate()
   const backLabel =
@@ -164,6 +165,10 @@ function PullRequestPageItem({
     const result = activateAndRevealWorktree(currentAttached.id, {
       navigationIntent: 'user-open'
     })
+    // Why: the attached workspace is often the chat's own, so nothing underneath moves; the panel must still get out of the way.
+    if (result !== false && panel) {
+      onClose()
+    }
     if (result === false) {
       toast.error(
         translate(
@@ -172,7 +177,7 @@ function PullRequestPageItem({
         )
       )
     }
-  }, [effectiveRepoId, handleUseWorkItem, workItem])
+  }, [effectiveRepoId, handleUseWorkItem, onClose, panel, workItem])
 
   // Why: Radix can leave `pointer-events: none` on <body> when opening right after another overlay closes, killing header clicks; poll a few frames to clear it.
   useEffect(() => {
@@ -257,6 +262,7 @@ function PullRequestPageItem({
         displayWorkItem={displayWorkItem}
         backLabel={backLabel}
         onClose={onClose}
+        onOpenFullPage={panel?.onOpenFullPage}
         onCopyLink={() => {
           void handleCopyWorkItemLink()
         }}
