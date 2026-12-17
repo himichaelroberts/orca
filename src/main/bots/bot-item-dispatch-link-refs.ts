@@ -56,6 +56,15 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   ownerSnooze: 'write',
   markMailSent: 'write',
   forgetBot: 'write',
+  timeline: 'neutral',
+  recordWorkerRuns: 'neutral',
+  recordBotTurn: 'neutral',
+  recordChatNames: 'neutral',
+  chatNames: 'neutral',
+  hasBotTurnsToEnd: 'neutral',
+  endBotTurn: 'neutral',
+  closeLostBotTurns: 'neutral',
+  recordOfflineGap: 'neutral',
   // A moved bot's dispatch links name another profile's workers, which no cleanup here holds.
   importTransplant: 'write',
   // Writes that insert rows into item_links

@@ -2779,7 +2779,15 @@ html.native-shell .app-layout {
 }
 
 .titlebar-app-name-main {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.titlebar-app-name-fork-mark {
   flex: 0 0 auto;
+  color: var(--status-warning);
 }
 
 .titlebar-icon-button {

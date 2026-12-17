@@ -58,6 +58,8 @@ import {
   useFollowReassignedItem
 } from './BotItemAssigneeMenu'
 import { BotItemChatLink } from './BotItemChatLink'
+import { BotItemStatsSection } from './BotItemStatsSection'
+import { BotItemDeletedNotice } from './BotItemDeletedNotice'
 import { botItemChatTarget } from './bot-item-chat-target'
 import { BOT_ITEM_GUTTER as GUTTER } from './bot-item-gutter'
 
@@ -153,15 +155,6 @@ function BotItemUnread({
       {children}
       {nav ? <BotItemNavRow nav={nav} /> : null}
     </div>
-  )
-}
-
-export function BotItemDeletedNotice(): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <p role="status" className="px-2 py-1.5 text-xs text-muted-foreground">
-      {t('bots.items.view.deleted', 'This item was deleted.')}
-    </p>
   )
 }
 
@@ -366,6 +359,7 @@ export function BotItemBody({
                               </>
                             ) : null}
                           </dl>
+                          {deleted ? null : <BotItemStatsSection bot={viewBot} item={item} />}
                           <section className="pb-2">
                             <h3 className="mb-1.5 text-xs text-muted-foreground">
                               {t('bots.items.view.activity', 'Activity')}

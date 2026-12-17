@@ -2,6 +2,7 @@
 // transaction. Uids, numbers and event ids are kept: memory and transcripts cite numbers, and event data
 // cites event ids. Any clash refuses the whole import.
 import type SyncDatabase from '../../sqlite/sync-database'
+import { closeLostBotItemTurn } from '../bot-item-timeline-tables'
 import {
   BOT_TRANSPLANT_ITEM_TABLES,
   botTransplantRows,
@@ -29,7 +30,24 @@ export function importBotItemsTransplant(
   const rows = {
     ...bundleRows,
     open_chat_items: [],
-    item_waiting_asks: columns.get('item_waiting_asks') ? bundleRows.item_waiting_asks : []
+    item_waiting_asks: columns.get('item_waiting_asks') ? bundleRows.item_waiting_asks : [],
+    // Host-wide rows: a chat name or a sleep this profile already holds stays as it is.
+    item_chat_names: columns.get('item_chat_names')
+      ? bundleRows.item_chat_names.filter(
+          (row) =>
+            !db
+              .prepare('SELECT 1 FROM item_chat_names WHERE chat_id = ?')
+              .get(sqlValue(row.chat_id))
+        )
+      : bundleRows.item_chat_names,
+    host_offline_gaps: columns.get('host_offline_gaps')
+      ? bundleRows.host_offline_gaps.filter(
+          (row) =>
+            !db
+              .prepare('SELECT 1 FROM host_offline_gaps WHERE started_at < ? AND ended_at > ?')
+              .get(sqlValue(row.ended_at), sqlValue(row.started_at))
+        )
+      : bundleRows.host_offline_gaps
   }
   const unknownColumns = BOT_TRANSPLANT_ITEM_TABLES.flatMap((table) => {
     const known = columns.get(table)
@@ -80,6 +98,14 @@ export function importBotItemsTransplant(
         insertRow(db, table, row)
       }
     }
+    // A turn still open in the source runs on there, never here: it ends at its last write.
+    for (const row of rows.item_bot_turns.filter((turn) => turn.ended_at === null)) {
+      closeLostBotItemTurn(db, {
+        itemUid: String(row.item_uid),
+        sessionId: String(row.session_id),
+        turnId: String(row.turn_id)
+      })
+    }
   })
   return result(true)
 }
@@ -91,7 +117,11 @@ function emptyCounts(): Record<BotTransplantItemTable, number> {
     item_links: 0,
     item_waiting_asks: 0,
     open_chat_items: 0,
-    bot_pr_watches: 0
+    bot_pr_watches: 0,
+    item_worker_runs: 0,
+    item_bot_turns: 0,
+    item_chat_names: 0,
+    host_offline_gaps: 0
   }
 }
 

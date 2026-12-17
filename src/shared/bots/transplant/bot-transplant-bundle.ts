@@ -25,14 +25,19 @@ export const BOT_TRANSPLANT_PATHS = {
   files: 'files'
 } as const
 
-/** Item tables carried row for row; `active_item_links` is rebuilt by the target's own triggers. */
+/** Item tables carried row for row; `active_item_links` is rebuilt by the target's own triggers.
+ *  The last four feed an item's time breakdown; a profile that predates it has none of them. */
 export const BOT_TRANSPLANT_ITEM_TABLES = [
   'items',
   'item_events',
   'item_links',
   'item_waiting_asks',
   'open_chat_items',
-  'bot_pr_watches'
+  'bot_pr_watches',
+  'item_worker_runs',
+  'item_bot_turns',
+  'item_chat_names',
+  'host_offline_gaps'
 ] as const
 export type BotTransplantItemTable = (typeof BOT_TRANSPLANT_ITEM_TABLES)[number]
 
