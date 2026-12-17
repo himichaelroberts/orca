@@ -55,6 +55,11 @@ export type BotTransplantImportDeps = {
   transcriptHomes: TranscriptHomes
   /** Opens the chat on its provider conversation without a turn; the refusal's text when it cannot. */
   adoptChat: (bot: Bot, chat: BotTransplantChat) => Promise<string | null>
+  /** Seals the old home's tool credentials again for the new one; see rekeyBotToolCredentials. */
+  rekeyCredentials: (
+    fromHome: string,
+    toHome: string
+  ) => Promise<{ moved: string[]; unopened: string[] }>
 }
 
 export async function importBotTransplant(
@@ -203,6 +208,18 @@ export async function importBotTransplant(
   }
   if (bundle.memorySalvage !== null) {
     todo.push('Memory salvage was not imported; this Orca has no way to seed it.')
+  }
+  try {
+    const { unopened } = await deps.rekeyCredentials(manifest.source.homePath, homePath)
+    if (unopened.length > 0) {
+      todo.push(
+        `Sign in again to ${unopened.length} of its tools; their saved credentials do not open here.`
+      )
+    }
+  } catch (error) {
+    todo.push(
+      `Its tool credentials were not moved: ${error instanceof Error ? error.message : String(error)}`
+    )
   }
   await placeTranscripts({
     bundleRoot: bundle.root,
