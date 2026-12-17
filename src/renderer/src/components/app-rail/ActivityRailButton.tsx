@@ -68,8 +68,8 @@ const ActivityRailDot = React.memo(function ActivityRailDot({
   id: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const { agents, bots, unreadMarkBotKeys } = useActivityInboxAttention()
-  const hasActivity = agents || bots
+  const { agents, bots, unreadMarkBotKeys, reviews } = useActivityInboxAttention()
+  const hasActivity = agents || bots || reviews
   return (
     <>
       {/* Mounted while the inbox is open too (it stands down then), so closing the inbox re-reads nothing. */}

@@ -18,6 +18,7 @@ import {
   type ItemEntry
 } from './activity-inbox-bot-item-reads'
 import type { ActivityInboxSelection } from './activity-inbox-selection'
+import { markReviewRequest } from '@/lib/review-inbox/review-inbox-client'
 import type { ActivityInboxRowHandlers } from './ActivityInboxRowControls'
 import type { ActivityInboxBulkAction, ActivityInboxPickPreset } from './ActivityInboxToolbar'
 
@@ -32,6 +33,8 @@ type Inputs = {
   shownEntries: readonly ActivityInboxEntry[]
   itemsByBot: BotItemsByBot
   unreadItemRows: readonly ItemEntry[]
+  /** Unread review requests: Mark all read marks them read in Orca, never on GitHub. */
+  unreadReviewRows: readonly ReviewEntry[]
   threadActions: ThreadActions
   selection: ActivityInboxSelection
   unreadsOnly: boolean
@@ -47,6 +50,16 @@ const agentThreads = (entries: readonly ActivityInboxEntry[]): AgentPaneThread[]
   entries.flatMap((entry) => (entry.kind === 'agent' ? [entry.thread] : []))
 const itemEntries = (entries: readonly ActivityInboxEntry[]): ItemEntry[] =>
   entries.filter((entry): entry is ItemEntry => entry.kind === 'item')
+
+export type ReviewEntry = Extract<ActivityInboxEntry, { kind: 'review' }>
+
+function markReviewEntries(entries: readonly ActivityInboxEntry[], kind: 'read' | 'unread'): void {
+  for (const entry of entries) {
+    if (entry.kind === 'review') {
+      markReviewRequest(entry.card.row, { kind })
+    }
+  }
+}
 
 export function useActivityInboxActions(inputs: Inputs) {
   const ref = useRef(inputs)
@@ -67,6 +80,7 @@ export function useActivityInboxActions(inputs: Inputs) {
       threadActions.markThreadsRead(threads)
     }
     markBotItemEntriesRead(itemEntries(unread), itemsByBot)
+    markReviewEntries(unread, 'read')
   }, [])
 
   const markUnread = useCallback((entries: readonly ActivityInboxEntry[]) => {
@@ -78,6 +92,7 @@ export function useActivityInboxActions(inputs: Inputs) {
       ref.current.threadActions.markThreadsUnread(threads)
     }
     markBotItemEntriesUnread(itemEntries(read))
+    markReviewEntries(read, 'unread')
   }, [])
 
   const clear = useCallback((entries: readonly ActivityInboxEntry[]): boolean => {
@@ -122,9 +137,10 @@ export function useActivityInboxActions(inputs: Inputs) {
   )
 
   const markAllRead = useCallback(() => {
-    const { threadActions, unreadItemRows, itemsByBot } = ref.current
+    const { threadActions, unreadItemRows, unreadReviewRows, itemsByBot } = ref.current
     threadActions.markAllThreadsRead()
     markBotItemEntriesRead(unreadItemRows, itemsByBot)
+    markReviewEntries(unreadReviewRows, 'read')
   }, [])
 
   const pickedEntries = (): ActivityInboxEntry[] => {

@@ -32,6 +32,8 @@ import { ActivityInboxRow, RowTimeLeft } from './ActivityInboxRow'
 import { ActivityInboxBotItemPopover } from './ActivityInboxBotItemPopover'
 import { useActivityInboxRowControls } from './ActivityInboxRowControls'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import type { ReviewCard } from './reviews/review-inbox-presentation'
+import { ReviewEntryRow } from './reviews/ActivityInboxReviewRow'
 
 export type ActivityInboxEntry =
   | {
@@ -69,6 +71,18 @@ export type ActivityInboxEntry =
       request: HostAccessRequest
       bot: Bot | null
       /** Kept only because you opened it: answered, or its pane closed. Opening it again does nothing. */
+      gone?: true
+      openedOnly?: true
+    }
+  | {
+      kind: 'review'
+      key: string
+      at: number
+      card: ReviewCard
+      /** Unread while new or re-requested. Read and unread are local marks; only GitHub clears it. */
+      read: boolean
+      /** News, never a to-do: reading it is enough. */
+      todo?: never
       gone?: true
       openedOnly?: true
     }
@@ -122,6 +136,8 @@ function sameEntry(a: ActivityInboxEntry, b: ActivityInboxEntry): boolean {
       return b.kind === 'item' && a.bot === b.bot && a.item === b.item && a.todo === b.todo
     case 'access':
       return b.kind === 'access' && a.request === b.request && a.bot === b.bot
+    case 'review':
+      return b.kind === 'review' && a.card.row === b.card.row && a.card.view === b.card.view
   }
 }
 
@@ -174,6 +190,10 @@ export const ActivityInboxEntryRow = React.memo(function ActivityInboxEntryRow({
     case 'access':
       return (
         <AccessEntryRow entry={entry} isFirst={isFirst} selected={selected} onOpened={onOpened} />
+      )
+    case 'review':
+      return (
+        <ReviewEntryRow entry={entry} isFirst={isFirst} selected={selected} onOpened={onOpened} />
       )
   }
 }, sameEntryRowProps)

@@ -1,7 +1,13 @@
 /** Derive types, client enums and normalizers from menu-order values so additions cannot drift. */
 export const THREAD_READ_FILTER_VALUES = ['all', 'unread'] as const
 export const ACTIVITY_GROUP_BY_VALUES = ['none', 'status', 'project', 'worktree', 'agent'] as const
-export const ACTIVITY_INBOX_STATUS_FILTER_VALUES = ['all', 'attention', 'done', 'failed'] as const
+export const ACTIVITY_INBOX_STATUS_FILTER_VALUES = [
+  'all',
+  'attention',
+  'done',
+  'failed',
+  'reviews'
+] as const
 
 export type ThreadReadFilter = (typeof THREAD_READ_FILTER_VALUES)[number]
 export type ActivityGroupBy = (typeof ACTIVITY_GROUP_BY_VALUES)[number]
