@@ -119,6 +119,12 @@ it('imports the bot inert with its paths moved, and a second import refuses with
   ])
 
   expect(itemsDb.prepare('SELECT chat_id FROM open_chat_items').all()).toEqual([{ chat_id: chat }])
+  const eventJson = itemsDb
+    .prepare('SELECT * FROM item_events')
+    .all()
+    .map((row) => JSON.stringify(row))
+  expect(eventJson.join('\n')).toContain(`"chatId\\":\\"${chat}`)
+  expect(eventJson.join('\n')).not.toContain('chat-1')
 
   const after = tree(root)
   await expect(importBotTransplant(deps, bundle, false)).rejects.toThrow(/already here/)
