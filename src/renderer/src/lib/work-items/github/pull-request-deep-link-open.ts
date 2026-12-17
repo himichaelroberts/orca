@@ -13,6 +13,7 @@ import { canUseGitHubRepoContext } from './github-source-runtime-context'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { getTaskPageRepoSourceContext } from '../task-repo-source-context'
 import type { AppState } from '@/store/types'
+import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
 
 /** Where the link was clicked: its chat's repo and host win ties. */
 export type PullRequestLinkPreference = {
@@ -66,17 +67,22 @@ export function findRepoForPullRequestLink(
   return best?.match ?? null
 }
 
-/** Opens the PR page; false when no known repo can carry it, so the caller explains or falls back. */
-export function openPullRequestDeepLink(
-  state: Pick<AppState, 'repos' | 'openTaskPage'>,
+export type PullRequestDeepLinkTarget = {
+  repo: Repo
+  sourceContext: TaskSourceContext | null
+  workItem: GitHubWorkItem
+}
+
+/** The repo, gh context and placeholder item that open this PR; null when no known repo can carry it. */
+export function resolvePullRequestDeepLink(
+  repos: readonly Repo[],
   link: PullRequestDeepLink,
   preference: PullRequestLinkPreference = {}
-): boolean {
-  const match = findRepoForPullRequestLink(state.repos, link, preference)
-  const repo = match?.repo
+): PullRequestDeepLinkTarget | null {
+  const repo = findRepoForPullRequestLink(repos, link, preference)?.repo
   const sourceContext = getTaskPageRepoSourceContext(repo, 'github')
   if (!repo || !canUseGitHubRepoContext(repo.path, sourceContext)) {
-    return false
+    return null
   }
   const url = `https://github.com/${link.owner}/${link.repo}/pull/${link.number}`
   // Title and state are placeholders: the page replaces them with fetched details.
@@ -94,12 +100,25 @@ export function openPullRequestDeepLink(
     repoHostId: getRepoExecutionHostId(repo),
     prRepo: { host: 'github.com', owner: link.owner, repo: link.repo }
   }
+  return { repo, sourceContext, workItem }
+}
+
+/** Opens the PR page; false when no known repo can carry it, so the caller explains or falls back. */
+export function openPullRequestDeepLink(
+  state: Pick<AppState, 'repos' | 'openTaskPage'>,
+  link: PullRequestDeepLink,
+  preference: PullRequestLinkPreference = {}
+): boolean {
+  const target = resolvePullRequestDeepLink(state.repos, link, preference)
+  if (!target) {
+    return false
+  }
   try {
     state.openTaskPage({
       taskSource: 'github',
-      preselectedRepoId: repo.id,
-      openGitHubWorkItem: workItem,
-      openGitHubSourceContext: sourceContext,
+      preselectedRepoId: target.repo.id,
+      openGitHubWorkItem: target.workItem,
+      openGitHubSourceContext: target.sourceContext,
       openGitHubInitialTab: link.tab
     })
   } catch (error) {

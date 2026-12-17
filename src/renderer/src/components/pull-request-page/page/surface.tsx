@@ -51,7 +51,8 @@ function PullRequestPageItem({
   projectOrigin,
   onUse,
   onReviewRequestsChange,
-  onClose
+  onClose,
+  panel
 }: PullRequestPageProps & { workItem: GitHubWorkItem }): React.JSX.Element {
   const t = useTranslate()
   const backLabel =
@@ -257,6 +258,7 @@ function PullRequestPageItem({
         displayWorkItem={displayWorkItem}
         backLabel={backLabel}
         onClose={onClose}
+        onOpenFullPage={panel?.onOpenFullPage}
         onCopyLink={() => {
           void handleCopyWorkItemLink()
         }}

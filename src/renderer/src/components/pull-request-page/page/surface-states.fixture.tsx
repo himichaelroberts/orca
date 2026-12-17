@@ -9,6 +9,8 @@ import type {
 import type { GitHubPRFile } from '../../../../../shared/github/pull-requests/pull-request-types'
 import type { PRCheckDetail } from '../../../../../shared/github/checks/check-types'
 import type { ItemDialogTab } from '@/components/github/github-work-item-identity'
+import { PullRequestSlideOutHost } from '../slide-out/PullRequestSlideOutHost'
+import { openPullRequestSlideOut } from '../slide-out/pull-request-slide-out-store'
 
 // Synthetic data only: invented repo, authors, branches and link.
 const baseItem: GitHubWorkItem = {
@@ -229,3 +231,40 @@ export const noLocalRepoNarrow = at(420, scenarios.open, 'files', null)
 export const openXL = at(1600, scenarios.open)
 export const longXL = at(1600, scenarios.long)
 export const failingXL = at(1600, scenarios.failing)
+
+// The chat-link slide-out: the same page in panel mode, over a stand-in transcript.
+export const slideOut = defineFixture({
+  width: 1280,
+  setup: () => {
+    seedGitHub(scenarios.open)()
+    openPullRequestSlideOut(
+      {
+        repos: [
+          {
+            id: 'fixture-repo',
+            path: '/fixture/sample-repo',
+            displayName: 'sample-repo',
+            badgeColor: '#000',
+            addedAt: 0,
+            kind: 'git',
+            gitRemoteIdentity: {
+              canonicalKey: 'github.com/sample-org/sample-repo',
+              remoteName: 'origin',
+              remoteUrl: 'https://github.com/sample-org/sample-repo.git'
+            }
+          }
+        ]
+      },
+      { owner: 'sample-org', repo: 'sample-repo', number: 48, tab: 'files' }
+    )
+  },
+  render: () => (
+    <ConfirmationDialogProvider>
+      <div className="h-[720px] space-y-3 bg-background p-6 text-sm text-foreground">
+        <p>The status chips are in. Review PR #48 when you have a minute.</p>
+        <p className="text-muted-foreground">The chat stays here, under the panel.</p>
+      </div>
+      <PullRequestSlideOutHost />
+    </ConfirmationDialogProvider>
+  )
+})

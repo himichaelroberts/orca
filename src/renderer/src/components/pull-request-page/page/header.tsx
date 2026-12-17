@@ -8,8 +8,10 @@ import {
   FolderKanban,
   GitPullRequestClosed,
   MessageSquareText,
+  Maximize2,
   MoreHorizontal,
-  Plus
+  Plus,
+  X
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -38,6 +40,7 @@ export function PullRequestPageHeader({
   displayWorkItem,
   backLabel,
   onClose,
+  onOpenFullPage,
   onCopyLink,
   hasAttachedWorkspace,
   attachedWorkspaceLabel,
@@ -51,6 +54,8 @@ export function PullRequestPageHeader({
   displayWorkItem: GitHubWorkItem | null
   backLabel: string
   onClose: () => void
+  /** Set in the slide-out panel: a close X on the right replaces the back chevron, beside Open full page. */
+  onOpenFullPage?: () => void
   onCopyLink: () => void
   hasAttachedWorkspace: boolean
   attachedWorkspaceLabel: string | null
@@ -86,23 +91,25 @@ export function PullRequestPageHeader({
   return (
     <div className="flex-none border-b border-border/60">
       <div className="flex h-11 min-w-0 items-center gap-2 px-6 text-[13px] text-muted-foreground">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-toolbar"
-              className="-ml-1.5"
-              onClick={onClose}
-              aria-label={backLabel}
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            {backLabel}
-          </TooltipContent>
-        </Tooltip>
+        {onOpenFullPage ? null : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-toolbar"
+                className="-ml-1.5"
+                onClick={onClose}
+                aria-label={backLabel}
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {backLabel}
+            </TooltipContent>
+          </Tooltip>
+        )}
         {ownerRepo ? (
           <>
             <span className="min-w-0 truncate @max-lg:hidden">
@@ -167,13 +174,31 @@ export function PullRequestPageHeader({
             {workspaceLabel}
           </TooltipContent>
         </Tooltip>
+        {onOpenFullPage ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-toolbar"
+                onClick={onOpenFullPage}
+                aria-label={t('pullRequestSlideOut.openFullPage', 'Open full page')}
+              >
+                <Maximize2 className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {t('pullRequestSlideOut.openFullPage', 'Open full page')}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
               variant="ghost"
               size="icon-toolbar"
-              className="-mr-1.5"
+              className={cn(!onOpenFullPage && '-mr-1.5')}
               aria-label={t('auto.components.PullRequestPage.moreActions', 'More actions')}
             >
               <MoreHorizontal className="size-4" />
@@ -209,6 +234,25 @@ export function PullRequestPageHeader({
             ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
+        {onOpenFullPage ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-toolbar"
+                className="-mr-1.5"
+                onClick={onClose}
+                aria-label={backLabel}
+              >
+                <X className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {backLabel}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
       </div>
 
       <h1
