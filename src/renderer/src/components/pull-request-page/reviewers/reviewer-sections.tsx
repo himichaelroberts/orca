@@ -13,7 +13,6 @@ import type {
 
 export type ReviewerRowRequestState =
   | { status: 'requesting' }
-  | { status: 'requested' }
   | { status: 'error'; message: string }
 
 export type ReviewerRequestControls = {
@@ -78,13 +77,6 @@ function RequestButton({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const state = controls.rowState(login)
-  if (state?.status === 'requested') {
-    return (
-      <RequestedMark
-        label={t('auto.components.PullRequestPage.reviewers.requested', 'Requested')}
-      />
-    )
-  }
   if (controls.unavailableReason) {
     return null
   }
@@ -148,8 +140,11 @@ function RowError({ login, controls }: { login: string; controls: ReviewerReques
     return null
   }
   return (
-    <div role="alert" className="ml-8 text-[11px] leading-4 text-destructive">
-      {state.message}
+    <div className="ml-8 flex flex-col items-start gap-0.5">
+      <div role="alert" className="text-[11px] leading-4 text-destructive">
+        {state.message}
+      </div>
+      <OpenInGitHubButton pullRequestUrl={controls.pullRequestUrl} />
     </div>
   )
 }
@@ -193,6 +188,29 @@ function RemoveButton({
   )
 }
 
+function OpenInGitHubButton({
+  pullRequestUrl
+}: {
+  pullRequestUrl: string | null
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  if (!pullRequestUrl) {
+    return null
+  }
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="xs"
+      className="-ml-2"
+      onClick={(event) => openAppHttpLink(pullRequestUrl, { event })}
+    >
+      {t('auto.components.PullRequestPage.1b14d0a69c', 'Open in GitHub')}
+      <ExternalLink className="size-3" aria-hidden />
+    </Button>
+  )
+}
+
 export function ReviewerUnavailableNote({
   reason,
   pullRequestUrl
@@ -200,22 +218,10 @@ export function ReviewerUnavailableNote({
   reason: string
   pullRequestUrl: string | null
 }): React.JSX.Element {
-  const t = useTranslate()
   return (
     <div className="flex flex-col items-start gap-1 rounded-md border border-border/60 bg-muted/30 px-2.5 py-2 text-[11px] leading-4 text-muted-foreground">
       <span>{reason}</span>
-      {pullRequestUrl ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="-ml-2"
-          onClick={(event) => openAppHttpLink(pullRequestUrl, { event })}
-        >
-          {t('auto.components.PullRequestPage.1b14d0a69c', 'Open in GitHub')}
-          <ExternalLink className="size-3" aria-hidden />
-        </Button>
-      ) : null}
+      <OpenInGitHubButton pullRequestUrl={pullRequestUrl} />
     </div>
   )
 }
@@ -322,16 +328,6 @@ export function ReviewerSections({
                         'Re-requested'
                       )}
                     />
-                  ) : review.isAuthor ? (
-                    <span
-                      className="shrink-0 text-[11px] text-muted-foreground"
-                      title={t(
-                        'auto.components.PullRequestPage.reviewers.authorCannotReview',
-                        "The author can't be asked to review their own pull request."
-                      )}
-                    >
-                      {t('auto.components.PullRequestPage.reviewers.author', 'Author')}
-                    </span>
                   ) : (
                     <RequestButton login={review.login} kind="re-request" controls={controls} />
                   )}

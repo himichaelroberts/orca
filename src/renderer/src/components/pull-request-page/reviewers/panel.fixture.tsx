@@ -54,6 +54,10 @@ function stubRequest(result: Promise<RequestResult>): void {
   window.api.gh.requestPRReviewers = () => result
 }
 
+function stubRemove(): void {
+  window.api.gh.removePRReviewers = () => Promise.resolve({ ok: true })
+}
+
 function Panel({
   item = baseItem,
   repoPath = '/fixture/sample-repo'
@@ -79,6 +83,11 @@ async function clickReRequest(frame: HTMLElement): Promise<void> {
     'button[aria-label="Re-request review from sample-reviewer"]'
   )
   button?.click()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+}
+
+async function clickButton(frame: HTMLElement, label: string): Promise<void> {
+  frame.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)?.click()
   await new Promise((resolve) => setTimeout(resolve, 50))
 }
 
@@ -156,4 +165,25 @@ export const closedPullRequest = defineFixture({
 export const noRepoContext = defineFixture({
   width: 332,
   render: () => <Panel repoPath={null} />
+})
+
+/** A removed team stays listed with Request, so it can be asked again here. */
+export const removedTeam = defineFixture({
+  width: 332,
+  setup: stubRemove,
+  render: () => <Panel />,
+  interact: (frame) => clickButton(frame, 'Remove reviewer sample-org/platform')
+})
+
+export const requestingRemovedTeam = defineFixture({
+  width: 332,
+  setup: () => {
+    stubRemove()
+    stubRequest(new Promise(() => {}))
+  },
+  render: () => <Panel />,
+  interact: async (frame) => {
+    await clickButton(frame, 'Remove reviewer sample-org/platform')
+    await clickButton(frame, 'Request review from sample-org/platform')
+  }
 })

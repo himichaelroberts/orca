@@ -341,7 +341,9 @@ export function PRReviewersPanel({
             unavailableReason,
             pullRequestUrl: item.url || null,
             submitting,
-            rowState: rowRequests.rowState,
+            // Why: once a login is pending, any earlier row result is settled or stale.
+            rowState: (login) =>
+              pendingLoginKeys.has(login.toLowerCase()) ? undefined : rowRequests.rowState(login),
             onRequest: (login) => {
               if (!submittingRef.current && !unavailableReason) {
                 void rowRequests.requestFromRow(login, handleRequestReview)

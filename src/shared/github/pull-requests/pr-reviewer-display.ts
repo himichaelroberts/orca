@@ -205,7 +205,6 @@ export type GitHubPRReviewHistoryRow = GitHubPRPrimaryReviewer & {
   onOlderCommit: boolean
   /** A review request is open now, so the past review no longer settles anything. */
   isPending: boolean
-  isAuthor: boolean
 }
 
 /**
@@ -216,9 +215,12 @@ export function getGitHubPRReviewerSections(item: ReviewerSectionsItem): {
   pending: GitHubPRPendingReviewerRow[]
   history: GitHubPRReviewHistoryRow[]
 } {
-  const reviews = (item.reviewHistory ?? item.latestReviews ?? []).filter((review) =>
-    review.login.trim()
-  )
+  const authorKey = item.author?.trim().toLowerCase() ?? null
+  // Why: the author's own comments are not a review; GitHub's latestReviews leaves them out too.
+  const reviews = (item.reviewHistory ?? item.latestReviews ?? []).filter((review) => {
+    const login = review.login.trim()
+    return login && login.toLowerCase() !== authorKey
+  })
   const reviewedLogins = new Set(reviews.map((review) => review.login.trim().toLowerCase()))
   const pending: GitHubPRPendingReviewerRow[] = []
   const pendingLogins = new Set<string>()
@@ -237,7 +239,6 @@ export function getGitHubPRReviewerSections(item: ReviewerSectionsItem): {
       hasReviewed: reviewedLogins.has(key)
     })
   }
-  const authorKey = item.author?.trim().toLowerCase() ?? null
   const headSha = item.headSha?.trim() || null
   const history = reviews.map((review): GitHubPRReviewHistoryRow => {
     const login = review.login.trim()
@@ -251,8 +252,7 @@ export function getGitHubPRReviewerSections(item: ReviewerSectionsItem): {
       submittedAt: review.submittedAt ?? null,
       commitOid,
       onOlderCommit: !!commitOid && !!headSha && commitOid !== headSha,
-      isPending: pendingLogins.has(login.toLowerCase()),
-      isAuthor: login.toLowerCase() === authorKey
+      isPending: pendingLogins.has(login.toLowerCase())
     }
   })
   return { pending, history }

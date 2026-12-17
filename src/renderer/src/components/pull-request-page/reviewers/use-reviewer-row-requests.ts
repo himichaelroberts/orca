@@ -49,7 +49,8 @@ export function useReviewerRowRequests(itemKey: string, mountedRef: { current: b
       return
     }
     if (outcome.status === 'ok') {
-      setRowState(login, { status: 'requested' })
+      // Why: the reviewer is pending now and its row shows that; a stored success would go stale.
+      setRowState(login, null)
       setLiveMessage(
         t(
           'auto.components.PullRequestPage.reviewers.requestedFrom',

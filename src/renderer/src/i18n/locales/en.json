@@ -5364,9 +5364,7 @@
           "removed": "Removed",
           "history": "Review history",
           "reviewedCommit": "Reviewed commit {{sha}}, not the latest",
-          "stateOutdated": "{{state}} · outdated",
-          "authorCannotReview": "The author can't be asked to review their own pull request.",
-          "author": "Author"
+          "stateOutdated": "{{state}} · outdated"
         }
       },
       "QuickOpen": {

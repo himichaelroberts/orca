@@ -97,6 +97,12 @@ describe('mapPullRequestWorkItem reviewers', () => {
             state: 'PENDING',
             submittedAt: null,
             commit: { oid: 'head2' }
+          },
+          {
+            author: { login: 'owner' },
+            state: 'COMMENTED',
+            submittedAt: '2026-01-03T00:00:00Z',
+            commit: { oid: 'head2' }
           }
         ]
       },
@@ -109,8 +115,7 @@ describe('mapPullRequestWorkItem reviewers', () => {
         login: 'Dana',
         state: 'COMMENTED',
         onOlderCommit: true,
-        isPending: true,
-        isAuthor: false
+        isPending: true
       })
     ])
   })
