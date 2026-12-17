@@ -13,7 +13,7 @@ export const WORK_ITEM_PR_LIST_JSON_FIELDS =
 
 // Keep first-paint reviewers in list payloads; defer costly checks, review decisions and merge metadata.
 export const WORK_ITEM_PR_DETAIL_JSON_FIELDS =
-  'number,title,state,url,labels,updatedAt,author,isDraft,headRefName,baseRefName,headRefOid,headRepositoryOwner,additions,deletions,changedFiles,reviewDecision,reviewRequests,latestReviews,assignees,mergeable,mergeStateStatus,autoMergeRequest,maintainerCanModify'
+  'number,title,state,url,labels,updatedAt,author,isDraft,headRefName,baseRefName,headRefOid,headRepositoryOwner,additions,deletions,changedFiles,reviewDecision,reviewRequests,latestReviews,reviews,assignees,mergeable,mergeStateStatus,autoMergeRequest,maintainerCanModify'
 
 export function createdAtFromUnknown(
   item: Record<string, unknown>
@@ -209,31 +209,6 @@ export function requestedReviewersFromUnknown(
     }
   }
   return reviewers
-}
-
-export function latestReviewsFromUnknown(
-  value: unknown
-): NonNullable<GitHubWorkItem['latestReviews']> {
-  if (!Array.isArray(value)) {
-    return []
-  }
-  const reviews: NonNullable<GitHubWorkItem['latestReviews']> = []
-  for (const entry of value) {
-    if (typeof entry !== 'object' || entry === null) {
-      continue
-    }
-    const raw = entry as Record<string, unknown>
-    const author = userFromUnknown(raw.author)
-    if (!author) {
-      continue
-    }
-    reviews.push({
-      login: author.login,
-      state: typeof raw.state === 'string' ? raw.state : null,
-      avatarUrl: author.avatarUrl
-    })
-  }
-  return reviews
 }
 
 export function numberFromUnknown(value: unknown): number | undefined {

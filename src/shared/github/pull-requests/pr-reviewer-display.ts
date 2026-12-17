@@ -187,3 +187,73 @@ export function getGitHubPRReviewerRows(item: ReviewDisplayItem): GitHubPRReview
   }
   return Array.from(byLogin.values())
 }
+
+type ReviewerSectionsItem = Pick<
+  GitHubWorkItem,
+  'reviewRequests' | 'latestReviews' | 'reviewHistory' | 'author' | 'headSha'
+>
+export type GitHubPRPendingReviewerRow = GitHubPRPrimaryReviewer & {
+  isTeam: boolean
+  /** Reviewed before and requested again. */
+  hasReviewed: boolean
+}
+export type GitHubPRReviewHistoryRow = GitHubPRPrimaryReviewer & {
+  state: string | null
+  stateLabel: string
+  submittedAt: string | null
+  commitOid: string | null
+  onOlderCommit: boolean
+  /** A review request is open now, so the past review no longer settles anything. */
+  isPending: boolean
+}
+
+/**
+ * Open review requests and past reviews, kept apart: a login can be in both, and a COMMENTED
+ * review neither approves nor answers a request made after it.
+ */
+export function getGitHubPRReviewerSections(item: ReviewerSectionsItem): {
+  pending: GitHubPRPendingReviewerRow[]
+  history: GitHubPRReviewHistoryRow[]
+} {
+  const authorKey = item.author?.trim().toLowerCase() ?? null
+  // Why: the author's own comments are not a review; GitHub's latestReviews leaves them out too.
+  const reviews = (item.reviewHistory ?? item.latestReviews ?? []).filter((review) => {
+    const login = review.login.trim()
+    return login && login.toLowerCase() !== authorKey
+  })
+  const reviewedLogins = new Set(reviews.map((review) => review.login.trim().toLowerCase()))
+  const pending: GitHubPRPendingReviewerRow[] = []
+  const pendingLogins = new Set<string>()
+  for (const user of item.reviewRequests ?? []) {
+    const login = user.login.trim()
+    const key = login.toLowerCase()
+    if (!login || pendingLogins.has(key)) {
+      continue
+    }
+    pendingLogins.add(key)
+    pending.push({
+      login,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      isTeam: ('kind' in user && user.kind === 'team') || login.includes('/'),
+      hasReviewed: reviewedLogins.has(key)
+    })
+  }
+  const headSha = item.headSha?.trim() || null
+  const history = reviews.map((review): GitHubPRReviewHistoryRow => {
+    const login = review.login.trim()
+    const commitOid = review.commitOid?.trim() || null
+    return {
+      login,
+      name: null,
+      avatarUrl: review.avatarUrl ?? '',
+      state: review.state ?? null,
+      stateLabel: formatReviewState(review.state),
+      submittedAt: review.submittedAt ?? null,
+      commitOid,
+      onOlderCommit: !!commitOid && !!headSha && commitOid !== headSha,
+      isPending: pendingLogins.has(login.toLowerCase())
+    }
+  })
+  return { pending, history }
+}

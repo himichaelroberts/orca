@@ -187,7 +187,7 @@ export type GithubPullRequestApi = {
       reviewers: string[]
       prRepo?: GitHubOwnerRepo | null
     }
-  ) => Promise<{ ok: true } | { ok: false; error: string }>
+  ) => Promise<{ ok: true } | { ok: false; error: string; errorCode?: string }>
   removePRReviewers: (
     args: GitHubRepoSelectorArgs & {
       prNumber: number

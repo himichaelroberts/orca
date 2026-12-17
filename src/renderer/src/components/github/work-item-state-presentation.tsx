@@ -57,7 +57,13 @@ export function buildRequestedReviewUsers(
     if (byLogin.has(key)) {
       continue
     }
-    byLogin.set(key, candidatesByLogin.get(key) ?? { login, name: null, avatarUrl: '' })
+    const slash = login.indexOf('/')
+    // Why: an `org/slug` login is a team; keep its kind so the optimistic row renders as one.
+    const team =
+      slash > 0
+        ? { kind: 'team' as const, org: login.slice(0, slash), slug: login.slice(slash + 1) }
+        : {}
+    byLogin.set(key, candidatesByLogin.get(key) ?? { login, name: null, avatarUrl: '', ...team })
   }
   return Array.from(byLogin.values())
 }

@@ -19,9 +19,12 @@ import { getCachedGitHubPRStackSummary } from './../lookup/pr-stack-summary-cach
 import {
   WORK_ITEM_PR_DETAIL_JSON_FIELDS,
   requestedReviewersFromUnknown,
-  latestReviewsFromUnknown,
   type MainWorkItem
 } from './../map/work-item-field-coercion'
+import {
+  latestReviewsFromUnknown,
+  reviewHistoryFromUnknown
+} from './../map/review-summary-coercion'
 import { mapIssueWorkItem, mapPullRequestWorkItem } from './../map/work-item'
 import { readCompletePRCheckObservation } from '../check/complete-pr-check-observation'
 import { summarizePRCheckRollup } from '../../../../shared/source-control/checks/pr-check-status'
@@ -83,13 +86,13 @@ export async function fetchIssueWorkItem(
 }
 
 // REST pull data omits latestReviews; retain gh's reviewer fields.
-export const WORK_ITEM_PR_REVIEW_JSON_FIELDS = 'reviewRequests,latestReviews'
+export const WORK_ITEM_PR_REVIEW_JSON_FIELDS = 'reviewRequests,latestReviews,reviews'
 
 export async function fetchPullRequestReviewFields(
   number: number,
   ownerRepo: GitHubApiRepository | null,
   ghOptions: GhExecOptions
-): Promise<Pick<MainWorkItem, 'reviewRequests' | 'latestReviews'>> {
+): Promise<Pick<MainWorkItem, 'reviewRequests' | 'latestReviews' | 'reviewHistory'>> {
   try {
     const args = ownerRepo
       ? [
@@ -110,6 +113,9 @@ export async function fetchPullRequestReviewFields(
         : {}),
       ...(item.latestReviews !== undefined
         ? { latestReviews: latestReviewsFromUnknown(item.latestReviews) }
+        : {}),
+      ...(item.reviews !== undefined
+        ? { reviewHistory: reviewHistoryFromUnknown(item.reviews) }
         : {})
     }
   } catch {

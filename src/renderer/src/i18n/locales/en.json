@@ -5273,7 +5273,6 @@
         "57750f4a8c": "Loading...",
         "a04c137bb7": "Reviewer",
         "3bde131f49": "Type or choose a user",
-        "d10b6d5209": "No reviewers requested.",
         "ae9a38fd4a": "Remove reviewer {{value0}}",
         "acbd110867": "Loading reviewers",
         "00d3be6bcd": "Reviewers",
@@ -5344,7 +5343,29 @@
         "dd94111c18": "Collapse all",
         "openFileOnGitHub": "Open file on GitHub",
         "review": "Review",
-        "reviewOnGitHub": "Review on GitHub"
+        "reviewOnGitHub": "Review on GitHub",
+        "reviewers": {
+          "requestingFrom": "Requesting review from {{login}}",
+          "requestedFrom": "Review requested from {{login}}",
+          "unavailableMerged": "This pull request is merged, so reviews can no longer be requested.",
+          "unavailableClosed": "This pull request is closed. Reopen it in GitHub to request reviews.",
+          "unavailableNoRepo": "Orca can't reach this pull request's repository from here, so it can't request reviews.",
+          "unavailablePermission": "GitHub refused the request: this account can't request reviews on this repository.",
+          "requested": "Requested",
+          "requesting": "Requesting…",
+          "retry": "Retry",
+          "reRequest": "Re-request",
+          "request": "Request",
+          "reRequestFrom": "Re-request review from {{login}}",
+          "requestFrom": "Request review from {{login}}",
+          "awaiting": "Awaiting review",
+          "noneAwaiting": "No open review requests.",
+          "reRequested": "Re-requested",
+          "removed": "Removed",
+          "history": "Review history",
+          "reviewedCommit": "Reviewed commit {{sha}}, not the latest",
+          "stateOutdated": "{{state}} · outdated"
+        }
       },
       "QuickOpen": {
         "1dbd3f59ff": "Move",

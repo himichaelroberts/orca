@@ -17,6 +17,11 @@ import { codeHostErrorText } from '@/lib/source-control/remote/code-host-error-c
 
 const MAX_REQUESTED_REVIEWERS = 15
 
+export type ReviewerRequestOutcome =
+  | { status: 'skipped' }
+  | { status: 'ok' }
+  | { status: 'error'; message: string; errorCode?: string }
+
 type ReviewerRequestActionsArgs = {
   // Why: a ref, not the render-time `submitting` value, so two clicks in one tick can't both pass the guard.
   submittingRef: { current: boolean }
@@ -45,13 +50,15 @@ type ReviewerRequestActionsArgs = {
 }
 
 export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): {
-  handleRequestReview: (requestedLogins?: string[]) => Promise<void>
-  handleRemoveReviewers: (reviewersToRemove: string[]) => Promise<void>
+  handleRequestReview: (requestedLogins?: string[]) => Promise<ReviewerRequestOutcome>
+  handleRemoveReviewers: (reviewersToRemove: string[]) => Promise<boolean>
   requestReviewer: (reviewer: GitHubAssignableUser) => Promise<void>
 } {
-  const handleRequestReview = async (requestedLogins?: string[]): Promise<void> => {
+  const handleRequestReview = async (
+    requestedLogins?: string[]
+  ): Promise<ReviewerRequestOutcome> => {
     if (args.submittingRef.current) {
-      return
+      return { status: 'skipped' }
     }
     const logins = normalizeGitHubReviewerLogins(
       requestedLogins ?? parseGitHubReviewerInputLogins(args.reviewerInput),
@@ -59,7 +66,7 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
     )
     if (logins.length === 0) {
       toast.error(translate('auto.components.PullRequestPage.dace0d1a9f', 'Enter a reviewer'))
-      return
+      return { status: 'skipped' }
     }
     if (args.localReviewRequests.length + logins.length > MAX_REQUESTED_REVIEWERS) {
       toast.error(
@@ -68,7 +75,7 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
           'You can request up to 15 reviewers'
         )
       )
-      return
+      return { status: 'skipped' }
     }
     const target = args.ownerTarget
     if (target.kind !== 'environment' && !args.repoPath) {
@@ -78,7 +85,7 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
           'No repo context available for this pull request.'
         )
       )
-      return
+      return { status: 'skipped' }
     }
     args.submittingRef.current = true
     args.setSubmitting(true)
@@ -86,7 +93,7 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
       const runtimeRepo = getGitHubRuntimeRepoId(args.sourceContext, args.item.repoId)
       const result =
         target.kind === 'environment'
-          ? await callRuntimeRpc<{ ok: boolean; error?: string }>(
+          ? await callRuntimeRpc<{ ok: boolean; error?: string; errorCode?: string }>(
               target,
               'github.requestPRReviewers',
               {
@@ -106,14 +113,18 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
               prRepo: args.reviewRepo
             })
       if (!args.reviewerPanelMountedRef.current) {
-        return
+        return { status: 'skipped' }
       }
       if (!result.ok) {
-        toast.error(
+        const message =
           codeHostErrorText(result) ??
-            translate('auto.components.PullRequestPage.2560588245', 'Failed to request reviewer')
-        )
-        return
+          translate('auto.components.PullRequestPage.2560588245', 'Failed to request reviewer')
+        toast.error(message)
+        return {
+          status: 'error',
+          message,
+          ...(result.errorCode ? { errorCode: result.errorCode } : {})
+        }
       }
       const nextReviewRequests = buildRequestedReviewUsers(
         logins,
@@ -143,13 +154,17 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
           ? translate('auto.components.PullRequestPage.03282ff3b9', 'Reviewer requested')
           : translate('auto.components.PullRequestPage.102d3d177f', 'Reviewers requested')
       )
+      return { status: 'ok' }
     } catch (err) {
       console.error('Failed to request pull request reviewer', err)
+      const message = translate(
+        'auto.components.PullRequestPage.2560588245',
+        'Failed to request reviewer'
+      )
       if (args.reviewerPanelMountedRef.current) {
-        toast.error(
-          translate('auto.components.PullRequestPage.2560588245', 'Failed to request reviewer')
-        )
+        toast.error(message)
       }
+      return { status: 'error', message }
     } finally {
       args.submittingRef.current = false
       if (args.reviewerPanelMountedRef.current) {
@@ -160,9 +175,9 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
     }
   }
 
-  const handleRemoveReviewers = async (reviewersToRemove: string[]): Promise<void> => {
+  const handleRemoveReviewers = async (reviewersToRemove: string[]): Promise<boolean> => {
     if (args.submittingRef.current) {
-      return
+      return false
     }
     const selected = new Set(
       args.localReviewRequests.map((reviewer) => reviewer.login.toLowerCase())
@@ -171,7 +186,7 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
       .map((reviewer) => reviewer.trim().replace(/^@/, ''))
       .filter((reviewer) => reviewer.length > 0 && selected.has(reviewer.toLowerCase()))
     if (logins.length === 0) {
-      return
+      return false
     }
     const target = args.ownerTarget
     if (target.kind !== 'environment' && !args.repoPath) {
@@ -181,7 +196,7 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
           'No repo context available for this pull request.'
         )
       )
-      return
+      return false
     }
     args.submittingRef.current = true
     args.setSubmitting(true)
@@ -209,14 +224,14 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
               prRepo: args.reviewRepo
             })
       if (!args.reviewerPanelMountedRef.current) {
-        return
+        return false
       }
       if (!result.ok) {
         toast.error(
           codeHostErrorText(result) ??
             translate('auto.components.PullRequestPage.c798fa0ec7', 'Failed to remove reviewer')
         )
-        return
+        return false
       }
       const removed = new Set(logins.map((login) => login.toLowerCase()))
       const nextReviewRequests = args.localReviewRequests.filter(
@@ -245,6 +260,7 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
           ? translate('auto.components.PullRequestPage.2c1d93da43', 'Reviewer removed')
           : translate('auto.components.PullRequestPage.1e6d089420', 'Reviewers removed')
       )
+      return true
     } catch (err) {
       console.error('Failed to remove pull request reviewer', err)
       if (args.reviewerPanelMountedRef.current) {
@@ -252,6 +268,7 @@ export function createReviewerRequestActions(args: ReviewerRequestActionsArgs): 
           translate('auto.components.PullRequestPage.c798fa0ec7', 'Failed to remove reviewer')
         )
       }
+      return false
     } finally {
       args.submittingRef.current = false
       if (args.reviewerPanelMountedRef.current) {

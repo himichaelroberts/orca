@@ -8,7 +8,10 @@ import type { GitHubAssignableUser } from '../../../../../shared/github/pull-req
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import { getGitHubRepoRoutingTarget } from '@/lib/work-items/github/github-source-runtime-context'
 import { resolvePullRequestRepo } from '@/components/github/github-work-item-identity'
-import { getGitHubPRReviewerRows } from '../../../../../shared/github/pull-requests/pr-reviewer-display'
+import {
+  getGitHubPRReviewerSections,
+  type GitHubPRPendingReviewerRow
+} from '../../../../../shared/github/pull-requests/pr-reviewer-display'
 import { mergeReviewerSuggestions } from '@/components/github/work-item-state-presentation'
 import {
   filterGitHubPRReviewerCandidates,
@@ -18,7 +21,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { PullRequestPageProjectOrigin } from '../page-types'
 import { createReviewerRequestActions } from './request-actions'
 import { ReviewerPicker } from './picker'
-import { ReviewerRequestedList } from './requested-list'
+import { LoaderCircle } from 'lucide-react'
+import { ReviewerSections } from './reviewer-sections'
+import { reviewerRequestUnavailableReason } from './request-availability'
+import { useReviewerRowRequests } from './use-reviewer-row-requests'
 
 export function PRReviewersPanel({
   item,
@@ -113,7 +119,7 @@ export function PRReviewersPanel({
     for (const user of localReviewRequests) {
       add(user)
     }
-    for (const review of item.latestReviews ?? []) {
+    for (const review of item.reviewHistory ?? item.latestReviews ?? []) {
       add({
         login: review.login,
         name: null,
@@ -124,7 +130,7 @@ export function PRReviewersPanel({
       add({ login: item.author, name: null, avatarUrl: '' })
     }
     return Array.from(byLogin.values())
-  }, [item.author, item.latestReviews, localReviewRequests])
+  }, [item.author, item.latestReviews, item.reviewHistory, localReviewRequests])
 
   const reviewRepo = useMemo(
     () => resolvePullRequestRepo(item, projectOrigin),
@@ -144,7 +150,8 @@ export function PRReviewersPanel({
   )
   const reviewerMetadata = reviewRepo ? reviewerMetadataBySlug : reviewerMetadataByPath
   const displayItem = { ...item, reviewRequests: localReviewRequests }
-  const reviewers = getGitHubPRReviewerRows(displayItem)
+  const { pending: pendingReviewers, history: reviewHistory } =
+    getGitHubPRReviewerSections(displayItem)
   const authorLogin = item.author?.toLowerCase() ?? null
   const reviewerCandidates = useMemo(
     () =>
@@ -231,6 +238,28 @@ export function PRReviewersPanel({
     item.reviewRequests !== undefined ||
     item.latestReviews !== undefined
   const canRequestReview = !!repoPath || ownerTarget.kind === 'environment'
+  const rowRequests = useReviewerRowRequests(
+    `${item.repoId}\u0000${item.id}`,
+    reviewerPanelMountedRef
+  )
+  const unavailableReason = reviewerRequestUnavailableReason({
+    canRequestReview,
+    state: item.state,
+    permissionRefused: rowRequests.permissionRefused,
+    t
+  })
+  const pendingLoginKeys = new Set(pendingReviewers.map((row) => row.login.toLowerCase()))
+  const reviewedLoginKeys = new Set(reviewHistory.map((row) => row.login.toLowerCase()))
+  const removedRows: GitHubPRPendingReviewerRow[] = rowRequests.removedReviewers
+    .filter((user) => !pendingLoginKeys.has(user.login.toLowerCase()))
+    .filter((user) => !reviewedLoginKeys.has(user.login.toLowerCase()))
+    .map((user) => ({
+      login: user.login,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      isTeam: user.kind === 'team' || user.login.includes('/'),
+      hasReviewed: false
+    }))
 
   const { handleRequestReview, handleRemoveReviewers, requestReviewer } =
     createReviewerRequestActions({
@@ -270,7 +299,7 @@ export function PRReviewersPanel({
         <ReviewerPicker
           open={open}
           submitting={submitting}
-          canRequestReview={canRequestReview}
+          canRequestReview={canRequestReview && !unavailableReason}
           reviewerInput={reviewerInput}
           reviewerInputRef={reviewerInputRef}
           reviewerMetadataLoading={reviewerMetadata.loading}
@@ -298,17 +327,39 @@ export function PRReviewersPanel({
           }}
         />
       </div>
-      <ReviewerRequestedList
-        reviewers={reviewers}
-        loading={loading}
-        hasReviewerMetadata={hasReviewerMetadata}
-        selectedReviewerLogins={selectedReviewerLogins}
-        submitting={submitting}
-        canRequestReview={canRequestReview}
-        onRemove={(login) => {
-          void handleRemoveReviewers([login])
-        }}
-      />
+      {loading && !hasReviewerMetadata ? (
+        <div className="flex items-center gap-2 py-1 text-[12px] text-muted-foreground">
+          <LoaderCircle className="size-3.5 animate-spin" />
+          {t('auto.components.PullRequestPage.acbd110867', 'Loading reviewers')}
+        </div>
+      ) : (
+        <ReviewerSections
+          pending={pendingReviewers}
+          history={reviewHistory}
+          removed={removedRows}
+          controls={{
+            unavailableReason,
+            pullRequestUrl: item.url || null,
+            submitting,
+            // Why: once a login is pending, any earlier row result is settled or stale.
+            rowState: (login) =>
+              pendingLoginKeys.has(login.toLowerCase()) ? undefined : rowRequests.rowState(login),
+            onRequest: (login) => {
+              if (!submittingRef.current && !unavailableReason) {
+                void rowRequests.requestFromRow(login, handleRequestReview)
+              }
+            },
+            onRemove: (login) => {
+              const key = login.toLowerCase()
+              const reviewer = localReviewRequests.find((user) => user.login.toLowerCase() === key)
+              void rowRequests.removeFromRow(reviewer, handleRemoveReviewers)
+            }
+          }}
+        />
+      )}
+      <div className="sr-only" role="status" aria-live="polite">
+        {rowRequests.liveMessage}
+      </div>
     </section>
   )
 }

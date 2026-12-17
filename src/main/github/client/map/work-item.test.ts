@@ -3,6 +3,7 @@ import {
   matchesGitHubWorkItemTarget,
   resolveGitHubWorkItemTarget
 } from '../../../../shared/github/work-items/work-item-target'
+import { getGitHubPRReviewerSections } from '../../../../shared/github/pull-requests/pr-reviewer-display'
 import { mapIssueWorkItem, mapPullRequestWorkItem } from './work-item'
 
 const issue = {
@@ -67,5 +68,55 @@ describe('mapPullRequestWorkItem reviewers', () => {
       expect(reviewers.map((reviewer) => reviewer.login)).toEqual(['dana', 'acme/platform'])
       expect(reviewers[1]).toMatchObject(team)
     }
+  })
+
+  it('keeps a re-requested reviewer in both the open requests and the review history', () => {
+    // gh pr view --json: latestReviews drops a reviewer once re-requested; reviews keeps them.
+    const mapped = mapPullRequestWorkItem(
+      {
+        ...pr,
+        author: { login: 'owner' },
+        headRefOid: 'head2',
+        reviewRequests: [{ __typename: 'User', login: 'dana' }],
+        latestReviews: [],
+        reviews: [
+          {
+            author: { login: 'dana' },
+            state: 'APPROVED',
+            submittedAt: '2026-01-01T00:00:00Z',
+            commit: { oid: 'head1' }
+          },
+          {
+            author: { login: 'Dana' },
+            state: 'COMMENTED',
+            submittedAt: '2026-01-02T00:00:00Z',
+            commit: { oid: 'head1' }
+          },
+          {
+            author: { login: 'lee' },
+            state: 'PENDING',
+            submittedAt: null,
+            commit: { oid: 'head2' }
+          },
+          {
+            author: { login: 'owner' },
+            state: 'COMMENTED',
+            submittedAt: '2026-01-03T00:00:00Z',
+            commit: { oid: 'head2' }
+          }
+        ]
+      },
+      repo
+    )
+    const { pending, history } = getGitHubPRReviewerSections(mapped)
+    expect(pending).toMatchObject([{ login: 'dana', hasReviewed: true, isTeam: false }])
+    expect(history).toEqual([
+      expect.objectContaining({
+        login: 'Dana',
+        state: 'COMMENTED',
+        onOlderCommit: true,
+        isPending: true
+      })
+    ])
   })
 })

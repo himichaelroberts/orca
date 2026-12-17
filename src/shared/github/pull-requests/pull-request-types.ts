@@ -136,6 +136,10 @@ export type GitHubPRReviewSummary = {
   login: string
   state?: string | null
   avatarUrl?: string | null
+  /** Absent from list payloads and older hosts. */
+  submittedAt?: string | null
+  /** Commit the review was submitted against; absent from list payloads and older hosts. */
+  commitOid?: string | null
 }
 
 export type GitHubPRFileViewedState = 'DISMISSED' | 'VIEWED' | 'UNVIEWED'

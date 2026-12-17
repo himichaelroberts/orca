@@ -78,7 +78,7 @@ export const ghMutationsAndProjectsApi = {
     prNumber: number
     reviewers: string[]
     prRepo?: GitHubOwnerRepo | null
-  }): Promise<{ ok: true } | { ok: false; error: string }> =>
+  }): Promise<{ ok: true } | { ok: false; error: string; errorCode?: string }> =>
     ipcRenderer.invoke('gh:requestPRReviewers', args),
   removePRReviewers: (args: {
     repoPath: string
