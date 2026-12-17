@@ -20,6 +20,8 @@
     "./scripts/test-runtime/module-cache/vitest-module-cache-resolution-key.ts",
     "../src/main/**/*",
     "../src/cli/runtime/connection/transport.ts",
+    // Main tests round-trip a bundle through the CLI's exporter.
+    "../src/cli/bots/transplant/*.ts",
     "../src/cli/runtime/connection/types.ts",
     "../src/cli/runtime/connection/runtime-access-denied.ts",
     "../src/cli/runtime/connection/runtime-pid-liveness.ts",

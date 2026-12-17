@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { backup, DatabaseSync } from 'node:sqlite'
+import type { backup as Backup, DatabaseSync } from 'node:sqlite'
 import { copyPath } from '../../../shared/copy-path'
 import {
   type BOT_TRANSPLANT_PROFILE_DOMAINS,
@@ -10,6 +10,30 @@ import {
 } from '../../../shared/bots/transplant/bot-transplant-bundle'
 
 export class BotTransplantExportError extends Error {}
+
+type NodeSqlite = { DatabaseSync: typeof DatabaseSync; backup: typeof Backup }
+
+// Loaded at run time, as SyncDatabase does: the orcad bundle carries this CLI and must not import it.
+function nodeSqlite(): NodeSqlite {
+  const sqlite: unknown = process.getBuiltinModule?.('node:sqlite')
+  if (!isNodeSqlite(sqlite)) {
+    throw new BotTransplantExportError(
+      'This runtime has no node:sqlite; run the export from Orca’s CLI.'
+    )
+  }
+  return sqlite
+}
+
+function isNodeSqlite(value: unknown): value is NodeSqlite {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'DatabaseSync' in value &&
+    typeof value.DatabaseSync === 'function' &&
+    'backup' in value &&
+    typeof value.backup === 'function'
+  )
+}
 
 export function readActiveProfileId(userData: string): string {
   try {
@@ -35,9 +59,10 @@ export async function snapshotDatabase(source: string, target: string): Promise<
     throw new BotTransplantExportError(`${source} is missing; is this an Orca profile folder?`)
   }
   if (existsSync(`${source}-wal`)) {
-    const live = new DatabaseSync(source, { readOnly: true, timeout: 5_000 })
+    const sqlite = nodeSqlite()
+    const live = new sqlite.DatabaseSync(source, { readOnly: true, timeout: 5_000 })
     try {
-      await backup(live, target)
+      await sqlite.backup(live, target)
     } finally {
       live.close()
     }
@@ -45,7 +70,7 @@ export async function snapshotDatabase(source: string, target: string): Promise<
     // No -wal: nothing has it open in WAL mode. A read-only open would create the -wal and -shm here.
     await copyPath(source, target, { errorOnExist: true, force: false })
   }
-  return new DatabaseSync(target, { readOnly: true })
+  return new (nodeSqlite().DatabaseSync)(target, { readOnly: true })
 }
 
 type ProfileDomain = (typeof BOT_TRANSPLANT_PROFILE_DOMAINS)[number]
