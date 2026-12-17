@@ -47,6 +47,10 @@ function formatImport(report: BotTransplantReport): string {
     `${verb} ${report.bot.name} (${report.bot.id}), paused, into ${report.bot.homePath}`,
     `items: ${report.items.counts.items ?? 0}, work: ${report.work.count}, automations (off): ${report.automations.length}`,
     ...report.remap.paths.map((pair) => `  ${pair.from} -> ${pair.to}`),
+    ...report.chats.map(
+      (chat) =>
+        `chat ${chat.title ?? chat.from} (${chat.provider}): ${chat.adopted === null ? `opens as ${chat.to}` : chat.adopted ? `opened as ${chat.to}` : `not opened: ${chat.refusal ?? 'refused'}`}`
+    ),
     ...report.blockers.map((blocker) => `blocked: ${blocker}`),
     ...report.todo.map((todo) => `to do: ${todo}`),
     ...(report.dryRun && report.blockers.length === 0 ? ['Rerun without --dry-run to import.'] : [])

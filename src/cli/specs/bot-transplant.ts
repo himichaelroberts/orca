@@ -36,6 +36,7 @@ export const BOT_TRANSPLANT_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       'Run --dry-run first: it checks every file in the bundle against its manifest and lists the blockers and the paths it will rewrite, and writes nothing.',
       'The bot arrives paused, its automations off, and no chat sent a turn. Only its owner unpausing it in Orca makes it act; no flag here changes that.',
+      'Its tabbed chats (the role chats) open here on their Claude or Codex conversation under new ids, without a turn; its other chats stay with the source as history.',
       'Connections (GitHub, Slack, Linear, Discord, Telegram, Lark) and shares are not brought; the report lists what to set up again.'
     ],
     examples: [

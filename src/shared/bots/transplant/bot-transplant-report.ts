@@ -21,4 +21,13 @@ export type BotTransplantReport = {
   items: BotItemsTransplantResult
   work: { count: number; clashes: number }
   automations: { id: string; name: string; enabled: false }[]
+  /** The role chats, each under a new session id; `adopted` is null in a dry run. */
+  chats: {
+    from: string
+    to: string
+    provider: 'claude' | 'codex'
+    title: string | null
+    adopted: boolean | null
+    refusal?: string
+  }[]
 }
