@@ -25,12 +25,11 @@ function useSlideOutWidth(): {
   resizing: boolean
   onResizeStart: React.PointerEventHandler<HTMLDivElement>
 } {
-  const [width, setWidth] = useState(() =>
-    clampSlideOutWidth(sessionWidth ?? defaultSlideOutWidth(window.innerWidth), window.innerWidth)
-  )
+  const [windowWidth, setWindowWidth] = useState(() => window.innerWidth)
+  const [dragged, setDragged] = useState(sessionWidth)
   const [resizing, setResizing] = useState(false)
   useEffect(() => {
-    const onResize = (): void => setWidth((w) => clampSlideOutWidth(w, window.innerWidth))
+    const onResize = (): void => setWindowWidth(window.innerWidth)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
@@ -43,9 +42,8 @@ function useSlideOutWidth(): {
     handle.setPointerCapture(event.pointerId)
     setResizing(true)
     const onMove = (move: PointerEvent): void => {
-      const next = clampSlideOutWidth(window.innerWidth - move.clientX, window.innerWidth)
-      sessionWidth = next
-      setWidth(next)
+      sessionWidth = clampSlideOutWidth(window.innerWidth - move.clientX, window.innerWidth)
+      setDragged(sessionWidth)
     }
     const onEnd = (): void => {
       setResizing(false)
@@ -57,6 +55,8 @@ function useSlideOutWidth(): {
     handle.addEventListener('pointerup', onEnd)
     handle.addEventListener('pointercancel', onEnd)
   }, [])
+  // Until dragged, the default follows the window, so maximising after startup still gives half.
+  const width = clampSlideOutWidth(dragged ?? defaultSlideOutWidth(windowWidth), windowWidth)
   return { width, resizing, onResizeStart }
 }
 
@@ -68,6 +68,7 @@ export function PullRequestSlideOutHost(): React.JSX.Element | null {
   const activeView = useAppStore((s) => s.activeView)
   const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
   const shownFor = useRef({ activeView, activeWorktreeId })
+  const contentRef = useRef<HTMLDivElement>(null)
   // Resume workspace and other in-panel navigation move the app underneath; the panel goes with it.
   useEffect(() => {
     const previous = shownFor.current
@@ -84,8 +85,21 @@ export function PullRequestSlideOutHost(): React.JSX.Element | null {
         showCloseButton={false}
         className="sm:max-w-none"
         style={{ width }}
-        // Focus stays off the header's first tooltip trigger; Esc still closes.
-        onOpenAutoFocus={(event) => event.preventDefault()}
+        ref={contentRef}
+        // Focus the panel itself: off the header's first tooltip trigger, and off the chat behind it, so Esc reaches only the panel.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          contentRef.current?.focus({ preventScroll: true })
+        }}
+        // A toast's own buttons (Undo, Open on GitHub) are not a click outside.
+        onPointerDownOutside={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[data-sonner-toast]') !== null
+          ) {
+            event.preventDefault()
+          }
+        }}
       >
         <VisuallyHidden.Root asChild>
           <SheetTitle>
