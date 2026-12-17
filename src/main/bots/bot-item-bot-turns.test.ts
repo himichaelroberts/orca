@@ -32,16 +32,16 @@ const running =
 /** A turn end's journal rows: just the ended turn's root row. */
 const ended =
   (turnId: string, requestedAt: number, completedAt: number) =>
-  async (): Promise<TurnEndedRows> => ({
-    items: [
-      {
-        itemId: `turn-${turnId}`,
-        revision: 1,
-        body: { kind: 'turn', turnId, state: 'completed', requestedAt, completedAt }
-      } as AgentJournalRenderItem
-    ],
-    openerIds: new Map()
-  })
+  async (): Promise<TurnEndedRows> => {
+    const row: AgentJournalRenderItem = {
+      itemId: `turn-${turnId}`,
+      revision: 1,
+      sequence: 1,
+      observedAt: completedAt,
+      body: { kind: 'turn', turnId, state: 'completed', requestedAt, completedAt }
+    }
+    return { items: [row], openerIds: new Map() }
+  }
 
 describe('item bot turns', () => {
   const stores: BotItemsStore[] = []
