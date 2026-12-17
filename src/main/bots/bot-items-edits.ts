@@ -2,8 +2,6 @@
 // must: it is the question); any other status clears that question. A closed item reopens here.
 import { randomUUID } from 'node:crypto'
 import { BOT_ITEM_LIMITS, isOpenBotItemStatus } from '../../shared/bots/bot-items'
-import { formatBotItemEta } from '../../shared/bots/bot-item-eta'
-import { assertBotItemEtaInput, botItemEtaChange } from './bot-item-eta-change'
 import { BotItemError } from './bot-item-error'
 import {
   assertBotItemAddable,
@@ -151,13 +149,10 @@ export class BotItemsEdits extends BotItemsReads {
         (waitNote !== undefined && waitNote !== this.waitText(item)))
         ? changes.status
         : undefined
-    const eta = botItemEtaChange(this.db, item, changes.eta, status)
-    if (!edited && status === undefined && commentData === undefined && eta === null) {
+    if (!edited && status === undefined && commentData === undefined) {
       return { uid, eventId: null, unchanged: true }
     }
     const closing = status === 'done' || status === 'canceled'
-    // A new ETA rides the move it comes with; otherwise it is an edit, which older builds still show.
-    const etaOnMove = eta !== null && status !== undefined && !closing && waitNote === undefined
     if (closing) {
       assertCheckedLinksUnchanged(item, this.links(item.uid), changes.checkedLinks)
     }
@@ -181,33 +176,18 @@ export class BotItemsEdits extends BotItemsReads {
         ...(moveNote ? { note: moveNote } : {}),
         ...(closing && changes.force ? { forced: true } : {}),
         ...(forceReason ? { forceReason } : {}),
-        ...(closing && changes.closedFor ? { actsFor: changes.closedFor } : {}),
-        ...(etaOnMove && eta ? { eta: eta.to } : {})
+        ...(closing && changes.closedFor ? { actsFor: changes.closedFor } : {})
       }
       return this.appendEvent(uid, 'status', actor, data, mail, now)
     }
     // A reopen comes first, so the edits it allows read after it.
     const reopening = status !== undefined && !isOpenBotItemStatus(item.status)
     let eventId: number | null = reopening ? move(null) : null
-    const etaEdit = eta !== null && !etaOnMove ? eta : null
-    if (edited || etaEdit) {
+    if (edited) {
       this.writeFields(item, fields)
       const note =
         changes.note && status !== 'done' && waitNote === undefined ? { note: changes.note } : {}
-      const etaFields = etaEdit
-        ? {
-            eta: {
-              from: etaEdit.from && formatBotItemEta(etaEdit.from),
-              to: etaEdit.to && formatBotItemEta(etaEdit.to)
-            }
-          }
-        : {}
-      const data = {
-        fields: { ...fields, ...etaFields },
-        ...note,
-        ...(etaEdit ? { eta: etaEdit.to } : {})
-      }
-      eventId = this.appendEvent(uid, 'edited', actor, data, mail, now)
+      eventId = this.appendEvent(uid, 'edited', actor, { fields, ...note }, mail, now)
     }
     const comment =
       commentData === undefined
@@ -273,7 +253,6 @@ export function assertBotItemSetInput(changes: BotItemSetInput): void {
   if (changes.status === 'waiting') {
     botItemWaitText(changes.note, WAIT_WORDS)
   }
-  assertBotItemEtaInput(changes.eta)
   if (changes.ask !== undefined && changes.status !== 'needs_you') {
     throw new BotItemError('invalid_argument', '--ask goes with --status needs-you.')
   }

@@ -19,6 +19,15 @@ import { canOpenRemoteLinkInWorkspaceBrowser } from '@/lib/browser/workspace/wor
 import { openNativeChatWebLink } from './native-chat-web-link-actions'
 import { showFileLinkOpenFailureToast } from '@/lib/files/open/file-link-open-failure-toast'
 import type { Translate } from '@/i18n/use-translate'
+import {
+  parsePullRequestDeepLink,
+  pullRequestDeepLinkFromGitHubUrl,
+  pullRequestDeepLinkGitHubUrl
+} from '../../../../../../shared/github/pull-request-deep-link'
+import {
+  nativeChatOpenPullRequestAction,
+  withOpenPullRequestAction
+} from './native-chat-pull-request-open'
 
 export function resolveNativeChatHttpLinkRouting(
   state: AppState,
@@ -77,6 +86,21 @@ export function nativeChatLinkActions(
   if (!context) {
     return null
   }
+  const deepLink = parsePullRequestDeepLink(href)
+  if (deepLink) {
+    // An orca://pull link opens Orca's PR page first; its github.com page stays one row away.
+    const web = nativeChatWebLinkActions(pullRequestDeepLinkGitHubUrl(deepLink), context, t)
+    return {
+      destination: href,
+      kind: 'url',
+      primary: nativeChatOpenPullRequestAction(deepLink, context, t),
+      secondaryActions: [
+        web.primary,
+        ...(web.alternate ? [web.alternate] : []),
+        ...(web.secondaryActions ?? [])
+      ]
+    }
+  }
   const route = routeNativeChatHref(href)
   if (route.kind === 'file') {
     const target = resolveNativeChatFileLink(href, context)
@@ -85,19 +109,28 @@ export function nativeChatLinkActions(
   if (route.kind !== 'web' || !/^https?:/i.test(route.url)) {
     return null
   }
-  const routing = resolveNativeChatHttpLinkRouting(
-    useAppStore.getState(),
-    context.worktreeId,
-    route.url
+  return withOpenPullRequestAction(
+    nativeChatWebLinkActions(route.url, context, t),
+    pullRequestDeepLinkFromGitHubUrl(route.url),
+    context,
+    t
   )
+}
+
+function nativeChatWebLinkActions(
+  url: string,
+  context: NativeChatFileLinkContext,
+  t?: Translate
+): FileLinkActions {
+  const routing = resolveNativeChatHttpLinkRouting(useAppStore.getState(), context.worktreeId, url)
   return {
-    destination: route.url,
+    destination: url,
     kind: 'url',
     ...buildHttpLinkActions(
       routing.destinations,
       (destination) =>
         openNativeChatWebLink(
-          route.url,
+          url,
           {
             worktreeId: context.worktreeId,
             sourceTabId: context.sourceTabId,
@@ -109,10 +142,10 @@ export function nativeChatLinkActions(
         worktreeId: context.worktreeId,
         sourceTabId: context.sourceTabId,
         sourceOwner: routing.sourceOwner,
-        url: route.url,
+        url: url,
         openInSourceGroup: () =>
           openNativeChatWebLink(
-            route.url,
+            url,
             {
               worktreeId: context.worktreeId,
               sourceTabId: context.sourceTabId,

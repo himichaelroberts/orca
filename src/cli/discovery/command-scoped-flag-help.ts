@@ -24,7 +24,6 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     title: BOT_ITEM_TITLE_HELP,
     comment: '--comment <text>       Add a comment with this change',
     'expected-version': '--expected-version <n> Only write if the item is still at this version',
-    eta: '--eta <low>-<high>     Working time still needed, e.g. 1h-2h; set again to revise, none to clear',
     force:
       '--force                Close the item even if open work is linked (with --status done or canceled)'
   },

@@ -117,8 +117,7 @@ const SET = defineMethod({
       ask,
       images,
       ...asked,
-      ...chatQuestion,
-      eta: params.eta
+      ...chatQuestion
     }
     const defined = Object.fromEntries(
       Object.entries(changes).filter(([, value]) => value !== undefined)

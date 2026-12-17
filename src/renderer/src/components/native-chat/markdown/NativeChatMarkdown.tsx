@@ -41,6 +41,15 @@ import { remarkNativeChatListItemNumbers } from './native-chat-markdown-list-ite
 import { createNativeChatItemLinkExtension } from './native-chat-markdown-item-links'
 import { NativeChatLinkPeek } from '../links/previews/NativeChatLinkPeek'
 import {
+  NativeChatPullRequestChip,
+  NativeChatPullRequestChipLoadContext
+} from '../links/previews/NativeChatPullRequestChip'
+import {
+  isPullRequestChipLabel,
+  pullRequestLinkFromHref
+} from '../../../../../shared/github/pull-request-chip-link'
+import { pullRequestDeepLinkGitHubUrl } from '../../../../../shared/github/pull-request-deep-link'
+import {
   createNativeChatMentionExtension,
   NativeChatMentionEveryoneContext,
   NativeChatMentionNamesContext,
@@ -50,6 +59,7 @@ import {
 import type { SlackPeople } from '../../../../../shared/connectors/slack-message-markup'
 import { NativeChatLinkPeekContext } from '../links/previews/native-chat-link-peek-context'
 import { useNativeChatLinkClick } from '../links/actions/native-chat-link-click-context'
+import type { ElementContent } from 'hast'
 import './native-chat-markdown.css'
 
 /** Existing words stay opaque when a reply first starts growing. */
@@ -140,6 +150,18 @@ function withFileDestinations(
 }
 
 type MarkdownElementProps = { node?: { tagName: string }; children?: ReactNode }
+
+/** The link's words, or null when it holds anything but text (an image, code, emphasis). */
+function plainLinkText(node: { children: readonly ElementContent[] } | undefined): string | null {
+  let text = ''
+  for (const child of node?.children ?? []) {
+    if (child.type !== 'text') {
+      return null
+    }
+    text += child.value
+  }
+  return text
+}
 
 function containsImage(children: ReactNode): boolean {
   return Children.toArray(children).some(
@@ -239,7 +261,7 @@ function createNativeChatImageExtension(
           <NativeChatMarkdownImageFallback src={src} alt={alt} Anchor={Anchor} />
         ),
       a: (props) => {
-        const renderAnchor = (children: ReactNode): ReactNode => {
+        const renderAnchor = (children: ReactNode, peekHref = props.href): ReactNode => {
           const anchor =
             typeof Anchor === 'function' ? (
               <Anchor {...props}>{children}</Anchor>
@@ -247,9 +269,24 @@ function createNativeChatImageExtension(
               <a href={props.href}>{children}</a>
             )
           return documentVariant ? (
-            <NativeChatLinkPeek href={props.href}>{anchor}</NativeChatLinkPeek>
+            <NativeChatLinkPeek href={peekHref}>{anchor}</NativeChatLinkPeek>
           ) : (
             anchor
+          )
+        }
+        // A bare PR link draws as a titled chip; the anchor and its href stay as written.
+        const pullRequest = documentVariant ? pullRequestLinkFromHref(props.href) : null
+        const text = pullRequest ? plainLinkText(props.node) : null
+        if (
+          pullRequest &&
+          props.href &&
+          text !== null &&
+          isPullRequestChipLabel(text, props.href, pullRequest)
+        ) {
+          const githubUrl = pullRequestDeepLinkGitHubUrl(pullRequest)
+          return renderAnchor(
+            <NativeChatPullRequestChip link={pullRequest} githubUrl={githubUrl} />,
+            githubUrl
           )
         }
         if (!renderImages) {
@@ -339,39 +376,41 @@ export function NativeChatMarkdown({
   )
   return (
     <NativeChatMarkdownCodeBlockContext.Provider value={codeBlockContext}>
-      <CommentMarkdownCarouselImageContext.Provider
-        value={!renderImages ? false : renderNativeChatCarouselImage}
-      >
-        <CommentMarkdown
-          {...props}
-          variant={variant}
-          growing={contentGrowing}
-          // Only the document variant's links can peek; bare #123 links follow it.
-          githubRepo={variant === 'document' ? githubRepo?.referenceRepo : undefined}
-          linkQualifiedGitHubReferences={
-            variant === 'document' && githubRepo?.linkQualifiedGitHubReferences
-          }
-          onLinkClick={onLinkClick}
-          allowFileUriLinks={onLinkClick !== undefined}
-          content={
-            visualExtension && streaming
-              ? withoutPendingNativeChatVisualDirectiveTail(content)
-              : content
-          }
-          math
-          extension={extension}
-          fileLinkExists={fileLinkExists}
-          fileLinkWindowsHost={fileLinkWindowsHost}
-          fadeFrom={fadeFrom}
-          renderMermaid={!streaming}
-          keepMermaidSourceWhilePending
-          unknownHtmlAsText
-          singleTildeStrikethrough={false}
-          data-word-fade={wordFadeArmed ? '' : undefined}
-          data-block-fade={wordFadeArmed && streaming ? '' : undefined}
-          className={cn('native-chat-markdown', className)}
-        />
-      </CommentMarkdownCarouselImageContext.Provider>
+      <NativeChatPullRequestChipLoadContext value={!streaming}>
+        <CommentMarkdownCarouselImageContext.Provider
+          value={!renderImages ? false : renderNativeChatCarouselImage}
+        >
+          <CommentMarkdown
+            {...props}
+            variant={variant}
+            growing={contentGrowing}
+            // Only the document variant's links can peek; bare #123 links follow it.
+            githubRepo={variant === 'document' ? githubRepo?.referenceRepo : undefined}
+            linkQualifiedGitHubReferences={
+              variant === 'document' && githubRepo?.linkQualifiedGitHubReferences
+            }
+            onLinkClick={onLinkClick}
+            allowFileUriLinks={onLinkClick !== undefined}
+            content={
+              visualExtension && streaming
+                ? withoutPendingNativeChatVisualDirectiveTail(content)
+                : content
+            }
+            math
+            extension={extension}
+            fileLinkExists={fileLinkExists}
+            fileLinkWindowsHost={fileLinkWindowsHost}
+            fadeFrom={fadeFrom}
+            renderMermaid={!streaming}
+            keepMermaidSourceWhilePending
+            unknownHtmlAsText
+            singleTildeStrikethrough={false}
+            data-word-fade={wordFadeArmed ? '' : undefined}
+            data-block-fade={wordFadeArmed && streaming ? '' : undefined}
+            className={cn('native-chat-markdown', className)}
+          />
+        </CommentMarkdownCarouselImageContext.Provider>
+      </NativeChatPullRequestChipLoadContext>
     </NativeChatMarkdownCodeBlockContext.Provider>
   )
 }

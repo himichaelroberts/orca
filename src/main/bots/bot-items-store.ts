@@ -18,14 +18,6 @@ import { agentSessionAttachmentReferences } from '../native-chat/agent-session-a
 import { eventRecordOf } from './bot-items-rows'
 import { BotItemNeedsYouCounts } from './bot-item-needs-you-counts'
 import type { BotItemListQuery } from './bot-items-reads'
-import {
-  BOT_ITEM_TIMELINE_TABLES_SQL,
-  insertHostOfflineGap,
-  readBotItemTimelineRows,
-  upsertBotItemWorkerRuns,
-  type BotItemTimelineRows,
-  type BotItemWorkerRunRecord
-} from './bot-item-timeline-tables'
 
 export { BotItemError }
 
@@ -57,7 +49,6 @@ export class BotItemsStore extends BotItemsOwner {
         ON item_events(item_uid, created_at) WHERE kind = 'status';
         CREATE INDEX IF NOT EXISTS idx_items_owner_chat
         ON items(owner_bot_id, chat_id)`)
-      db.exec(BOT_ITEM_TIMELINE_TABLES_SQL)
     }
     if (path !== ':memory:') {
       hardenSqliteDatabaseFiles(path)
@@ -90,27 +81,6 @@ export class BotItemsStore extends BotItemsOwner {
       }
     }
     return [...uploads]
-  }
-
-  /** The item's status moves, ETAs, recorded worker runs and this host's sleeps; null when it is gone. */
-  timeline(uid: string): (BotItemTimelineRows & { createdAt: number }) | null {
-    const item = this.get(uid)
-    return item
-      ? { createdAt: item.createdAt, ...readBotItemTimelineRows(this.db, uid, item.createdAt) }
-      : null
-  }
-
-  /** Linked workers' runs as orchestration read them; a newer build's file keeps its own. */
-  recordWorkerRuns(runs: readonly BotItemWorkerRunRecord[]): void {
-    if (!this.readOnly && runs.length > 0) {
-      this.transaction(() => upsertBotItemWorkerRuns(this.db, runs))
-    }
-  }
-
-  recordOfflineGap(from: number, to: number): void {
-    if (!this.readOnly && to > from) {
-      this.transaction(() => insertHostOfflineGap(this.db, from, to))
-    }
   }
 
   prWatchByPr = (prSubject: string) => this.prWatches.byPr(prSubject)

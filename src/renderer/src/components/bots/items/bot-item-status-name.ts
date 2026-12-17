@@ -1,7 +1,6 @@
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { BotItemStatus } from '../../../../../shared/bots/bot-items'
 import { botItemStatusName } from '../../../../../shared/bots/bot-item-status-name'
-import { botItemEtaOfData, formatBotItemEta } from '../../../../../shared/bots/bot-item-eta'
 
 export { botItemStatusName }
 
@@ -15,12 +14,4 @@ export function botItemPickName(status: BotItemStatus, t: Translate): string {
   return status === 'waiting'
     ? t('bots.items.menu.waiting', 'Waiting…')
     : botItemStatusName(status, t)
-}
-
-/** ` · ETA 1–2h` after a status move that set one; null otherwise. */
-export function botItemEtaWords(data: Record<string, unknown>, t: Translate): string | null {
-  const eta = botItemEtaOfData(data)
-  return eta
-    ? ` · ${t('bots.items.activity.eta', 'ETA {{eta}}', { eta: formatBotItemEta(eta) })}`
-    : null
 }

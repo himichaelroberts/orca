@@ -1,7 +1,6 @@
 // What item writes take and give back, and the bounds every write is held to.
 import { access } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { BotItemEta } from '../../shared/bots/bot-item-eta'
 import {
   BOT_ITEM_LIMITS,
   type BotItemActor,
@@ -142,8 +141,6 @@ export type BotItemSetInput = {
   comment?: string
   /** With Needs you: the question line (`--ask`), its quick replies (`--option`) and its context. */
   ask?: BotItemAsk
-  /** Working time still needed from now (`--eta`); null clears it. */
-  eta?: BotItemEta | null
   /** On the comment `comment` or `ask` writes; admitted and claimed on the host first. */
   images?: readonly BotItemCommentImage[]
   /** Set by the host, never a client: the chat whose conversation's turn asked `ask`, so the
