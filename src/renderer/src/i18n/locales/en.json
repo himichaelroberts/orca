@@ -34932,5 +34932,12 @@
     "openOnGitHub": "Open on GitHub",
     "openInOrca": "Open in Orca",
     "chipName": "PR #{{number}}"
+  },
+  "pullRequestSlideOut": {
+    "title": "Pull request",
+    "description": "Review this pull request without leaving the chat.",
+    "resize": "Resize pull request panel",
+    "close": "Close",
+    "openFullPage": "Open full page"
   }
 }

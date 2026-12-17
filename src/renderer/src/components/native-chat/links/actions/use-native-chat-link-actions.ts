@@ -19,6 +19,7 @@ import {
   openNativeChatPullRequest
 } from './native-chat-pull-request-open'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
+import { isTerminalLinkActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import {
   useNativeChatExplicitFileOpener,
   useNativeChatFileLinkClick,
@@ -85,7 +86,10 @@ export function useNativeChatLinkClick(
       const rowHref = pullRequest ? event.currentTarget.getAttribute('href') : null
       if (pullRequest) {
         // An explicit Orca link: handled here, never handed to the OS, which may route it to another Orca.
-        const opened = openNativeChatPullRequest(pullRequest, context)
+        // A plain click reviews it in the slide-out; Cmd/Ctrl-click goes to the full page as before.
+        const opened = openNativeChatPullRequest(pullRequest, context, {
+          fullPage: isTerminalLinkActivation(event)
+        })
         if (opened || !rowHref || !/^https?:/i.test(rowHref)) {
           event.preventDefault()
           if (!opened) {
