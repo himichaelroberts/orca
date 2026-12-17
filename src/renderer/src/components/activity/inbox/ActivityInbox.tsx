@@ -57,13 +57,12 @@ import {
   useActivityInboxPickedKeys
 } from './activity-inbox-selection'
 import { useActivityInboxKeyboard } from './use-activity-inbox-keyboard'
+import { useActivityInboxReviewEntries } from './reviews/use-activity-inbox-review-entries'
+import { ActivityInboxReviews } from './reviews/ActivityInboxReviews'
+import { ActivityInboxReviewBanner, reviewChipCount } from './reviews/ActivityInboxReviewBanner'
 import { useBotItemsByBot } from './use-bot-items-by-bot'
-import {
-  NO_ACTIVITY_INBOX_RANKS,
-  orderActivityInboxEntries,
-  sameActivityInboxRanks,
-  type ActivityInboxRanks
-} from './activity-inbox-order'
+import { useActivityInboxOrdering } from './use-activity-inbox-ordering'
+import { useActivityInboxPopover } from './use-activity-inbox-popover'
 
 const NO_BOTS: readonly Bot[] = []
 const NO_KEYS: ReadonlySet<string> = new Set()
@@ -96,24 +95,16 @@ export default function ActivityInbox({
   const itemMarks = useAppStore((s) => s.botItemActivityMarks)
   // The row you last opened from this list; kept listed and highlighted until you open another or leave.
   const [opened, setOpened] = useState<ActivityInboxEntry | null>(null)
-  const [popoverItem, setPopoverItem] = useState<{
-    key: string
-    worktreeId: string | null
-  } | null>(null)
   const openedKey = opened?.key ?? null
-  const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
-  // Clear popover state when navigating to a different workspace so switching back never reopens a stale popover.
-  if (popoverItem && popoverItem.worktreeId !== activeWorktreeId) {
-    setPopoverItem(null)
-  }
-  const popoverItemKey =
-    popoverItem && popoverItem.worktreeId === activeWorktreeId ? popoverItem.key : null
+  const { popoverItemKey, setPopoverItem, handlePopoverOpenChange, closePopover } =
+    useActivityInboxPopover()
   const focusedPaneKey = useAppStore((s) =>
     s.activeView === 'terminal' && s.activeWorktreeId
       ? getFocusedAgentPaneKeyForWorktree(s, s.activeWorktreeId)
       : null
   )
   const [itemsByBot, onItems] = useBotItemsByBot()
+  const { reviews, reviewEntries, unreadReviewRows } = useActivityInboxReviewEntries()
   // The rail's mark pruner stands down while this one prunes.
   useEffect(holdActivityInboxOpen, [])
 
@@ -143,7 +134,8 @@ export default function ActivityInbox({
       recomputeOn([seenVersion], () => {
         const all: ActivityInboxEntry[] = [
           ...agentEntries,
-          ...buildBotItemEntries(itemsByBot, countedBotsByKey, itemMarks, openedKey)
+          ...buildBotItemEntries(itemsByBot, countedBotsByKey, itemMarks, openedKey),
+          ...reviewEntries
         ]
         // A request is a to-do: listed until it is decided or expires, opened or not.
         for (const request of sources.requests) {
@@ -162,6 +154,7 @@ export default function ActivityInbox({
       }),
     [
       agentEntries,
+      reviewEntries,
       itemsByBot,
       countedBotsByKey,
       itemMarks,
@@ -199,30 +192,16 @@ export default function ActivityInbox({
     },
     [unreadsOnly]
   )
-  // Unread above read, each row keeping its group for the visit: reading one never moves it (see the order).
-  // The groups are React state, moved on only once a render commits, so a render React discards changes none.
-  const [committedRanks, setCommittedRanks] = useState<ActivityInboxRanks>(NO_ACTIVITY_INBOX_RANKS)
+  const { ordered: orderedEntries, regroup } = useActivityInboxOrdering(entries)
   const setUnreadsOnly = useCallback(
     (on: boolean) => {
       setKeptWhileUnreadsOnly(NO_KEYS)
       // Flipping the view regroups, as kept rows reset with it.
-      setCommittedRanks(NO_ACTIVITY_INBOX_RANKS)
+      regroup()
       setReadFilter(on ? 'unread' : 'all')
     },
-    [setReadFilter]
+    [setReadFilter, regroup]
   )
-  // On every entry, filtered or not, so a filter or search never drops a row's group.
-  const ordering = useMemo(
-    () => orderActivityInboxEntries(committedRanks, entries),
-    [committedRanks, entries]
-  )
-  useEffect(() => {
-    // Only a change commits: committing equal ranks would render again for nothing.
-    if (!sameActivityInboxRanks(committedRanks, ordering.ranks)) {
-      setCommittedRanks(ordering.ranks)
-    }
-  }, [committedRanks, ordering.ranks])
-  const orderedEntries = ordering.ordered
   // Unreads is a filter too: clearing leaves nothing hiding rows.
   const clearFilters = useCallback(() => {
     setStatusFilter('all')
@@ -274,12 +253,14 @@ export default function ActivityInbox({
     [entries]
   )
   // To-dos (access requests, an older host's items) are left alone by Mark all read, so they never keep it enabled.
-  const hasUnread = threadActions.hasUnreadThreads || unreadItemRows.length > 0
+  const hasUnread =
+    threadActions.hasUnreadThreads || unreadItemRows.length > 0 || unreadReviewRows.length > 0
 
   const actions = useActivityInboxActions({
     shownEntries,
     itemsByBot,
     unreadItemRows,
+    unreadReviewRows,
     threadActions,
     selection,
     unreadsOnly,
@@ -326,18 +307,6 @@ export default function ActivityInbox({
       )
     : null
 
-  const handlePopoverOpenChange = useCallback((key: string, open: boolean) => {
-    setPopoverItem((current) =>
-      open
-        ? { key, worktreeId: useAppStore.getState().activeWorktreeId }
-        : current?.key === key
-          ? null
-          : current
-    )
-  }, [])
-  const closePopover = useCallback(() => {
-    setPopoverItem(null)
-  }, [])
   const firstRowKey = shownEntries[0]?.key ?? null
   const renderRow = useCallback(
     (entry: ActivityInboxEntry) => (
@@ -380,6 +349,7 @@ export default function ActivityInbox({
   const readCount = pickableEntries.filter((entry) => entry.kind !== 'access' && entry.read).length
   // With no rows at all, a saved filter is not what hides them: say caught up, not "no match".
   const filtersApplied = statusFilter !== 'all' || searchQuery.trim().length > 0
+  const reviewCount = reviewChipCount(reviews)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {headerActions}
@@ -387,8 +357,9 @@ export default function ActivityInbox({
       {sources.bots.map(({ bot }) => (
         <ActivityInboxBotItemsReader key={botRefKey(bot)} bot={bot} onItems={onItems} />
       ))}
-      {hasRows || statusFilter !== 'all' ? (
+      {hasRows || statusFilter !== 'all' || reviewCount !== undefined ? (
         <ActivityInboxToolbar
+          reviewCount={reviewCount}
           pickedCount={pickedEntries.length}
           pickableCount={pickableEntries.length}
           readCount={readCount}
@@ -411,7 +382,16 @@ export default function ActivityInbox({
         tabIndex={-1}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 pt-1.5 pb-2 outline-none scrollbar-sleek"
       >
-        {shownEntries.length > 0 ? (
+        {statusFilter === 'reviews' ? (
+          <ActivityInboxReviews
+            inbox={reviews}
+            searchQuery={searchQuery}
+            unreadsOnly={unreadsOnly}
+          />
+        ) : (
+          <ActivityInboxReviewBanner inbox={reviews} shownEntries={shownEntries} />
+        )}
+        {statusFilter === 'reviews' ? null : shownEntries.length > 0 ? (
           <ActivityInboxRowHandlersContext.Provider value={actions.rowHandlers}>
             <div
               ref={listRef}

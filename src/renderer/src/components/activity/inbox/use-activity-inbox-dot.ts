@@ -15,6 +15,7 @@ import {
 } from './activity-inbox'
 import { useLiveAccessRequests } from './use-live-access-requests'
 import { botsWithItemMarkedUnread } from './activity-inbox-bot-item-marks'
+import { useReviewInboxLit } from './reviews/use-review-inbox'
 
 // Same-turn heartbeats keep the epoch, so they never rerun the scan; turn and freshness changes bump it.
 const createAgentAttentionSelector = () =>
@@ -70,6 +71,8 @@ export type ActivityInboxAttention = {
   bots: boolean
   /** The counted bots with an item re-marked unread, as one key; empty for none. */
   unreadMarkBotKeys: string
+  /** A GitHub review request is new or re-requested, and not snoozed. */
+  reviews: boolean
 }
 
 /** What the Activity inbox has for you. Reads only what the renderer already holds; never fetches. */
@@ -109,9 +112,11 @@ export function useActivityInboxAttention(): ActivityInboxAttention {
   )
   // A request is a to-do: it lights the dot until it is decided or expires.
   const access = useLiveAccessRequests().length > 0
+  const reviews = useReviewInboxLit()
   return {
     agents,
     bots: botsEnabled && (botTasks || unreadMarkBotKeys !== '' || access),
-    unreadMarkBotKeys: botsEnabled ? unreadMarkBotKeys : ''
+    unreadMarkBotKeys: botsEnabled ? unreadMarkBotKeys : '',
+    reviews
   }
 }

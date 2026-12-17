@@ -19,9 +19,12 @@ export function needsActivityInboxAttention(entry: ActivityInboxEntry): boolean 
   return entry.kind === 'access' || entry.kind === 'item' || entry.todo === true || !entry.read
 }
 
-/** A live agent turn (a failed main agent with subagents still running) keeps its row until it settles. */
+/**
+ * A live agent turn (a failed main agent with subagents still running) keeps its row until it settles. A review
+ * request is never cleared here: it leaves only when GitHub no longer requests the review.
+ */
 export function isActivityInboxEntryClearable(entry: ActivityInboxEntry): boolean {
-  if (!isActivityInboxEntryNews(entry)) {
+  if (!isActivityInboxEntryNews(entry) || entry.kind === 'review') {
     return false
   }
   return entry.kind !== 'agent' || entry.thread.currentAgentState === null

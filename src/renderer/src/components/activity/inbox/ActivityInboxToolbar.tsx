@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
+import { ActivityInboxReviewsChip } from './reviews/ActivityInboxReviewsChip'
 import type { ActivityInboxStatusFilter } from './activity-inbox-filters'
 import { BulkIconButton, PresetItem, StatusFilterItem } from './ActivityInboxToolbarParts'
 
@@ -37,7 +38,8 @@ export function ActivityInboxToolbar({
   onSearchQueryChange,
   onPickAll,
   onPickPreset,
-  onBulk
+  onBulk,
+  reviewCount
 }: {
   pickedCount: number
   pickableCount: number
@@ -56,6 +58,8 @@ export function ActivityInboxToolbar({
   onPickAll: () => void
   onPickPreset: (preset: ActivityInboxPickPreset) => void
   onBulk: (action: ActivityInboxBulkAction) => void
+  /** Review requests that need you; set when there are reviews to show, which adds the Reviews chip. */
+  reviewCount?: number
 }): React.JSX.Element {
   const t = useTranslate()
   const [searchOpen, setSearchOpen] = useState(false)
@@ -87,7 +91,8 @@ export function ActivityInboxToolbar({
     all: t('activityInbox.statusAll', 'All'),
     attention: t('activityInbox.statusAttention', 'Needs you'),
     done: t('activityInbox.statusDone', 'Done'),
-    failed: t('activityInbox.statusFailed', 'Failed')
+    failed: t('activityInbox.statusFailed', 'Failed'),
+    reviews: t('activityInbox.statusReviews', 'Reviews')
   }
 
   // A named status filter takes the room: Unreads goes icon-only, as in a narrow sidebar, so the status reads in full.
@@ -215,6 +220,14 @@ export function ActivityInboxToolbar({
               ) : null}
             </Tooltip>
 
+            {onStatusFilterChange && reviewCount !== undefined ? (
+              <ActivityInboxReviewsChip
+                count={reviewCount}
+                active={statusFilter === 'reviews'}
+                onActiveChange={(on) => onStatusFilterChange(on ? 'reviews' : 'all')}
+              />
+            ) : null}
+
             {onStatusFilterChange ? (
               <DropdownMenu>
                 <Tooltip>
@@ -273,6 +286,11 @@ export function ActivityInboxToolbar({
                     label={statusLabels.failed}
                     active={statusFilter === 'failed'}
                     onSelect={() => onStatusFilterChange('failed')}
+                  />
+                  <StatusFilterItem
+                    label={statusLabels.reviews}
+                    active={statusFilter === 'reviews'}
+                    onSelect={() => onStatusFilterChange('reviews')}
                   />
                 </DropdownMenuContent>
               </DropdownMenu>

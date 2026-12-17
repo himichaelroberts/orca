@@ -23,6 +23,7 @@ function renderInbox(shownEntries: ActivityInboxEntry[]) {
       shownEntries,
       itemsByBot: new Map(),
       unreadItemRows: [],
+      unreadReviewRows: [],
       threadActions: { markThreadsRead, markThreadsUnread: vi.fn(), markAllThreadsRead },
       selection: createActivityInboxSelection(),
       unreadsOnly: true,

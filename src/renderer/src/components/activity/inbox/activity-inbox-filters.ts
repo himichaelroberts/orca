@@ -5,6 +5,7 @@ import { formatBotItemNumber } from '../../../../../shared/bots/bot-items'
 import { activityThreadStatusId } from '../threads/activity-thread-presentation'
 import type { ActivityInboxEntry } from './activity-inbox-entries'
 import { needsActivityInboxAttention } from './activity-inbox-entry-state'
+import { reviewRepoLabel, type ReviewCard } from './reviews/review-inbox-presentation'
 
 export type { ActivityInboxStatusFilter }
 
@@ -46,6 +47,12 @@ export function matchesActivityInboxStatusFilter(
 ): boolean {
   if (filter === 'all') {
     return true
+  }
+  if (entry.kind === 'review') {
+    return filter === 'reviews' || (filter === 'attention' && !entry.read)
+  }
+  if (filter === 'reviews') {
+    return false
   }
   if (entry.kind === 'access' || entry.kind === 'item') {
     return filter === 'attention'
@@ -101,7 +108,25 @@ export function matchesActivityInboxSearch(entry: ActivityInboxEntry, rawQuery: 
         request.source
       ])
     }
+    case 'review':
+      return matchesReviewCardSearch(entry.card, query)
   }
+}
+
+/** A review card by its title, repo, number, requester or requested team. */
+export function matchesReviewCardSearch(card: ReviewCard, rawQuery: string): boolean {
+  const query = rawQuery.trim().toLowerCase()
+  if (query.length === 0) {
+    return true
+  }
+  const { row } = card
+  return includesQuery(query, [
+    row.title,
+    row.key,
+    reviewRepoLabel(row),
+    row.github.requester?.login,
+    ...row.github.requestedAs.map((as) => (as.kind === 'team' ? `@${as.org}/${as.slug}` : null))
+  ])
 }
 
 function includesQuery(query: string, fields: readonly (string | null | undefined)[]): boolean {
