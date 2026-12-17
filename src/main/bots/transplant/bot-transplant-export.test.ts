@@ -21,7 +21,7 @@ import {
   BOT_TRANSPLANT_MANIFEST,
   BotTransplantManifestSchema
 } from '../../../shared/bots/transplant/bot-transplant-bundle'
-import { exportBotTransplantBundle } from './bot-transplant-export'
+import { exportBotTransplantBundle } from '../../../cli/bots/transplant/bot-transplant-export'
 
 const BOT = 'bot-1'
 const OTHER = 'bot-2'
@@ -150,6 +150,7 @@ it('copies only the chosen bot, leaves the source untouched and lists every bund
       JSON.parse(readFileSync(join(out, BOT_TRANSPLANT_MANIFEST), 'utf8'))
     )
   ).toEqual(manifest)
+  expect(manifest.schemas.botItems.userVersion).toBeGreaterThan(0)
   expect(manifest.counts).toMatchObject({
     items: 1,
     automations: 1,

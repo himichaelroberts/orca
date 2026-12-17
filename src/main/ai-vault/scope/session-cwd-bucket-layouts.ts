@@ -3,7 +3,7 @@ import type { AiVaultAgent } from '../../../shared/ai-vault/contracts/ai-vault-t
 import {
   claudeProjectBucketScopePrefixes,
   isClaudeProjectBucketInScope
-} from '../scanners/claude/claude-project-dir-encoding'
+} from '../../../shared/claude/claude-project-dir-encoding'
 
 export type CwdBucketLayout = {
   agent: Extract<AiVaultAgent, 'claude' | 'pi' | 'codebuddy'>

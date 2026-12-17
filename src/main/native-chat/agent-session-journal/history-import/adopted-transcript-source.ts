@@ -20,7 +20,7 @@ import { adoptedSourceFolder } from './adopted-source-folder'
 import {
   encodeClaudeProjectPaths,
   isClaudeProjectOwnBucketName
-} from '../../../ai-vault/scanners/claude/claude-project-dir-encoding'
+} from '../../../../shared/claude/claude-project-dir-encoding'
 import { grokEncodedCwdDirName } from '../../../../shared/agent-hook-listener/providers/grok/grok-session-paths'
 import { resolveNativeChatTranscriptAgent } from '../../../../shared/native-chat/native-chat-agent-support'
 import { decodeTranscriptStream } from '../../transcript-streaming/transcript-stream-lines'

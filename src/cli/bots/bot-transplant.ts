@@ -13,7 +13,7 @@ import { RuntimeClientError } from '../runtime/connection/types'
 import {
   BotTransplantExportError,
   exportBotTransplantBundle
-} from '../../main/bots/transplant/bot-transplant-export'
+} from './transplant/bot-transplant-export'
 import type { BotTransplantManifest } from '../../shared/bots/transplant/bot-transplant-bundle'
 
 function expandHome(path: string): string {

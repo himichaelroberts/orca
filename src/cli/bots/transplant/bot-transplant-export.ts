@@ -23,6 +23,7 @@ import {
   readActiveProfileId,
   readBotSlice,
   readProfileDocuments,
+  readUserVersion,
   readWriteFloor,
   snapshotDatabase
 } from './bot-transplant-export-sources'
@@ -154,7 +155,7 @@ async function exportInto(
     await write(`${P.botItems}/${table}.json`, itemRows[table])
   }
   const botItems = {
-    userVersion: Number(itemsDb.pragma('user_version', { simple: true })),
+    userVersion: readUserVersion(itemsDb),
     writeFloor: readWriteFloor(itemsDb)
   }
   itemsDb.close()
@@ -166,7 +167,7 @@ async function exportInto(
   const workRows = botTransplantRows(
     workDb.prepare('SELECT * FROM bot_work WHERE bot_id = ? ORDER BY created_at').all(botId)
   )
-  const botWork = { userVersion: Number(workDb.pragma('user_version', { simple: true })) }
+  const botWork = { userVersion: readUserVersion(workDb) }
   workDb.close()
   await write(P.botWork, workRows)
 

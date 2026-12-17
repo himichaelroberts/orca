@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
-import { cp, mkdir, readdir } from 'node:fs/promises'
+import { mkdir, readdir } from 'node:fs/promises'
+import { copyPath } from '../../../shared/copy-path'
 import { dirname, join, relative, sep } from 'node:path'
-import { claudeProjectBucketScopePrefixes } from '../../ai-vault/scanners/claude/claude-project-dir-encoding'
+import { claudeProjectBucketScopePrefixes } from '../../../shared/claude/claude-project-dir-encoding'
 import {
   BOT_TRANSPLANT_PATHS as P,
   botTransplantRows,
@@ -87,7 +88,7 @@ async function copyClaudeTranscript(
       }
       const target = `${P.claudeTranscripts}/${sessionId}.jsonl`
       await mkdir(join(input.staging, P.claudeTranscripts), { recursive: true })
-      await cp(file, join(input.staging, target), { errorOnExist: true, force: false })
+      await copyPath(file, join(input.staging, target), { errorOnExist: true, force: false })
       // Subagent transcripts and tool results live in a sibling folder named for the session.
       await copyTree(
         join(projects, bucket, sessionId),
@@ -108,7 +109,7 @@ async function copyCodexRollout(
     if (found) {
       const target = `${P.codexTranscripts}/${relative(root, found).split(sep).join('/')}`
       await mkdir(dirname(join(input.staging, target)), { recursive: true })
-      await cp(found, join(input.staging, target), { errorOnExist: true, force: false })
+      await copyPath(found, join(input.staging, target), { errorOnExist: true, force: false })
       return target
     }
   }

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { cp, lstat, mkdir, readdir, readFile, readlink } from 'node:fs/promises'
+import { lstat, mkdir, readdir, readFile, readlink } from 'node:fs/promises'
+import { copyPath } from '../../../shared/copy-path'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import {
   BOT_TRANSPLANT_CITED_FOLDERS,
@@ -14,7 +15,7 @@ export async function copyTree(source: string, target: string): Promise<void> {
   if (!existsSync(source)) {
     return
   }
-  await cp(source, target, {
+  await copyPath(source, target, {
     recursive: true,
     verbatimSymlinks: true,
     errorOnExist: true,
@@ -59,7 +60,7 @@ export async function copyCitedFiles(
     }
     const target = join(staging, P.files, rel)
     await mkdir(dirname(target), { recursive: true })
-    await cp(file, target, { errorOnExist: false, force: false })
+    await copyPath(file, target, { errorOnExist: false, force: false })
     copied += 1
   }
   return copied

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { cp } from 'node:fs/promises'
 import { join } from 'node:path'
-import SyncDatabase from '../../sqlite/sync-database'
+import { backup, DatabaseSync } from 'node:sqlite'
+import { copyPath } from '../../../shared/copy-path'
 import {
   type BOT_TRANSPLANT_PROFILE_DOMAINS,
   botTransplantRows,
@@ -30,27 +30,27 @@ export function readActiveProfileId(userData: string): string {
 }
 
 /** A consistent copy: an online backup of a live database, or the file of one nothing has open. */
-export async function snapshotDatabase(source: string, target: string): Promise<SyncDatabase> {
+export async function snapshotDatabase(source: string, target: string): Promise<DatabaseSync> {
   if (!existsSync(source)) {
     throw new BotTransplantExportError(`${source} is missing; is this an Orca profile folder?`)
   }
   if (existsSync(`${source}-wal`)) {
-    const live = new SyncDatabase(source, { readonly: true, fileMustExist: true, timeout: 5_000 })
+    const live = new DatabaseSync(source, { readOnly: true, timeout: 5_000 })
     try {
-      await live.backup(target)
+      await backup(live, target)
     } finally {
       live.close()
     }
   } else {
     // No -wal: nothing has it open in WAL mode. A read-only open would create the -wal and -shm here.
-    await cp(source, target, { errorOnExist: true, force: false })
+    await copyPath(source, target, { errorOnExist: true, force: false })
   }
-  return new SyncDatabase(target, { readonly: true, fileMustExist: true })
+  return new DatabaseSync(target, { readOnly: true })
 }
 
 type ProfileDomain = (typeof BOT_TRANSPLANT_PROFILE_DOMAINS)[number]
 
-export function readProfileDocuments(db: SyncDatabase): {
+export function readProfileDocuments(db: DatabaseSync): {
   documents: Record<ProfileDomain, Json[]>
   versions: Record<string, number>
 } {
@@ -102,13 +102,18 @@ export function pickBot(bots: readonly Json[], wanted: string): Json {
   )
 }
 
-export function hasTable(db: SyncDatabase, name: string): boolean {
+export function hasTable(db: DatabaseSync, name: string): boolean {
   return Boolean(
     db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
   )
 }
 
-export function readWriteFloor(db: SyncDatabase): number | null {
+export function readUserVersion(db: DatabaseSync): number {
+  const row: unknown = db.prepare('PRAGMA user_version').get()
+  return isBotTransplantRow(row) ? Number(row.user_version) : 0
+}
+
+export function readWriteFloor(db: DatabaseSync): number | null {
   if (!hasTable(db, 'schema_meta')) {
     return null
   }
