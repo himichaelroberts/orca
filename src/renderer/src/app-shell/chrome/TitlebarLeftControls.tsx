@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, MoreHorizontal } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Flame, MoreHorizontal } from 'lucide-react'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import logo from '../../../../../resources/logo.svg'
 import { useTranslate } from '@/i18n/use-translate'
@@ -27,6 +27,11 @@ import {
   unregisterTitlebarSidebarToggle
 } from './titlebar-sidebar-toggle-ref'
 import { useLatchedOpen } from '../root-surfaces/use-latched-open'
+import { FORK_BRAND_NAME, FORK_BRAND_SHORT_NAME } from '../../../../shared/fork-brand'
+
+// Sidebar widths at which each fork name still fits beside the toggle and history arrows; below both, the mark alone.
+const FORK_BRAND_NAME_MIN_SIDEBAR_WIDTH = 320
+const FORK_BRAND_SHORT_NAME_MIN_SIDEBAR_WIDTH = 285
 
 type TitlebarControlRole = 'menu' | 'toggle' | 'back' | 'forward'
 type TitlebarControls = Record<TitlebarControlRole, HTMLButtonElement | null>
@@ -131,8 +136,15 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
     isFullScreen,
     showSidebar,
     showTitlebarAppName,
-    activeView
+    activeView,
+    sidebarWidth
   } = layout
+  const appNameLabel =
+    leftTitlebarChromeLayout.isFloating || sidebarWidth >= FORK_BRAND_NAME_MIN_SIDEBAR_WIDTH
+      ? FORK_BRAND_NAME
+      : sidebarWidth >= FORK_BRAND_SHORT_NAME_MIN_SIDEBAR_WIDTH
+        ? FORK_BRAND_SHORT_NAME
+        : null
 
   return (
     // Measure the whole row for tab-strip spacing. w-max prevents the collapsed w-0 wrapper shrinking Windows text to one glyph.
@@ -176,8 +188,15 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         {showSidebar && !hasCustomTitleBar && showTitlebarAppName && (
           <ContextMenu onOpenChange={setAppNameMenuOpen}>
             <ContextMenuTrigger asChild>
-              <div className="titlebar-app-name" aria-label={t('auto.App.5096cbbc86', 'Orca')}>
-                <span className="titlebar-app-name-main">{t('auto.App.5096cbbc86', 'Orca')}</span>
+              <div
+                className="titlebar-app-name"
+                aria-label={FORK_BRAND_NAME}
+                title={FORK_BRAND_NAME}
+              >
+                <Flame size={12} aria-hidden className="titlebar-app-name-fork-mark" />
+                {appNameLabel ? (
+                  <span className="titlebar-app-name-main">{appNameLabel}</span>
+                ) : null}
               </div>
             </ContextMenuTrigger>
             {hasOpenedAppNameMenu ? (
