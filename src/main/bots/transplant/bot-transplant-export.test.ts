@@ -114,14 +114,14 @@ function sourceProfile(root: string) {
       itemUid,
       chatId: 'chat-1',
       sessionId: 'chat-1',
-      turnId: `turn-${owner}`,
+      turnId: `turn-${String(owner)}`,
       startedAt: 1
     })
     items.recordWorkerRuns([
       {
         itemUid,
-        ref: `d-${owner}`,
-        dispatchId: `d-${owner}`,
+        ref: `d-${String(owner)}`,
+        dispatchId: `d-${String(owner)}`,
         startedAt: 2,
         settledAt: 3,
         fromChat: 'chat-1'
