@@ -102,7 +102,8 @@ describe('botItemTimeBreakdown', () => {
       timeline({
         statuses: [move(0, null, 'planned'), move(10, 'planned', 'working')],
         botTurns: [turn(2, 6, 'home')],
-        workers: [worker(10, 20, 'home')]
+        workers: [worker(10, 20, 'home')],
+        titleMarks: []
       }),
       30
     )
@@ -174,9 +175,16 @@ describe('botItemTimeBreakdown', () => {
     expect(b.owner).toMatchObject({ ms: 14 * M, actions: 6 })
   })
 
-  it('shows no owner time when the host sends no owner writes', () => {
-    const { breakdown: b } = breakdown(timeline({ statuses: [move(0, null, 'planned')] }), 10)
-    expect(b.owner).toBeNull()
+  it('shows none of it from an older host, which sends turns and workers but no names or history', () => {
+    const { breakdown: b } = breakdown(
+      timeline({
+        statuses: [move(0, null, 'working')],
+        workers: [worker(0, 5, null)],
+        botTurns: [turn(5, 8, 'home')]
+      }),
+      10
+    )
+    expect(b).toEqual({ chats: [], owner: null, themes: {}, themeSegments: [] })
   })
 })
 

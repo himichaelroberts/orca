@@ -41,9 +41,11 @@ export type BotItemOwnerTime = { ms: number; actions: number; stretches: Span[] 
 export type BotItemThemeSegment = { theme: BotItemTheme; from: number; to: number }
 
 export type BotItemTimeBreakdown = {
+  /** Empty from a host that sends no chat names (an older one, or a teammate's read). */
   chats: BotItemChatTime[]
   /** Null from a host that sends no owner writes (an older one, or a teammate's read). */
   owner: BotItemOwnerTime | null
+  /** Empty from an older host, which sends no title or PR history to read reviewing or 🕒 from. */
   themes: Partial<Record<BotItemTheme, number>>
   themeSegments: BotItemThemeSegment[]
 }
@@ -56,13 +58,13 @@ export function botItemTimeBreakdown(
   const active = (span: Span): number =>
     Math.max(0, span.to - span.from - offline.reduce((sum, gap) => sum + overlap(span, gap), 0))
   const life: Span = { from: stats.start, to: stats.end }
-  const themeSegments = themesOf(timeline, stats, life)
+  const themeSegments = timeline.titleMarks ? themesOf(timeline, stats, life) : []
   const themes: Partial<Record<BotItemTheme, number>> = {}
   for (const segment of themeSegments) {
     themes[segment.theme] = (themes[segment.theme] ?? 0) + active(segment)
   }
   return {
-    chats: chatTimes(timeline, stats, active),
+    chats: timeline.chats ? chatTimes(timeline, stats, active) : [],
     owner: timeline.ownerActs ? ownerTime(timeline.ownerActs, life, active) : null,
     themes,
     themeSegments

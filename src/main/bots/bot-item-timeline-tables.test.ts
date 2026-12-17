@@ -80,11 +80,12 @@ describe('item timeline storage', () => {
     expect(store.timeline(uid)!.offline).toEqual([{ from: 1_500, to: 2_500 }])
   })
 
-  it('keeps the chat that started a run through later reads that do not know it', () => {
+  it('keeps the first chat known to start a run through later reads that know it no better', () => {
     const { store, uid } = planned()
     const run = { itemUid: uid, ref: 'ctx_a', dispatchId: 'ctx_a', startedAt: 5_000 }
     store.recordWorkerRuns([{ ...run, settledAt: null, fromChat: 'home' }])
-    store.recordWorkerRuns([{ ...run, settledAt: 9_000, fromChat: null }])
+    store.recordWorkerRuns([{ ...run, settledAt: null, fromChat: null }])
+    store.recordWorkerRuns([{ ...run, settledAt: 9_000, fromChat: 'later-session' }])
     expect(store.timeline(uid)!.runs).toEqual([{ ...run, settledAt: 9_000, fromChat: 'home' }])
   })
 

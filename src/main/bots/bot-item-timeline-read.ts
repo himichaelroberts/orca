@@ -16,6 +16,12 @@ import { settleOpenBotItemTurns, type BotRunningTurnRead } from './bot-item-bot-
 
 type DispatchLink = Extract<BotItemLinkView, { kind: 'dispatch' }>
 
+/** What a timeline read reaches of the items store. */
+export type BotItemTimelineStore = Pick<
+  BotItemsRemote,
+  'recordWorkerRuns' | 'timeline' | 'recordChatNames' | 'chatNames' | 'closeLostBotTurns'
+>
+
 /** How the item's host names a chat now; null once the chat is deleted. */
 export type BotItemChatLabel = (chatId: string) => { title: string | null; home: boolean } | null
 
@@ -28,8 +34,8 @@ function warn(error: unknown): void {
  *  and owner history, linked PRs' open lives, and this host's sleeps. Null when the item is gone. */
 export async function readBotItemTimeline(
   deps: {
-    store: BotItemsRemote
-    views: (rows: readonly BotItemRecord[]) => Promise<BotItem[]>
+    store: BotItemTimelineStore
+    views: (rows: readonly BotItemRecord[]) => Promise<Pick<BotItem, 'links'>[]>
     db: OrchestrationDb
     runningTurn: BotRunningTurnRead
     chatLabel: BotItemChatLabel
@@ -77,7 +83,6 @@ export async function readBotItemTimeline(
       ...rows.runs.flatMap((run) => runChat(run) ?? [])
     ])
   ]
-  const chats = deps.teammate ? [] : await chatsOf(deps.store, deps.chatLabel, chatIds)
   return {
     createdAt: rows.createdAt,
     statuses: rows.statuses,
@@ -102,16 +107,17 @@ export async function readBotItemTimeline(
     workersIncomplete: dispatches.some(
       (link) => !link.neverStarted && !recorded.has(link.ref) && link.state !== 'working'
     ),
-    chats,
     titleMarks: rows.titleMarks,
-    ...(deps.teammate ? {} : { ownerActs: rows.ownerActs }),
+    ...(deps.teammate
+      ? {}
+      : { chats: await chatsOf(deps.store, deps.chatLabel, chatIds), ownerActs: rows.ownerActs }),
     pullRequests: prSpans(view?.links ?? [], rows, deps.prEndedAt)
   }
 }
 
 /** Each chat named as its host knows it now (kept for later), or as it was kept once deleted. */
 async function chatsOf(
-  store: BotItemsRemote,
+  store: BotItemTimelineStore,
   label: BotItemChatLabel,
   chatIds: readonly string[]
 ): Promise<BotItemTimelineChat[]> {

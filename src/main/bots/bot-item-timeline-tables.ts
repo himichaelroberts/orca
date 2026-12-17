@@ -210,7 +210,8 @@ export function readBotItemTimelineRows(
   return { statuses, etas, runs, botTurns, offline, titleMarks, ownerActs, linked }
 }
 
-/** Keeps each run's start and, once seen, its end; an end is never taken back. */
+/** Keeps each run's start and, once seen, its end; an end is never taken back. Its chat is the first
+ *  one known, read while the chat's records were whole. */
 export function upsertBotItemWorkerRuns(
   db: SyncDatabase,
   runs: readonly BotItemWorkerRunRecord[]
@@ -225,7 +226,7 @@ export function upsertBotItemWorkerRuns(
        ref = excluded.ref,
        started_at = MIN(started_at, excluded.started_at),
        settled_at = COALESCE(excluded.settled_at, settled_at)
-       ${chat ? ', from_chat = COALESCE(excluded.from_chat, from_chat)' : ''}`
+       ${chat ? ', from_chat = COALESCE(from_chat, excluded.from_chat)' : ''}`
   )
   for (const run of runs) {
     const values = [run.itemUid, run.ref, run.dispatchId, run.startedAt, run.settledAt]

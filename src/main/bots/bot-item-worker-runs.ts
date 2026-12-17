@@ -11,11 +11,15 @@ import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing
 
 const MAX_CHAIN_STEPS = 100
 
-/** A session's chat root (what item writes name a chat by), from the session records as they are. */
-function recordsChatRoot(): (sessionId: string) => string {
+/** A session's chat root (what item writes name a chat by), from the session records as they are;
+ *  null once its record is gone, since a deleted chat's lineage can no longer be walked to its root. */
+function recordsChatRoot(): (sessionId: string) => string | null {
   const records = readAgentSessionRecordStore()
-  const rootOf = records ? createCanonicalOrcaSessionResolver(records) : null
-  return (id) => (rootOf && isOrcaSessionId(id) ? rootOf(id) : id)
+  if (!records) {
+    return (id) => id
+  }
+  const rootOf = createCanonicalOrcaSessionResolver(records)
+  return (id) => (!isOrcaSessionId(id) ? id : records.getRecord(id) ? rootOf(id) : null)
 }
 
 function epochMs(timestamp: string | null | undefined): number | null {
@@ -28,7 +32,7 @@ export function readBotItemChainRuns(
   db: OrchestrationDb,
   itemUid: string,
   ref: string,
-  chatRoot: (sessionId: string) => string = recordsChatRoot()
+  chatRoot: (sessionId: string) => string | null = recordsChatRoot()
 ): BotItemWorkerRunRecord[] {
   const runs: BotItemWorkerRunRecord[] = []
   let row = db.getDispatchContextById(ref)
