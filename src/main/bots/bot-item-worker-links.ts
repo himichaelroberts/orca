@@ -2,15 +2,17 @@
 // Dispatch change, as a write of the bot chat that started it: that chat shows the link and the move
 // to In progress as its own item note. A crash between a Dispatch's commit and its link loses that
 // link; the worker still reports to its chat. A follow-up stays on the link of the Dispatch it
-// continues; a linked worker's change makes its item re-read. A change no item links reads one
-// Dispatch row and calls no bots DB worker.
+// continues; a linked worker's change makes its item re-read and keeps its runs on the item. A
+// change no item links reads one Dispatch row and calls no bots DB worker.
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { dispatchItemUid, lineageAncestors } from './bot-item-dispatch-facts'
 import type { BotItemLinkView } from '../../shared/bots/bot-items'
 import { noteBotItemWrite } from './bot-item-chat-notes'
 import type { BotItemsRemote } from './bot-items-ops'
 import type { TrackedBotItems } from './bot-item-dispatch-link-refs'
-import type { BotItemRecord } from './bot-items-schema'
+import type { BotItemLinkRecord, BotItemRecord } from './bot-items-schema'
+import { readBotItemChainRuns } from './bot-item-worker-runs'
+import { recordHostSleeps } from './bot-item-timeline-read'
 
 export type BotItemWorkerLinksDeps = {
   /** The active profile's store, only when its items file is open. */
@@ -32,7 +34,10 @@ export class BotItemWorkerLinks {
   private changedDispatches = new Set<string>()
   private queued = false
 
-  constructor(private readonly deps: BotItemWorkerLinksDeps) {}
+  constructor(private readonly deps: BotItemWorkerLinksDeps) {
+    // Item stats leave out this host's sleeps, kept on the open items file once it wakes.
+    recordHostSleeps(async () => deps.store()?.remote ?? null, deps.warn)
+  }
 
   dispatchChanged(dispatchId: string): void {
     this.changedDispatches.add(dispatchId)
@@ -73,7 +78,20 @@ export class BotItemWorkerLinks {
         ? []
         : [...new Set(ids.flatMap(lineageOf))].filter((ref) => linkedRefs.has(ref))
     const linked = refs.length > 0 ? await store.remote.linksTo('dispatch', refs) : []
+    await this.recordRuns(store.remote, db, linked).catch(this.deps.warn)
     await this.deps.changed(store.remote, [...touched, ...linked.map((link) => link.itemUid)])
+  }
+
+  /** Keeps linked workers' start and end on their items, so stats outlive the Runs' cleanup. */
+  private async recordRuns(
+    store: BotItemsRemote,
+    db: OrchestrationDb,
+    links: readonly BotItemLinkRecord[]
+  ): Promise<void> {
+    const runs = links.flatMap((link) => readBotItemChainRuns(db, link.itemUid, link.ref))
+    if (runs.length > 0) {
+      await store.recordWorkerRuns(runs)
+    }
   }
 
   private async link(

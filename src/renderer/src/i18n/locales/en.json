@@ -33272,7 +33272,8 @@
         "openChat": "Open chat",
         "onPr": "on PR #{{number}}",
         "reassignedFrom": "reassigned this from {{from}} to",
-        "reassignedTo": "reassigned this to"
+        "reassignedTo": "reassigned this to",
+        "eta": "ETA {{eta}}"
       },
       "cancel": {
         "confirmMany": "Cancel {{count}}",
@@ -33353,7 +33354,8 @@
         "doneMeans": "Done means",
         "doneMeansLower": "done means",
         "title": "title",
-        "assignee": "Assignee"
+        "assignee": "Assignee",
+        "eta": "ETA"
       },
       "filter": {
         "clearAll": "Clear filters",
@@ -33521,7 +33523,44 @@
         "pick": "Assignee: {{name}}",
         "paused": "Paused"
       },
-      "commentTextLimit": "A comment takes up to {{max}} characters. Shorten it and try again."
+      "commentTextLimit": "A comment takes up to {{max}} characters. Shorten it and try again.",
+      "stats": {
+        "title": "Stats",
+        "hideDetails": "Hide details",
+        "details": "Details",
+        "lead": "Lead time",
+        "openFor": "Open for",
+        "inProgress": "In progress",
+        "agents": "Agents ran",
+        "live": "live",
+        "idle": "Idle in progress",
+        "idleHint": "In progress with no linked worker or bot turn running. A bot turn counts once it adds, sets, comments on, links or closes the item.",
+        "barLabel": "Time by status",
+        "worker": "Worker",
+        "botTurn": "Bot turn",
+        "botLegend": "Bot",
+        "now": "now",
+        "agentsLegend": "Agents",
+        "closed": "Closed",
+        "overBy": "Over by {{time}}",
+        "etaTook": "Estimated {{eta}} · took {{time}} in progress",
+        "withinEstimate": "within estimate",
+        "paused": "Paused · {{status}}",
+        "upTo": "up to {{time}} left",
+        "estimated": "estimated {{eta}}",
+        "etaRange": "ETA {{from}}–{{to}}",
+        "etaBy": "ETA by {{to}}",
+        "left": "{{from}}–{{to}} left",
+        "revised": "revised",
+        "reopened": "Reopened {{count}}×",
+        "offline": "Times leave out {{time}} this computer was asleep.",
+        "historyIncomplete": "Some of its status history is missing.",
+        "workersIncomplete": "Some workers’ records are gone, so agent time is at least what shows.",
+        "status": "Status",
+        "time": "Time",
+        "visits": "Visits",
+        "longest": "Longest"
+      }
     },
     "search": {
       "open": "Search bots",
