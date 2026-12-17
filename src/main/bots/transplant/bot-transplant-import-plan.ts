@@ -49,7 +49,8 @@ export function planTransplantedBot(input: {
   delete record.firstRun
   delete record.remoteOfferKickoff
   const sourceProject = typeof record.projectId === 'string' ? record.projectId : null
-  const homeChat = typeof record.chatSessionId === 'string' ? record.chatSessionId : null
+  const homeChat =
+    typeof input.bundleBot.chatSessionId === 'string' ? input.bundleBot.chatSessionId : null
   const bot = BotSchema.parse({
     ...record,
     folder: input.folder,

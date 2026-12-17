@@ -47,10 +47,12 @@ async function bundleAndTarget() {
   // This host already recorded the same sleep from its own side.
   items.recordOfflineGap(1_800_000_000_000, 1_800_000_000_200)
   const work = BotWorkStore.open(join(userData, 'bot-work.sqlite'))
-  const made: { bots: Bot[]; automations: (AutomationCreateInput & { id: string })[] } = {
-    bots: [],
-    automations: []
-  }
+  const made: {
+    bots: Bot[]
+    automations: (AutomationCreateInput & { id: string })[]
+    adopted: { home: string; chat: string; conversation: string }[]
+    ids: number
+  } = { bots: [], automations: [], adopted: [], ids: 0 }
   const deps: BotTransplantImportDeps = {
     userDataPath: userData,
     botsRoot,
@@ -70,25 +72,36 @@ async function bundleAndTarget() {
       importTransplant: async (rows, dryRun) => items.importTransplant(rows, dryRun)
     }),
     work: { importTransplant: async (rows, dryRun) => work.importTransplant(rows, dryRun) },
-    seedLookAround: () => true
+    seedLookAround: () => true,
+    newSessionId: () => `new-${++made.ids}`,
+    transcriptHomes: { claudeProjects: join(root, 'claude'), codexSessions: join(root, 'codex') },
+    adoptChat: async (bot, chat) => {
+      made.adopted.push({ home: bot.folderWorkspaceId, chat: chat.to, conversation: chat.nativeId })
+      return null
+    }
   }
   stores.push(items, work)
-  return { source, bundle, userData, botsRoot, itemsDb, made, deps }
+  return { root, source, bundle, userData, botsRoot, itemsDb, made, deps }
 }
 
 it('imports the bot inert with its paths moved, and a second import refuses with nothing written', async () => {
-  const { source, bundle, userData, botsRoot, itemsDb, made, deps } = await bundleAndTarget()
-  const before = tree(join(userData, '..'))
+  const { root, source, bundle, userData, botsRoot, itemsDb, made, deps } = await bundleAndTarget()
+  const before = tree(root)
 
   const dry = await importBotTransplant(deps, bundle, true)
   expect(dry.blockers).toEqual([])
-  expect(tree(join(userData, '..'))).toEqual(before)
+  expect(tree(root)).toEqual(before)
   expect(made.bots).toEqual([])
 
   const report = await importBotTransplant(deps, bundle, false)
   const home = join(botsRoot, 'sounder')
+  const chat = 'new-2'
   expect(report.imported).toBe(true)
-  expect(made.bots).toMatchObject([{ id: BOT, paused: true, chatSessionId: null }])
+  expect(made.bots).toMatchObject([{ id: BOT, paused: true, chatSessionId: chat }])
+  expect(made.adopted).toEqual([{ home: 'ws-new', chat, conversation: 'claude-1' }])
+  expect(
+    readFileSync(join(root, 'claude', home.replace(/[^a-zA-Z0-9]/g, '-'), 'claude-1.jsonl'), 'utf8')
+  ).toBe('{"type":"user"}\n')
   expect(made.automations).toMatchObject([
     {
       id: 'a1',
@@ -106,31 +119,35 @@ it('imports the bot inert with its paths moved, and a second import refuses with
     .prepare('SELECT uid, number FROM items WHERE owner_bot_id = ?')
     .get(BOT)
   expect(itemsDb.prepare('SELECT uid, number, chat_id, description FROM items').all()).toEqual([
-    { ...sourceRow, chat_id: 'chat-1', description: `See ${cited}.` }
+    { ...sourceRow, chat_id: chat, description: `See ${cited}.` }
   ])
 
-  expect(itemsDb.prepare('SELECT chat_id FROM open_chat_items').all()).toEqual([
-    { chat_id: 'chat-1' }
-  ])
+  expect(itemsDb.prepare('SELECT chat_id FROM open_chat_items').all()).toEqual([{ chat_id: chat }])
+  const eventJson = itemsDb
+    .prepare('SELECT * FROM item_events')
+    .all()
+    .map((row) => JSON.stringify(row))
+  expect(eventJson.join('\n')).toContain(`"chatId\\":\\"${chat}`)
+  expect(eventJson.join('\n')).not.toContain('chat-1')
 
   // Time-breakdown rows arrive; the source's open turn ends at its last write, and a sleep this host
   // already holds is not counted twice.
-  expect(itemsDb.prepare('SELECT turn_id, ended_at FROM item_bot_turns').all()).toEqual([
-    { turn_id: `turn-${BOT}`, ended_at: 1_800_000_000_000 }
+  expect(
+    itemsDb.prepare('SELECT chat_id, session_id, turn_id, ended_at FROM item_bot_turns').all()
+  ).toEqual([
+    { chat_id: chat, session_id: chat, turn_id: `turn-${BOT}`, ended_at: 1_800_000_000_000 }
   ])
   expect(itemsDb.prepare('SELECT dispatch_id, from_chat FROM item_worker_runs').all()).toEqual([
-    { dispatch_id: `d-${BOT}`, from_chat: 'chat-1' }
+    { dispatch_id: `d-${BOT}`, from_chat: chat }
   ])
-  expect(itemsDb.prepare('SELECT chat_id FROM item_chat_names').all()).toEqual([
-    { chat_id: 'chat-1' }
-  ])
+  expect(itemsDb.prepare('SELECT chat_id FROM item_chat_names').all()).toEqual([{ chat_id: chat }])
   expect(itemsDb.prepare('SELECT started_at FROM host_offline_gaps').all()).toEqual([
     { started_at: 1_800_000_000_000 }
   ])
 
-  const after = tree(join(userData, '..'))
+  const after = tree(root)
   await expect(importBotTransplant(deps, bundle, false)).rejects.toThrow(/already here/)
-  expect(tree(join(userData, '..'))).toEqual(after)
+  expect(tree(root)).toEqual(after)
 })
 
 it('refuses a bundle whose files changed after export', async () => {

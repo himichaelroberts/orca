@@ -29,6 +29,12 @@ import {
   type BotTransplantRemap
 } from './bot-transplant-remap'
 import { planTransplantedAutomation, planTransplantedBot } from './bot-transplant-import-plan'
+import {
+  placeTranscripts,
+  planTransplantedChats,
+  type BotTransplantChat,
+  type TranscriptHomes
+} from './bot-transplant-chats'
 import type { BotTransplantReport } from '../../../shared/bots/transplant/bot-transplant-report'
 
 export type { BotTransplantReport }
@@ -45,18 +51,22 @@ export type BotTransplantImportDeps = {
   work: Pick<BotWorkRecord, 'importTransplant'>
   /** Seeds the bot's Look around state; false when the state does not parse. */
   seedLookAround: (botId: string, state: unknown) => boolean
+  newSessionId: () => string
+  transcriptHomes: TranscriptHomes
+  /** Opens the chat on its provider conversation without a turn; the refusal's text when it cannot. */
+  adoptChat: (bot: Bot, chat: BotTransplantChat) => Promise<string | null>
 }
 
-/** Chats are not recreated here yet: every item keeps its chat id (`sessions` maps none). */
 export async function importBotTransplant(
   deps: BotTransplantImportDeps,
   bundlePath: string,
-  dryRun: boolean,
-  sessions: ReadonlyMap<string, string> = new Map()
+  dryRun: boolean
 ): Promise<BotTransplantReport> {
   const bundle = await readBotTransplantBundle(bundlePath)
   const { manifest } = bundle
   const botId = manifest.bot.id
+  const chats = planTransplantedChats(manifest, deps.newSessionId)
+  const sessions = new Map(chats.map((chat) => [chat.from, chat.to]))
   const folder = String(bundle.bot.folder)
   const homePath = botHomeFolder({ folder }, deps.botsRoot)
   const remap = botTransplantRemap({
@@ -134,6 +144,7 @@ export async function importBotTransplant(
     `Turn on the automations you want; all ${automations.length} came in off.`,
     `Unpause ${plan.bot.name} when you are ready; it came in paused.`
   ]
+  const adopted = new Map<string, string | null>()
   const report = (imported: boolean): BotTransplantReport => ({
     dryRun,
     imported,
@@ -146,7 +157,18 @@ export async function importBotTransplant(
     },
     items,
     work: { count: work.count, clashes: work.clashes },
-    automations: automations.map(({ id, create }) => ({ id, name: create.name, enabled: false }))
+    automations: automations.map(({ id, create }) => ({ id, name: create.name, enabled: false })),
+    chats: chats.map((chat) => {
+      const refusal = adopted.get(chat.to)
+      return {
+        from: chat.from,
+        to: chat.to,
+        provider: chat.provider,
+        title: chat.title,
+        adopted: imported ? refusal === null : null,
+        ...(refusal ? { refusal } : {})
+      }
+    })
   })
   if (dryRun) {
     return report(false)
@@ -181,6 +203,22 @@ export async function importBotTransplant(
   }
   if (bundle.memorySalvage !== null) {
     todo.push('Memory salvage was not imported; this Orca has no way to seed it.')
+  }
+  await placeTranscripts({
+    bundleRoot: bundle.root,
+    manifest,
+    chats,
+    homePath,
+    homes: deps.transcriptHomes
+  })
+  for (const chat of chats) {
+    const refusal = await deps
+      .adoptChat(bot, chat)
+      .catch((error: unknown) => (error instanceof Error ? error.message : String(error)))
+    adopted.set(chat.to, refusal)
+    if (refusal) {
+      todo.push(`Chat ${chat.title ?? chat.from} did not open here: ${refusal}`)
+    }
   }
   return { ...report(true), items: written }
 }
