@@ -53,7 +53,7 @@ export function json(row: SqliteRow, column: string): unknown {
   }
 }
 
-function record(value: unknown): Record<string, unknown> | null {
+export function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : null
 }
 

@@ -3,8 +3,10 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import {
   openPullRequestDeepLink,
-  showUnresolvedPullRequestToast
+  showUnresolvedPullRequestToast,
+  type PullRequestLinkPreference
 } from '@/lib/work-items/github/pull-request-deep-link-open'
+import { openPullRequestSlideOut } from '@/components/pull-request-page/slide-out/pull-request-slide-out-store'
 import { useAppStore } from '@/store/index'
 import type { PullRequestDeepLink } from '../../../../../../shared/github/pull-request-deep-link'
 import {
@@ -16,17 +18,26 @@ import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 
 type PullRequestOpenContext = Pick<NativeChatFileLinkContext, 'worktreeId' | 'runtimeEnvironmentId'>
 
-/** Opens Orca's PR page, the chat's own repo and host winning ties; false when no repo can carry it. */
-export function openNativeChatPullRequest(
-  link: PullRequestDeepLink,
-  context: PullRequestOpenContext
-): boolean {
-  return openPullRequestDeepLink(useAppStore.getState(), link, {
+function chatPreference(context: PullRequestOpenContext): PullRequestLinkPreference {
+  return {
     repoId: getRepoIdFromWorktreeId(context.worktreeId),
     hostId: context.runtimeEnvironmentId
       ? toRuntimeExecutionHostId(context.runtimeEnvironmentId)
       : LOCAL_EXECUTION_HOST_ID
-  })
+  }
+}
+
+/** Shows the PR in a slide-out over the chat, or as the full page when `fullPage`; the chat's own
+ *  repo and host win ties. False when no repo can carry it. */
+export function openNativeChatPullRequest(
+  link: PullRequestDeepLink,
+  context: PullRequestOpenContext,
+  { fullPage = false }: { fullPage?: boolean } = {}
+): boolean {
+  const state = useAppStore.getState()
+  return fullPage
+    ? openPullRequestDeepLink(state, link, chatPreference(context))
+    : openPullRequestSlideOut(state, link, chatPreference(context))
 }
 
 /** An explicit "Open in Orca": a miss says why and offers GitHub instead. */

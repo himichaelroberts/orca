@@ -58,6 +58,14 @@ function urlIndex<T extends { url: string }>(key: (url: string) => string) {
 const prsByUrl = urlIndex<PRInfo>((url) => url)
 const issuesByUrl = urlIndex<IssueInfo>((url) => url.toLowerCase())
 
+/** When a merged or closed PR last changed, as the host's PR cache read it: about when it ended. */
+export function botItemPrEndedAt(cache: BotItemGitHubCache, url: string): number | null {
+  const pr = prsByUrl(cache().pr).get(url)?.data
+  const at =
+    pr && (pr.state === 'merged' || pr.state === 'closed') ? Date.parse(pr.updatedAt) : Number.NaN
+  return Number.isFinite(at) ? at : null
+}
+
 export type WorkerRead = LinkedWorkerState & { pr: BotItemPullRequest | null }
 
 const MAX_STALE_RETRIES = 2

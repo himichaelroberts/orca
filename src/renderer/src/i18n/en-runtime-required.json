@@ -1928,6 +1928,12 @@
       "stale": {
         "confirm_one": "Cancel {{count}} stale item?",
         "confirm_other": "Cancel {{count}} stale items?"
+      },
+      "stats": {
+        "chatWorkers_one": "+ {{count}} worker",
+        "chatWorkers_other": "+ {{count}} workers",
+        "ownerActions_one": "{{count}} action",
+        "ownerActions_other": "{{count}} actions"
       }
     },
     "new": {

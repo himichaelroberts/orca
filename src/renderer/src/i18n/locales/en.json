@@ -3364,7 +3364,6 @@
       "df1d56bf87": "The workspace shell hit an error.",
       "9e0b441a91": "Toggle right sidebar",
       "e81217c1b7": "Hide App Name",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Application menu",
       "caea5b51b9": "Restart now",
       "0a9e810705": "Changes won't be saved until restart. Your previous tabs are safe on disk.",
@@ -33272,7 +33271,8 @@
         "openChat": "Open chat",
         "onPr": "on PR #{{number}}",
         "reassignedFrom": "reassigned this from {{from}} to",
-        "reassignedTo": "reassigned this to"
+        "reassignedTo": "reassigned this to",
+        "eta": "ETA {{eta}}"
       },
       "cancel": {
         "confirmMany": "Cancel {{count}}",
@@ -33353,7 +33353,8 @@
         "doneMeans": "Done means",
         "doneMeansLower": "done means",
         "title": "title",
-        "assignee": "Assignee"
+        "assignee": "Assignee",
+        "eta": "ETA"
       },
       "filter": {
         "clearAll": "Clear filters",
@@ -33521,7 +33522,64 @@
         "pick": "Assignee: {{name}}",
         "paused": "Paused"
       },
-      "commentTextLimit": "A comment takes up to {{max}} characters. Shorten it and try again."
+      "commentTextLimit": "A comment takes up to {{max}} characters. Shorten it and try again.",
+      "stats": {
+        "title": "Stats",
+        "hideDetails": "Hide details",
+        "details": "Details",
+        "lead": "Lead time",
+        "openFor": "Open for",
+        "inProgress": "In progress",
+        "agents": "Agents ran",
+        "live": "live",
+        "idle": "Idle in progress",
+        "idleHint": "In progress with no linked worker or bot turn running. A bot turn counts once it adds, sets, comments on, links or closes the item.",
+        "barLabel": "Time by status",
+        "worker": "Worker",
+        "botTurn": "Bot turn",
+        "botLegend": "Bot",
+        "now": "now",
+        "agentsLegend": "Agents",
+        "closed": "Closed",
+        "overBy": "Over by {{time}}",
+        "etaTook": "Estimated {{eta}} · took {{time}} in progress",
+        "withinEstimate": "within estimate",
+        "paused": "Paused · {{status}}",
+        "upTo": "up to {{time}} left",
+        "estimated": "estimated {{eta}}",
+        "etaRange": "ETA {{from}}–{{to}}",
+        "etaBy": "ETA by {{to}}",
+        "left": "{{from}}–{{to}} left",
+        "revised": "revised",
+        "reopened": "Reopened {{count}}×",
+        "offline": "Times leave out {{time}} this computer was asleep.",
+        "historyIncomplete": "Some of its status history is missing.",
+        "workersIncomplete": "Some workers’ records are gone, so agent time is at least what shows.",
+        "status": "Status",
+        "time": "Time",
+        "visits": "Visits",
+        "longest": "Longest",
+        "byChat": "By chat",
+        "chatWorkers_one": "+ {{count}} worker",
+        "chatWorkers_other": "+ {{count}} workers",
+        "chatUnknown": "Workers from an unknown chat",
+        "homeChat": "Home Chat",
+        "chat": "Chat",
+        "deletedNamed": "{{name}} (deleted)",
+        "deletedChat": "Deleted chat",
+        "yourTime": "Your time",
+        "yourTimeHint": "Estimated from your answers, comments and status changes on this item: writes under 5 minutes apart are one stretch, with a minute on each side. Reading time is not measured.",
+        "ownerActions_one": "{{count}} action",
+        "ownerActions_other": "{{count}} actions",
+        "themes": "Themes",
+        "themesHint": "By rule: Waiting or a 🕒 title is waiting; Planned is planning; a worker or bot turn running is implementing; a linked PR open with nothing running is reviewing; before the first worker is planning; the rest is implementing.",
+        "theme": {
+          "planning": "Planning",
+          "implementing": "Implementing",
+          "reviewing": "Reviewing",
+          "waiting": "Waiting"
+        }
+      }
     },
     "search": {
       "open": "Search bots",
@@ -34893,5 +34951,12 @@
     "openOnGitHub": "Open on GitHub",
     "openInOrca": "Open in Orca",
     "chipName": "PR #{{number}}"
+  },
+  "pullRequestSlideOut": {
+    "title": "Pull request",
+    "description": "Review this pull request without leaving the chat.",
+    "resize": "Resize pull request panel",
+    "close": "Close",
+    "openFullPage": "Open full page"
   }
 }

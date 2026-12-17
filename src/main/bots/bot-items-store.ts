@@ -23,6 +23,24 @@ import {
   type BotItemsTransplantResult,
   type BotItemsTransplantRows
 } from './transplant/bot-items-transplant'
+import {
+  ensureBotItemTimelineTables,
+  closeLostBotItemTurn,
+  endBotItemTurns,
+  hasBotItemTurnsToEnd,
+  insertHostOfflineGap,
+  upsertBotItemTurn,
+  type BotItemBotTurnRecord,
+  readBotItemTimelineRows,
+  upsertBotItemWorkerRuns,
+  type BotItemTimelineRows,
+  type BotItemWorkerRunRecord
+} from './bot-item-timeline-tables'
+import {
+  readBotItemChatNames,
+  upsertBotItemChatNames,
+  type BotItemChatNameRecord
+} from './bot-item-chat-names'
 
 export { BotItemError }
 
@@ -54,6 +72,7 @@ export class BotItemsStore extends BotItemsOwner {
         ON item_events(item_uid, created_at) WHERE kind = 'status';
         CREATE INDEX IF NOT EXISTS idx_items_owner_chat
         ON items(owner_bot_id, chat_id)`)
+      ensureBotItemTimelineTables(db)
     }
     if (path !== ':memory:') {
       hardenSqliteDatabaseFiles(path)
@@ -86,6 +105,65 @@ export class BotItemsStore extends BotItemsOwner {
       }
     }
     return [...uploads]
+  }
+
+  /** The item's status moves, ETAs, recorded worker runs and this host's sleeps; null when it is gone. */
+  timeline(uid: string): (BotItemTimelineRows & { createdAt: number }) | null {
+    const item = this.get(uid)
+    return item
+      ? { createdAt: item.createdAt, ...readBotItemTimelineRows(this.db, uid, item.createdAt) }
+      : null
+  }
+
+  /** Linked workers' runs as orchestration read them; a newer build's file keeps its own. */
+  recordWorkerRuns(runs: readonly BotItemWorkerRunRecord[]): void {
+    if (!this.readOnly && runs.length > 0) {
+      this.transaction(() => upsertBotItemWorkerRuns(this.db, runs))
+    }
+  }
+
+  /** Names of chats that ran for items, kept for when a chat is deleted. */
+  recordChatNames(names: readonly BotItemChatNameRecord[]): void {
+    if (!this.readOnly && names.length > 0) {
+      this.transaction(() => upsertBotItemChatNames(this.db, names))
+    }
+  }
+
+  chatNames(chatIds: readonly string[]): BotItemChatNameRecord[] {
+    return readBotItemChatNames(this.db, chatIds)
+  }
+
+  /** A bot turn wrote to the item; a gone item keeps nothing. */
+  recordBotTurn(turn: Omit<BotItemBotTurnRecord, 'endedAt'>): void {
+    if (!this.readOnly && this.get(turn.itemUid)) {
+      this.transaction(() => upsertBotItemTurn(this.db, turn))
+    }
+  }
+
+  hasBotTurnsToEnd(sessionId: string, turnId: string): boolean {
+    return !this.readOnly && hasBotItemTurnsToEnd(this.db, sessionId, turnId)
+  }
+
+  /** A bot session's turn ended: its rows end with it. */
+  endBotTurn(end: Parameters<typeof endBotItemTurns>[1]): void {
+    if (!this.readOnly) {
+      this.transaction(() => endBotItemTurns(this.db, end))
+    }
+  }
+
+  /** Open turns no longer running whose end was never heard. */
+  closeLostBotTurns(
+    turns: readonly Pick<BotItemBotTurnRecord, 'itemUid' | 'sessionId' | 'turnId'>[]
+  ): void {
+    if (!this.readOnly && turns.length > 0) {
+      this.transaction(() => turns.forEach((turn) => closeLostBotItemTurn(this.db, turn)))
+    }
+  }
+
+  recordOfflineGap(from: number, to: number): void {
+    if (!this.readOnly && to > from) {
+      this.transaction(() => insertHostOfflineGap(this.db, from, to))
+    }
   }
 
   prWatchByPr = (prSubject: string) => this.prWatches.byPr(prSubject)

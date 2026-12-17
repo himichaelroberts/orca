@@ -4,13 +4,24 @@ import { nativeChatLinkActions } from './native-chat-link-target-actions'
 import { handleNativeChatWebLink } from './native-chat-web-link-actions'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 
-const open = vi.hoisted(() => ({ opened: false, deepLink: vi.fn(), toast: vi.fn() }))
+const open = vi.hoisted(() => ({
+  opened: false,
+  deepLink: vi.fn(),
+  slideOut: vi.fn(),
+  toast: vi.fn()
+}))
 vi.mock('@/lib/work-items/github/pull-request-deep-link-open', () => ({
   openPullRequestDeepLink: (...args: unknown[]) => {
     open.deepLink(...args)
     return open.opened
   },
   showUnresolvedPullRequestToast: open.toast
+}))
+vi.mock('@/components/pull-request-page/slide-out/pull-request-slide-out-store', () => ({
+  openPullRequestSlideOut: (...args: unknown[]) => {
+    open.slideOut(...args)
+    return open.opened
+  }
 }))
 
 const context: NativeChatFileLinkContext = {
@@ -29,6 +40,7 @@ const labels = (actions: ReturnType<typeof nativeChatLinkActions>) =>
 afterEach(() => {
   open.opened = false
   open.deepLink.mockReset()
+  open.slideOut.mockReset()
   open.toast.mockReset()
 })
 
@@ -49,18 +61,19 @@ it("right-click on an orca://pull link opens Orca's PR page first and keeps the 
   expect(labels(actions).slice(1)).toContain('System Browser')
 })
 
-it("Open in Orca opens the PR's tab, and explains a miss with a toast that offers GitHub", () => {
+it("Open in Orca slides the PR's tab out over the chat, and explains a miss with a toast that offers GitHub", () => {
   const action = nativeChatLinkActions(
     'https://github.com/acme/app/pull/12/checks',
     context
   )?.secondaryActions?.find((row) => row.label === 'Open in Orca')
   open.opened = true
   void action?.run()
-  expect(open.deepLink).toHaveBeenCalledWith(
+  expect(open.slideOut).toHaveBeenCalledWith(
     expect.anything(),
     { owner: 'acme', repo: 'app', number: 12, tab: 'checks' },
     expect.objectContaining({ repoId: 'repo-1' })
   )
+  expect(open.deepLink).not.toHaveBeenCalled()
   expect(open.toast).not.toHaveBeenCalled()
   open.opened = false
   void action?.run()

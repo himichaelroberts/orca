@@ -8,13 +8,21 @@ import { NativeChatLinkClickContext } from '../actions/native-chat-link-click-co
 import { useNativeChatLinkActions } from '../actions/use-native-chat-link-actions'
 import type { NativeChatFileLinkContext } from '../actions/native-chat-file-link-context'
 import { NativeChatLinkPeekContext } from './native-chat-link-peek-context'
+import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
+import { PullRequestSlideOutHost } from '@/components/pull-request-page/slide-out/PullRequestSlideOutHost'
 
 const repo: Repo = {
   id: 'fixture-repo',
   path: '/fixture/app',
   displayName: 'app',
   badgeColor: '#888888',
-  addedAt: 0
+  addedAt: 0,
+  kind: 'git',
+  gitRemoteIdentity: {
+    canonicalKey: 'github.com/acme/app',
+    remoteName: 'origin',
+    remoteUrl: 'https://github.com/acme/app.git'
+  }
 }
 const peek = {
   githubRepo: {
@@ -61,12 +69,35 @@ function Chat(): React.JSX.Element {
             onClose={actions.closeLinkActions}
           />
         </div>
+        <ConfirmationDialogProvider>
+          <PullRequestSlideOutHost />
+        </ConfirmationDialogProvider>
       </NativeChatLinkPeekContext>
     </NativeChatLinkClickContext>
   )
 }
 
 function setup(): void {
+  window.api.gh.workItemDetails = async () => ({
+    item: {
+      id: 'pr-4812',
+      type: 'pr',
+      number: 4812,
+      title: TITLES[4812].title,
+      state: 'open',
+      url: 'https://github.com/acme/app/pull/4812',
+      labels: [],
+      updatedAt: '2026-12-16T12:00:00Z',
+      author: 'octocat',
+      branchName: 'feature/pr-chips',
+      baseRefName: 'main'
+    },
+    body: 'Draws pull request links in chat as titled chips.',
+    comments: [],
+    checks: [],
+    files: [],
+    participants: []
+  })
   window.api.gh.workItemByOwnerRepo = async ({ number }) => {
     const known = TITLES[number]
     // 4815 never answers, so its chip keeps the repo name.
@@ -133,5 +164,69 @@ export const card = defineFixture({
       new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', buttons: 0 })
     )
     await new Promise((resolve) => setTimeout(resolve, 700))
+  }
+})
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function hoverCardOpenInOrca(frame: HTMLElement): Promise<void> {
+  await card.interact?.(frame)
+  const button = [...document.querySelectorAll('button')].find(
+    (candidate) => candidate.textContent === 'Open in Orca'
+  )
+  if (!button) {
+    throw new Error('Missing the card’s Open in Orca')
+  }
+  button.click()
+  await wait(700)
+}
+
+// Open in Orca from the hover card slides the PR out over the chat; the card does not stay on top.
+export const cardOpensSlideOut = defineFixture({
+  width: 1100,
+  store,
+  setup,
+  render: () => <Chat />,
+  interact: hoverCardOpenInOrca
+})
+
+// Esc closes only the panel: focus sits in it, not on the chat behind.
+export const slideOutEscape = defineFixture({
+  width: 1100,
+  store,
+  setup,
+  render: () => <Chat />,
+  interact: async (frame) => {
+    await hoverCardOpenInOrca(frame)
+    const panel = document.querySelector('[data-slot="sheet-content"]')
+    if (!panel?.contains(document.activeElement)) {
+      throw new Error('Focus is not in the slide-out')
+    }
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    )
+    await wait(500)
+    if (document.querySelector('[data-slot="sheet-content"]')) {
+      throw new Error('Esc left the slide-out open')
+    }
+  }
+})
+
+// Open in Orca from the click popover's rows.
+export const menuOpensSlideOut = defineFixture({
+  width: 1100,
+  store,
+  setup,
+  render: () => <Chat />,
+  interact: async (frame) => {
+    await menu.interact?.(frame)
+    const row = [...document.querySelectorAll('[role="menuitem"], button')].find(
+      (candidate) => candidate.textContent?.trim() === 'Open in Orca'
+    )
+    if (!(row instanceof HTMLElement)) {
+      throw new Error('Missing the popover’s Open in Orca')
+    }
+    row.click()
+    await wait(700)
   }
 })

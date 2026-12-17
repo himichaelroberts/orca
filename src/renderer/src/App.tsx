@@ -1,4 +1,5 @@
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
+import { PullRequestSlideOutHost } from './components/pull-request-page/slide-out/PullRequestSlideOutHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Toaster } from '@/components/ui/sonner'
@@ -162,6 +163,7 @@ function App(): React.JSX.Element {
                 />
                 <BrowserWebAuthnAccountDialog />
                 <BrowserExtensionInstallDialog />
+                <PullRequestSlideOutHost />
               </LinkRoutingPreferenceDialogProvider>
             </ConfirmationDialogProvider>
             <PlainSshTerminalPanels />
