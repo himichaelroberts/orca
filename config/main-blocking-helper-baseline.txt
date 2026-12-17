@@ -106,6 +106,7 @@
 3 src/main/bots/tool-oauth/bot-tool-sign-in-attempts.ts
 7 src/main/bots/tool-oauth/bot-tool-sign-in-flows.ts
 2 src/main/bots/tool-relay/bot-tool-relay.ts
+1 src/main/bots/transplant/bot-transplant-credentials.ts # once per transplant import, run by its owner: writeSecureFileAsync keeps only its renameSync, as bot-share-device-store does
 4 src/main/browser-passwords/browser-password-chromium-import.ts
 3 src/main/browser-passwords/browser-password-store.ts
 1 src/main/browser-passwords/browser-password-vault-file.ts
@@ -1160,6 +1161,7 @@
 3 src/main/runtime/rpc/methods/accounts/usage-credentials.ts
 1 src/main/runtime/rpc/methods/bots-tools-owned-sign-in.ts
 5 src/main/runtime/rpc/methods/bots-tools.ts # +1 botOwnTool now reads the credential store in its own file; it always did, through botToolSignInState
+1 src/main/runtime/rpc/methods/bots-transplant.ts # once per transplant import, run by its owner: rekeyBotToolCredentials reaches writeSecureFileAsync's renameSync
 1 src/main/runtime/rpc/methods/browser/browser-identity-rpc.ts
 15 src/main/runtime/rpc/methods/computer/computer.ts
 1 src/main/runtime/rpc/methods/google-files.ts

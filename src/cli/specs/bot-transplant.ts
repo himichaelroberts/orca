@@ -43,5 +43,21 @@ export const BOT_TRANSPLANT_COMMAND_SPECS: CommandSpec[] = [
       'orca bot transplant import --bundle ~/sounder-bundle --dry-run',
       'orca bot transplant import --bundle ~/sounder-bundle'
     ]
+  },
+  {
+    path: ['bot', 'transplant', 'doctor'],
+    summary:
+      'List what is left before a transplanted bot can take over: sign-ins, and whether its source copy could still act',
+    usage:
+      'orca bot transplant doctor --bot <name|id> [--from-profile <dir>] [--profile-id <id>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'from-profile', 'profile-id'],
+    notes: [
+      'Checks the bot here: paused, automations on, chats and Home chat, and this Orca’s Orca Cloud sign-in.',
+      'With --from-profile, also reads the source profile through a read-only snapshot. It lists each connection the source copy had that this one lacks, and warns while the source copy is unpaused or has automations on.',
+      'It changes nothing in either profile.'
+    ],
+    examples: [
+      'orca bot transplant doctor --bot Sounder --from-profile ~/Library/Application\\ Support/orca'
+    ]
   }
 ]

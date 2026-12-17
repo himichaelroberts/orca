@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { BotTransplantImport } from '../../../../shared/rpc-contract/bots-transplant-params'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
 import { botsRootFolder } from '../../../bots/bot-home'
+import { rekeyBotToolCredentials } from '../../../bots/transplant/bot-transplant-credentials'
 import { BotTransplantImportError } from '../../../bots/transplant/bot-transplant-bundle-read'
 import { importBotTransplant } from '../../../bots/transplant/bot-transplant-import'
 import type { BotTransplantChat } from '../../../bots/transplant/bot-transplant-chats'
@@ -70,7 +71,8 @@ function transplantDeps(context: RpcContext) {
       claudeProjects: claudeProjectsHostDirs()[0],
       codexSessions: codexHomeSessionsDir()
     },
-    adoptChat: (bot: Bot, chat: BotTransplantChat) => adoptChat(context, bot, chat)
+    adoptChat: (bot: Bot, chat: BotTransplantChat) => adoptChat(context, bot, chat),
+    rekeyCredentials: rekeyBotToolCredentials
   }
 }
 

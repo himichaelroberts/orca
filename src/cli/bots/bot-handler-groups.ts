@@ -94,7 +94,7 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
   },
   {
     name: 'bot-transplant',
-    keys: ['bot transplant export', 'bot transplant import'],
+    keys: ['bot transplant export', 'bot transplant import', 'bot transplant doctor'],
     load: async () => (await import('./bot-transplant.js')).BOT_TRANSPLANT_HANDLERS
   },
   {

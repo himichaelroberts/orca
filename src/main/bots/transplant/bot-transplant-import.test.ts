@@ -47,8 +47,9 @@ async function bundleAndTarget() {
     bots: Bot[]
     automations: (AutomationCreateInput & { id: string })[]
     adopted: { home: string; chat: string; conversation: string }[]
+    rekeyed: { from: string; to: string }[]
     ids: number
-  } = { bots: [], automations: [], adopted: [], ids: 0 }
+  } = { bots: [], automations: [], adopted: [], rekeyed: [], ids: 0 }
   const deps: BotTransplantImportDeps = {
     userDataPath: userData,
     botsRoot,
@@ -71,6 +72,10 @@ async function bundleAndTarget() {
     seedLookAround: () => true,
     newSessionId: () => `new-${++made.ids}`,
     transcriptHomes: { claudeProjects: join(root, 'claude'), codexSessions: join(root, 'codex') },
+    rekeyCredentials: async (from, to) => {
+      made.rekeyed.push({ from, to })
+      return { moved: [], unopened: ['old-tool'] }
+    },
     adoptChat: async (bot, chat) => {
       made.adopted.push({ home: bot.folderWorkspaceId, chat: chat.to, conversation: chat.nativeId })
       return null
@@ -94,6 +99,10 @@ it('imports the bot inert with its paths moved, and a second import refuses with
   const chat = 'new-2'
   expect(report.imported).toBe(true)
   expect(made.bots).toMatchObject([{ id: BOT, paused: true, chatSessionId: chat }])
+  expect(made.rekeyed).toEqual([{ from: source.home, to: home }])
+  expect(report.todo).toContain(
+    'Sign in again to 1 of its tools; their saved credentials do not open here.'
+  )
   expect(made.adopted).toEqual([{ home: 'ws-new', chat, conversation: 'claude-1' }])
   expect(
     readFileSync(join(root, 'claude', home.replace(/[^a-zA-Z0-9]/g, '-'), 'claude-1.jsonl'), 'utf8')

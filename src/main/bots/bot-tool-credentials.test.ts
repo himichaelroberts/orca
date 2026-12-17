@@ -12,6 +12,7 @@ import {
   readBotToolCredential,
   useBotToolCredentialsRoot
 } from './bot-tool-credentials'
+import { rekeyBotToolCredentials } from './transplant/bot-transplant-credentials'
 import {
   botOwnTools,
   botToolsPath,
@@ -338,5 +339,27 @@ describe("a bot's sealed tool credentials", () => {
     changeBotToolCredentials(folder, new Map(), new Set(['cred-1']))
     expect(existsSync(path)).toBe(false)
     expect(await ask(folder, 'cred-1')).toEqual({ kind: 'lost' })
+  })
+})
+
+describe('re-keying credentials for a moved home folder', () => {
+  it('seals them for the new folder alone, keeps the old file and never overwrites one', async () => {
+    const from = tempDir('bot-old-')
+    const to = tempDir('bot-new-')
+    saveLinear(from)
+    const before = readFileSync(botToolCredentialsPath(from), 'utf8')
+
+    expect(await rekeyBotToolCredentials(from, to)).toEqual({ moved: ['cred-1'], unopened: [] })
+    expect(readBotToolCredential(to, 'cred-1')).toMatchObject({
+      url: LINEAR,
+      headers: { authorization: SECRET }
+    })
+    expect(readFileSync(botToolCredentialsPath(from), 'utf8')).toBe(before)
+    // The seal names its folder: the new file under the old folder's name opens nothing.
+    writeFileSync(botToolCredentialsPath(from), readFileSync(botToolCredentialsPath(to)))
+    expect(readBotToolCredential(from, 'cred-1')).toBeNull()
+
+    writeFileSync(botToolCredentialsPath(from), before)
+    await expect(rekeyBotToolCredentials(from, to)).rejects.toThrow(/already exists/)
   })
 })
