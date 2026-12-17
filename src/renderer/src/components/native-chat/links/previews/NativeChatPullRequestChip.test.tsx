@@ -25,7 +25,8 @@ const peek = {
   githubRepo: {
     repo,
     identityKeys: [githubRepoIdentityKey({ owner: 'acme', repo: 'app', host: 'github.com' })],
-    referenceRepo: null
+    // As in a real chat: bare #N and owner/repo#N become links too, and must not chip.
+    referenceRepo: { owner: 'acme', repo: 'app' }
   },
   githubRoutingAuthorityKey: null,
   webPreviews: null
@@ -76,6 +77,7 @@ it('chips bare PR links in text, and leaves issues, labelled links and code as w
       'See https://github.com/acme/app/pull/101 and https://github.com/acme/app/pull/102/files',
       'and <https://github.com/acme/app/pull/103/checks> and [PR #104](orca://pull/acme/app/104).',
       'Issue https://github.com/acme/app/issues/105, [the fix](https://github.com/acme/app/pull/106),',
+      'refs #109 and acme/app#110,',
       'inline `https://github.com/acme/app/pull/107` and:',
       '',
       '```',
@@ -98,6 +100,7 @@ it('chips bare PR links in text, and leaves issues, labelled links and code as w
     'orca://pull/acme/app/104'
   ])
   expect(container.textContent).toContain('the fix')
+  expect(container.textContent).toContain('refs #109 and acme/app#110,')
   expect(container.textContent).toContain('https://github.com/acme/app/pull/107')
   expect(container.textContent).toContain('https://github.com/acme/app/pull/108')
 })
