@@ -46,10 +46,14 @@ export function remapPath(remap: BotTransplantRemap, path: string): string {
   return path
 }
 
-/** Every occurrence of a remapped folder inside free text, such as an item event's JSON. A prefix
- *  only matches at a path boundary, so `/bots/sounder` never rewrites `/bots/sounder-2`. */
+/** Every occurrence of a remapped folder or a recreated chat's id inside free text, such as an item
+ *  event's JSON. A prefix only matches at a path boundary, so `/bots/sounder` never rewrites
+ *  `/bots/sounder-2`; chat ids are UUIDs, unique wherever they appear. */
 export function remapText(remap: BotTransplantRemap, text: string): string {
   let out = text
+  for (const [from, to] of remap.sessions) {
+    out = out.split(from).join(to)
+  }
   for (const [from, to] of remap.paths) {
     if (!out.includes(from)) {
       continue

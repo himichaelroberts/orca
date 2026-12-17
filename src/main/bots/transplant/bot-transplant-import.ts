@@ -112,7 +112,8 @@ export async function importBotTransplant(
       blockers.push(`${count} item ${kind} already exist here.`)
     }
   }
-  const work = await deps.work.importTransplant(bundle.work, true)
+  const workRows = bundle.work.map((row) => remapRow(remap, row))
+  const work = await deps.work.importTransplant(workRows, true)
   if (work.clashes > 0) {
     blockers.push(`${work.clashes} work rows already exist here.`)
   }
@@ -156,7 +157,7 @@ export async function importBotTransplant(
   await copyBundleTree(bundle.root, manifest, P.linkedSkills, linkedSkills, remap)
   await copyBundleTree(bundle.root, manifest, P.files, deps.userDataPath, remap, true)
   const written = await deps.items().importTransplant(itemRows, false)
-  await deps.work.importTransplant(bundle.work, false)
+  await deps.work.importTransplant(workRows, false)
   const workspaceId = `folder:${bot.folderWorkspaceId}`
   for (const automation of bundle.automations) {
     const planned = planTransplantedAutomation({ automation, remap, workspaceId })
