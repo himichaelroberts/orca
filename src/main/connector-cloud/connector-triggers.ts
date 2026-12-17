@@ -146,16 +146,25 @@ export function triggerRunEvent(
 }
 
 /** A trigger delivery's run: a hook's call through its ledger, any other event straight to its
- *  automation. False when no rule here takes it. */
+ *  automation. False when no rule here takes it. A GitHub event first hints the review inbox to look
+ *  again; the hint reads only, and never changes the run or its answer. */
 export async function runTriggerDelivery(
   deps: {
     automations: readonly Pick<Automation, 'id' | 'bot' | 'on'>[]
     bots: readonly Pick<Bot, 'id'>[]
     webhook: (delivery: TriggerDelivery, event: AutomationRunEvent) => boolean | Promise<boolean>
     run: (automationId: string, event: AutomationRunEvent) => Promise<unknown>
+    githubHint?: (delivery: TriggerDelivery) => void
   },
   delivery: TriggerDelivery
 ): Promise<boolean> {
+  if (delivery.conversation.source === 'github' && deps.githubHint) {
+    try {
+      deps.githubHint(delivery)
+    } catch {
+      // A hint is an optimisation; the review inbox's own poll is the floor.
+    }
+  }
   const event = triggerRunEvent(deps.automations, deps.bots, delivery)
   if (!event) {
     return false
