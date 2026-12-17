@@ -9,6 +9,7 @@ import { ensureKeptWaitingAsks } from '../bot-item-waiting-ask-keep'
 import { migrateBotItems } from '../bot-items-schema'
 import { readOpenChatBotItems } from '../bot-items-open-chat-read'
 import { BotItemsStore } from '../bot-items-store'
+import { ensureBotItemTimelineTables } from '../bot-item-timeline-tables'
 import { BotWorkStore } from '../bot-work-store'
 import { exportBotTransplantBundle } from '../../../cli/bots/transplant/bot-transplant-export'
 import { importBotTransplant, type BotTransplantImportDeps } from './bot-transplant-import'
@@ -41,7 +42,10 @@ async function bundleAndTarget() {
   ensureKeptWaitingAsks(itemsDb)
   // A used profile has the open-chat index; reading it makes the table and its triggers.
   readOpenChatBotItems(itemsDb, true, 'none', ['none'], 1)
+  ensureBotItemTimelineTables(itemsDb)
   const items = new BotItemsStore(itemsDb, false)
+  // This host already recorded the same sleep from its own side.
+  items.recordOfflineGap(1_800_000_000_000, 1_800_000_000_200)
   const work = BotWorkStore.open(join(userData, 'bot-work.sqlite'))
   const made: { bots: Bot[]; automations: (AutomationCreateInput & { id: string })[] } = {
     bots: [],
@@ -107,6 +111,21 @@ it('imports the bot inert with its paths moved, and a second import refuses with
 
   expect(itemsDb.prepare('SELECT chat_id FROM open_chat_items').all()).toEqual([
     { chat_id: 'chat-1' }
+  ])
+
+  // Time-breakdown rows arrive; the source's open turn ends at its last write, and a sleep this host
+  // already holds is not counted twice.
+  expect(itemsDb.prepare('SELECT turn_id, ended_at FROM item_bot_turns').all()).toEqual([
+    { turn_id: `turn-${BOT}`, ended_at: 1_800_000_000_000 }
+  ])
+  expect(itemsDb.prepare('SELECT dispatch_id, from_chat FROM item_worker_runs').all()).toEqual([
+    { dispatch_id: `d-${BOT}`, from_chat: 'chat-1' }
+  ])
+  expect(itemsDb.prepare('SELECT chat_id FROM item_chat_names').all()).toEqual([
+    { chat_id: 'chat-1' }
+  ])
+  expect(itemsDb.prepare('SELECT started_at FROM host_offline_gaps').all()).toEqual([
+    { started_at: 1_800_000_000_000 }
   ])
 
   const after = tree(join(userData, '..'))

@@ -10,7 +10,12 @@ import type {
   AutomationCreateInput
 } from '../../../shared/automations/automation-definition'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { BOT_TRANSPLANT_PATHS as P } from '../../../shared/bots/transplant/bot-transplant-bundle'
+import {
+  BOT_TRANSPLANT_ITEM_TABLES,
+  BOT_TRANSPLANT_PATHS as P,
+  type BotTransplantItemTable,
+  type BotTransplantRow
+} from '../../../shared/bots/transplant/bot-transplant-bundle'
 import { botHomeFolder } from '../bot-home'
 import type { BotItemsRemote } from '../bot-items-ops'
 import type { BotWorkRecord } from '../bot-work-record'
@@ -180,18 +185,24 @@ export async function importBotTransplant(
   return { ...report(true), items: written }
 }
 
+// Columns that hold a chat id whole; any other string column has its paths and chat ids remapped.
+const CHAT_COLUMNS: Partial<Record<BotTransplantItemTable, readonly string[]>> = {
+  items: ['chat_id'],
+  open_chat_items: ['chat_id'],
+  item_bot_turns: ['chat_id', 'session_id'],
+  item_worker_runs: ['from_chat'],
+  item_chat_names: ['chat_id']
+}
+
 function remapItemRows(
   rows: Awaited<ReturnType<typeof readBotTransplantBundle>>['items'],
   remap: BotTransplantRemap
-) {
-  return {
-    items: rows.items.map((row) => remapRow(remap, row, ['chat_id'])),
-    item_events: rows.item_events.map((row) => remapRow(remap, row)),
-    item_links: rows.item_links.map((row) => remapRow(remap, row)),
-    item_waiting_asks: rows.item_waiting_asks.map((row) => remapRow(remap, row)),
-    open_chat_items: rows.open_chat_items.map((row) => remapRow(remap, row, ['chat_id'])),
-    bot_pr_watches: rows.bot_pr_watches.map((row) => remapRow(remap, row))
+): Record<BotTransplantItemTable, BotTransplantRow[]> {
+  const out = { ...rows }
+  for (const table of BOT_TRANSPLANT_ITEM_TABLES) {
+    out[table] = rows[table].map((row) => remapRow(remap, row, CHAT_COLUMNS[table]))
   }
+  return out
 }
 
 function lookAroundState(slice: unknown, botId: string): unknown {
