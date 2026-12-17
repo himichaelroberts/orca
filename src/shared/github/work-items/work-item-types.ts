@@ -46,6 +46,8 @@ export type GitHubWorkItem = {
   reviewDecision?: PRReviewDecision | null
   reviewRequests?: GitHubRequestedReviewer[]
   latestReviews?: GitHubPRReviewSummary[]
+  /** Each author's last submitted review; unlike latestReviews it keeps re-requested reviewers. Details-only; older hosts omit it. */
+  reviewHistory?: GitHubPRReviewSummary[]
   assignees?: GitHubAssignableUser[]
   checksSummary?: ProviderCheckSummary
   mergeable?: PRMergeableState

@@ -6,7 +6,6 @@ import {
   extractHeadOwnerLogin,
   usersFromUnknown,
   requestedReviewersFromUnknown,
-  latestReviewsFromUnknown,
   numberFromUnknown,
   normalizePRMergeable,
   normalizeReviewDecision,
@@ -14,6 +13,7 @@ import {
   deriveWorkItemCheckSummary,
   type MainWorkItem
 } from './work-item-field-coercion'
+import { latestReviewsFromUnknown, reviewHistoryFromUnknown } from './review-summary-coercion'
 export function mapIssueWorkItem(
   item: Record<string, unknown>,
   ownerRepo: OwnerRepo | null = null
@@ -137,6 +137,9 @@ export function mapPullRequestWorkItem(
       : {}),
     ...(item.latestReviews !== undefined
       ? { latestReviews: latestReviewsFromUnknown(item.latestReviews) }
+      : {}),
+    ...(item.reviews !== undefined
+      ? { reviewHistory: reviewHistoryFromUnknown(item.reviews) }
       : {}),
     ...(item.assignees !== undefined ? { assignees: usersFromUnknown(item.assignees) } : {}),
     ...(item.statusCheckRollup !== undefined

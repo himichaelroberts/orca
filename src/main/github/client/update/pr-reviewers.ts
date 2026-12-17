@@ -4,7 +4,12 @@ import { acquire, release } from '../../execution/github-operation-slots'
 import type { LocalGitExecOptions } from '../../repositories/github-repository-identity'
 import { resolveGitHubRepoExecution } from '../../repositories/github-api-repository'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
-import { codeHostFailure } from '../../../../shared/source-control/code-host-failure-copy'
+import {
+  classifiedFailure,
+  codeHostFailure,
+  type CodeHostFailure
+} from '../../../../shared/source-control/code-host-failure-copy'
+import { classifyPullRequestUpdateError } from '../../api/gh-error-classification'
 
 function reviewerUpdateArgs(
   repository: GitHubApiRepository,
@@ -39,7 +44,7 @@ export async function requestPRReviewers(
   connectionId?: string | null,
   prRepo?: GitHubApiRepository | null,
   localGitOptions: LocalGitExecOptions = {}
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true } | CodeHostFailure> {
   const logins = reviewers.map((reviewer) => reviewer.trim()).filter(Boolean)
   if (logins.length === 0) {
     return codeHostFailure('github.reviewerRequired')
@@ -64,7 +69,8 @@ export async function requestPRReviewers(
   } catch (err) {
     const message =
       err instanceof Error ? err.message : typeof err === 'string' ? err : 'Unknown error'
-    return { ok: false, error: message }
+    // Why: the panel tells a permission refusal apart from a transient failure by its code.
+    return classifiedFailure(classifyPullRequestUpdateError(message))
   } finally {
     invalidateReviewLookupsAfterPRMutation(repoPath, connectionId)
     release()
@@ -78,7 +84,7 @@ export async function removePRReviewers(
   connectionId?: string | null,
   prRepo?: GitHubApiRepository | null,
   localGitOptions: LocalGitExecOptions = {}
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true } | CodeHostFailure> {
   const logins = reviewers.map((reviewer) => reviewer.trim()).filter(Boolean)
   if (logins.length === 0) {
     return codeHostFailure('github.reviewerRequired')
@@ -103,7 +109,8 @@ export async function removePRReviewers(
   } catch (err) {
     const message =
       err instanceof Error ? err.message : typeof err === 'string' ? err : 'Unknown error'
-    return { ok: false, error: message }
+    // Why: the panel tells a permission refusal apart from a transient failure by its code.
+    return classifiedFailure(classifyPullRequestUpdateError(message))
   } finally {
     invalidateReviewLookupsAfterPRMutation(repoPath, connectionId)
     release()
