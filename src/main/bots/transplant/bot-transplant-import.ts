@@ -19,6 +19,7 @@ import { BotTransplantImportError, readBotTransplantBundle } from './bot-transpl
 import {
   botTransplantRemap,
   remapRow,
+  remapText,
   remapSymlinkTarget,
   type BotTransplantRemap
 } from './bot-transplant-remap'
@@ -169,7 +170,9 @@ export async function importBotTransplant(
   if (bundle.memoryHistory !== null) {
     const file = join(deps.userDataPath, 'bot-memory-history', `${botId}.json`)
     await mkdir(dirname(file), { recursive: true })
-    await writeFile(file, `${JSON.stringify(bundle.memoryHistory)}\n`, { flag: 'wx' })
+    // Entries name the chat that made them and the files they touched.
+    const history = remapText(remap, JSON.stringify(bundle.memoryHistory))
+    await writeFile(file, `${history}\n`, { flag: 'wx' })
   }
   if (bundle.memorySalvage !== null) {
     todo.push('Memory salvage was not imported; this Orca has no way to seed it.')
