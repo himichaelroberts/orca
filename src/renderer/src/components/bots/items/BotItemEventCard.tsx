@@ -28,7 +28,7 @@ import {
 import { botItemActorName } from '../../../../../shared/bots/bot-item-actor-name'
 import { itemWaitEnded, linkedWaitsOnly } from '../../../../../shared/automations/item-wait-events'
 import { BotItemBotNamesContext, botItemOwnerAssigneeLabel } from './BotItemAssigneeMenu'
-import { botItemEtaWords, botItemStatusName } from './bot-item-status-name'
+import { botItemStatusName } from './bot-item-status-name'
 import { BotItemActivityCard, BotItemActorAvatar } from './BotItemActivityCard'
 import { BotItemStatusIcon } from './BotItemStatusIcon'
 import { BotItemLinkedRefs } from './BotItemLinkedRefs'
@@ -52,11 +52,9 @@ function statusWord(value: unknown, t: Translate): string {
 function fieldName(field: string, t: Translate): string {
   return field === 'doneMeans'
     ? t('bots.items.field.doneMeansLower', 'done means')
-    : field === 'eta'
-      ? t('bots.items.field.eta', 'ETA')
-      : field === 'description'
-        ? t('bots.items.field.description', 'description')
-        : t('bots.items.field.title', 'title')
+    : field === 'description'
+      ? t('bots.items.field.description', 'description')
+      : t('bots.items.field.title', 'title')
 }
 
 function Diff({ from, to }: { from: string; to: string }): React.JSX.Element {
@@ -194,7 +192,6 @@ function EventBody({
               <b className={BOT_ITEM_ACTOR}>{statusWord(data.to, t)}</b>
             </>
           )}
-          {botItemEtaWords(data, t)}
         </>
       )
     }

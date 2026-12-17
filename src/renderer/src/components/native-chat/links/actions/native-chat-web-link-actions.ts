@@ -9,6 +9,7 @@ import {
   buildHttpLinkActions,
   httpLinkDirectClickDestination,
   openRoutedHttpLink,
+  type HttpLinkAction,
   type HttpLinkActionDestinations,
   type HttpLinkDestination
 } from '@/lib/browser/navigation/http-link-destinations'
@@ -22,6 +23,8 @@ export type NativeChatWebLinkDeps = {
   /** Off: a plain click opens the routed destination outright, as it did before actions existed. */
   actionsEnabled: boolean
   plainClickBehavior?: TerminalLinkClickBehavior
+  /** Rows the popover lists before its own unshortcut rows, such as a PR link's "Open in Orca". */
+  leadingSecondaryActions?: readonly HttpLinkAction[]
   restoreFocus: () => void
   request: (request: LinkActionRequest) => void
 }
@@ -80,17 +83,23 @@ export function handleNativeChatWebLink(
   }
   event.preventDefault()
   const keyboardAnchor = event.detail === 0 ? event.currentTarget?.getBoundingClientRect() : null
+  const actions = buildHttpLinkActions(deps.destinations, open, {
+    ...deps,
+    url,
+    openInSourceGroup: () => openNativeChatWebLink(url, deps, 'orca', true)
+  })
+  const secondaryActions = [
+    ...(deps.leadingSecondaryActions ?? []),
+    ...(actions.secondaryActions ?? [])
+  ]
   deps.request({
     anchorX: keyboardAnchor?.left ?? event.clientX,
     anchorY: keyboardAnchor?.bottom ?? event.clientY,
     destination: url,
     kind: 'url',
     restoreFocus: deps.restoreFocus,
-    ...buildHttpLinkActions(deps.destinations, open, {
-      ...deps,
-      url,
-      openInSourceGroup: () => openNativeChatWebLink(url, deps, 'orca', true)
-    })
+    ...actions,
+    ...(secondaryActions.length > 0 ? { secondaryActions } : {})
   })
   return true
 }

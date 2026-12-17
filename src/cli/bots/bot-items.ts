@@ -5,11 +5,6 @@ import { z } from 'zod'
 import type { BotItemStatus } from '../../shared/bots/bot-items'
 import { terminalWorkerTargetOfRef } from '../../shared/bots/bot-item-terminal-ref'
 import { BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY } from '../../shared/bots/bot-item-version-capability'
-import {
-  BOTS_ITEM_ETA_RUNTIME_CAPABILITY,
-  parseBotItemEta,
-  type BotItemEta
-} from '../../shared/bots/bot-item-eta'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import {
@@ -68,29 +63,14 @@ function print<T extends BotItemsView>(
   printResult(response, false, format)
 }
 
-/** What a write needs the host to take, and what to say when it can't. */
-const HOST_NEEDS = [
-  {
-    param: 'expectedVersion',
-    capability: BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY,
-    refusal: 'This Orca host cannot check an item version before writing. Update Orca on that host.'
-  },
-  {
-    param: 'eta',
-    capability: BOTS_ITEM_ETA_RUNTIME_CAPABILITY,
-    refusal: 'This Orca host cannot keep an ETA on an item. Update Orca on that host.'
-  }
-] as const
-
 async function write(
   { client, json, flags }: HandlerContext,
   method: string,
-  params: Record<string, unknown>
+  params: Record<string, unknown> & { expectedVersion?: number }
 ): Promise<void> {
   const request = { ...callerChat(), ...params }
-  const needs = HOST_NEEDS.filter((need) => params[need.param] !== undefined)
   const result =
-    needs.length === 0
+    params.expectedVersion === undefined
       ? await callBots<BotItemWriteView>(client, method, request)
       : await client.call<BotItemWriteView>(method, request, {
           requestSelection: {
@@ -102,11 +82,11 @@ async function write(
                   'The Orca host returned an invalid status response.'
                 )
               }
-              const missing = needs.find(
-                (need) => !status.data.capabilities?.includes(need.capability)
-              )
-              if (missing) {
-                throw new RuntimeClientError('incompatible_runtime', missing.refusal)
+              if (!status.data.capabilities?.includes(BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY)) {
+                throw new RuntimeClientError(
+                  'incompatible_runtime',
+                  'This Orca host cannot check an item version before writing. Update Orca on that host.'
+                )
               }
               return request
             }
@@ -117,22 +97,6 @@ async function write(
   const kept =
     advice && flags.has('comment-file') ? botItemAskAdviceWithout(advice, 'long_context') : advice
   print({ ...result, result: kept ? { ...view, advice: kept } : view }, json, formatBotItemWrite)
-}
-
-/** `--eta 1h-2h`: the working time still needed from now; `--eta none` clears it. */
-function etaFlag(flags: Flags): { eta?: BotItemEta | null } {
-  const text = getOptionalStringFlag(flags, 'eta')
-  if (text === undefined) {
-    return {}
-  }
-  const eta = parseBotItemEta(text)
-  if (eta === undefined) {
-    throw new RuntimeClientError(
-      'invalid_argument',
-      '--eta takes the working time still needed, low and high: e.g. 1h-2h, 30m-1h, 45m (up to 30d), or none to clear it.'
-    )
-  }
-  return { eta }
 }
 
 function itemId(flags: Flags): string {
@@ -205,8 +169,7 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
       ...optional('reason', await readTextOrFileFlag(flags, cwd, 'reason', false)),
       ...(flags.has('force') ? { force: true } : {}),
       ...(ask ? botItemAskParams(ask, comment) : optional('comment', comment)),
-      ...files(flags, cwd),
-      ...etaFlag(flags)
+      ...files(flags, cwd)
     })
   },
   'bot item comment': async (ctx) => {

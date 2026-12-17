@@ -41,10 +41,6 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   owedMail: 'none',
   owedCommentAttachmentUploads: 'none',
   prWatchByPr: 'none',
-  timeline: 'none',
-  // Writes to tables no item mark reads.
-  recordWorkerRuns: 'none',
-  recordOfflineGap: 'none',
   // Writes outside the items table: PR watches, and the mail flag on events.
   prWatchArm: 'none',
   prWatchUpdate: 'none',
