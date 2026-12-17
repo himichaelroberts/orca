@@ -14,6 +14,10 @@ import { BOT_ITEM_ERROR_CODES, type BotItemErrorCode } from '../../../shared/bot
 import { BotItemError } from '../bot-item-error'
 import { BOT_ITEMS_OPS, type BotItemsCallWrap, type BotItemsRemote } from '../bot-items-ops'
 import { BOT_WORK_OPS, type BotWorkRemote } from '../bot-work-ops'
+import {
+  REVIEW_INBOX_OPS,
+  type ReviewInboxRemote
+} from '../../github/review-inbox/review-inbox-ops'
 import type {
   BotsDbStoreName,
   BotsDbWorkerRequest,
@@ -111,6 +115,18 @@ export class BotsDbWorkerClient {
     )
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each op forwards its own arguments to the store method of that name, whose return value the worker answers unchanged.
     return remote as unknown as BotWorkRemote
+  }
+
+  /** The review inbox store in `path`, every call answered by the worker. */
+  reviews(path: string): ReviewInboxRemote {
+    const remote = Object.fromEntries(
+      REVIEW_INBOX_OPS.map((op) => [
+        op,
+        (...args: unknown[]) => this.call('reviews', path, op, args)
+      ])
+    )
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each op forwards its own arguments to the store method of that name, whose return value the worker answers unchanged.
+    return remote as unknown as ReviewInboxRemote
   }
 
   dispose(): void {

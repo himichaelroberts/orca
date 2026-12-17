@@ -1,7 +1,8 @@
 // Electron-free: shared by the bots DB worker and its client. Requests are namespaced by store, so
 // another bot store joins by adding its name and op table.
 
-export const BOTS_DB_STORES = ['items', 'work'] as const
+// `reviews` is the GitHub review inbox's file: not a bot store, but its SQL stays off main the same way.
+export const BOTS_DB_STORES = ['items', 'work', 'reviews'] as const
 
 export type BotsDbStoreName = (typeof BOTS_DB_STORES)[number]
 

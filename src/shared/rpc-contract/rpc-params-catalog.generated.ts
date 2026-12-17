@@ -593,6 +593,11 @@ import {
   WorkItemsList
 } from './github/github-repo-work-item-params'
 import {
+  ReviewInboxList,
+  ReviewInboxMarkParams,
+  ReviewInboxRefresh
+} from './github/github-review-inbox-params'
+import {
   DocsAppendParams,
   DocsCommentParams,
   DocsCreateParams,
@@ -1973,6 +1978,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'github.requestPRReviewers': RequestPrReviewers,
   'github.rerunPRChecks': RerunPullRequestChecks,
   'github.resolveReviewThread': ReviewThread,
+  'github.reviewInbox.list': ReviewInboxList,
+  'github.reviewInbox.mark': ReviewInboxMarkParams,
+  'github.reviewInbox.refresh': ReviewInboxRefresh,
   'github.setPRAutoMerge': SetPrAutoMerge,
   'github.setPRCommentReaction': PRCommentReaction,
   'github.setPRFileViewed': PullRequestFileViewed,
