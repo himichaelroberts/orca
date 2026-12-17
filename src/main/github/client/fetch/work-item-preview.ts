@@ -35,6 +35,7 @@ const NUMBER_PREVIEW_QUERY = `query($owner: String!, $repo: String!, $number: In
             ... on User { login avatarUrl }
             ... on Bot { login avatarUrl }
             ... on Mannequin { login avatarUrl }
+            ... on Team { slug name organization { login } }
           } }
           pageInfo { hasNextPage }
         }
@@ -82,7 +83,15 @@ const previewSchema = lazyZodSchema(() =>
       reviewRequests: connection(
         z.object({
           requestedReviewer: z
-            .union([labeledActorSchema, z.object({ __typename: z.literal('Team') })])
+            .union([
+              labeledActorSchema,
+              z.object({
+                __typename: z.literal('Team'),
+                slug: z.string(),
+                name: z.string().nullish(),
+                organization: z.object({ login: z.string() }).nullish()
+              })
+            ])
             .nullable()
         })
       )
@@ -151,7 +160,7 @@ async function readNumberPreview(
         reviewRequests: item.reviewRequests.nodes.map(({ requestedReviewer }) =>
           requestedReviewer && 'login' in requestedReviewer
             ? restIssueActor(requestedReviewer)
-            : null
+            : requestedReviewer
         )
       },
       repository

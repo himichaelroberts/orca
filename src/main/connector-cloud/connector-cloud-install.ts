@@ -25,6 +25,8 @@ import {
   resolveBotShareInvite
 } from '../bots/bot-team-share-deliveries'
 import { connectorTriggers, runTriggerDelivery } from './connector-triggers'
+import { hintReviewInbox } from '../github/review-inbox/review-inbox-service'
+import { reviewKeyOfTriggerEvent } from '../github/review-inbox/review-inbox-hint'
 import { hostNeedsConnector } from './connector-connection-need'
 import type { WebhookHostService } from '../webhooks/webhook-host-service'
 import { botPlaceMigrationOnHello } from '../automations/bot-automation-ref-migration'
@@ -178,7 +180,13 @@ export function createConnectorCloud({
             automations: store.listAutomations(),
             bots: store.getBots?.() ?? [],
             webhook: (call, event) => webhooks.receive(call, event),
-            run: (id, event) => runtime.runAutomationForEvent(id, event)
+            run: (id, event) => runtime.runAutomationForEvent(id, event),
+            githubHint: (call) =>
+              hintReviewInbox({
+                reason: 'trigger',
+                key:
+                  call.event.webhook === undefined ? reviewKeyOfTriggerEvent(call.event) : undefined
+              })
           },
           delivery
         ),

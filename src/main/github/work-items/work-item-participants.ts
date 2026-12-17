@@ -187,7 +187,8 @@ export async function getMentionParticipants(
   )
   const visibleLogins = [
     item.author ?? '',
-    ...(item.reviewRequests ?? []).map((user) => user.login),
+    // A team's `org/slug` is no user to look up.
+    ...(item.reviewRequests ?? []).flatMap((user) => (user.kind === 'team' ? [] : [user.login])),
     ...(item.latestReviews ?? []).map((review) => review.login),
     ...(item.assignees ?? []).map((user) => user.login),
     ...comments.map((comment) => comment.author)

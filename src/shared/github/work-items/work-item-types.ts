@@ -4,6 +4,7 @@ import type { PRCheckDetail } from '../checks/check-types'
 import type { GitHubIssueTimelineItem, PRComment } from '../comments/comment-types'
 import type {
   GitHubAssignableUser,
+  GitHubRequestedReviewer,
   GitHubPRFile,
   GitHubPRMergeMethodSettings,
   GitHubPRReviewSummary,
@@ -43,7 +44,7 @@ export type GitHubWorkItem = {
   /** Issue-only; older hosts omit it. */
   commentCount?: number
   reviewDecision?: PRReviewDecision | null
-  reviewRequests?: GitHubAssignableUser[]
+  reviewRequests?: GitHubRequestedReviewer[]
   latestReviews?: GitHubPRReviewSummary[]
   assignees?: GitHubAssignableUser[]
   checksSummary?: ProviderCheckSummary

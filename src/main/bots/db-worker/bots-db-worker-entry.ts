@@ -16,6 +16,8 @@ import type {
   BotsDbWorkerResponse
 } from './bots-db-worker-protocol'
 import { installWorkerSendLedger } from '../../worker-threads/worker-send-ledger'
+import { ReviewInboxStore } from '../../github/review-inbox/review-inbox-store'
+import { callReviewInboxOp, isReviewInboxOp } from '../../github/review-inbox/review-inbox-ops'
 
 installWorkerSendLedger('orca-bots-db')
 
@@ -71,10 +73,23 @@ function openWork(path: string): OpenStore {
   }
 }
 
+function openReviews(path: string): OpenStore {
+  const store = ReviewInboxStore.open(path)
+  return {
+    call: (op, args) =>
+      isReviewInboxOp(op)
+        ? { found: true, value: callReviewInboxOp(store, op, args) }
+        : { found: false },
+    shrinkMemory: () => store.shrinkMemory(),
+    dispose: () => store.dispose()
+  }
+}
+
 /** Each store this worker hosts, by the name requests carry. */
 const STORES: Record<BotsDbStoreName, (path: string) => OpenStore> = {
   items: openItems,
-  work: openWork
+  work: openWork,
+  reviews: openReviews
 }
 
 const opened = new Map<string, OpenStore>()
