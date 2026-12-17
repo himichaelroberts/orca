@@ -1,6 +1,7 @@
 // This computer's GitHub review requests, as its host's reconciler keeps them. Read while something
 // listens (the rail dot, the inbox); marks change only Orca's attention, never GitHub.
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import type {
   ReviewInboxMark,
   ReviewInboxSnapshot,
@@ -22,7 +23,7 @@ export const EMPTY_REVIEW_INBOX: ReviewInboxSnapshot = {
 
 let snapshot: ReviewInboxSnapshot = EMPTY_REVIEW_INBOX
 const listeners = new Set<() => void>()
-let timer: number | null = null
+let stopReading: (() => void) | null = null
 let refreshing = false
 let pendingRereads = 0
 const refreshingListeners = new Set<() => void>()
@@ -44,24 +45,23 @@ async function read(method: string, params: unknown = {}): Promise<void> {
   }
 }
 
-function onFocus(): void {
-  void read('github.reviewInbox.list')
-}
-
 export function subscribeReviewInbox(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1) {
     pendingRereads = PENDING_REREADS
     void read('github.reviewInbox.list')
-    timer = window.setInterval(() => void read('github.reviewInbox.list'), READ_INTERVAL_MS)
-    window.addEventListener('focus', onFocus)
+    // Paused while hidden and slowed while unfocused; it reads again when the window comes back.
+    stopReading = installWindowVisibilityInterval({
+      run: () => void read('github.reviewInbox.list'),
+      intervalMs: READ_INTERVAL_MS,
+      slowWhileUnfocused: true
+    })
   }
   return () => {
     listeners.delete(listener)
-    if (listeners.size === 0 && timer !== null) {
-      window.clearInterval(timer)
-      timer = null
-      window.removeEventListener('focus', onFocus)
+    if (listeners.size === 0) {
+      stopReading?.()
+      stopReading = null
     }
   }
 }
