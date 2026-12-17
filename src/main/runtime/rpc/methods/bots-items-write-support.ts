@@ -87,8 +87,8 @@ export async function writeResult(
   if (!record) {
     throw new BotItemError('not_found', 'The item is gone.')
   }
-  if (outcome.eventId !== null) {
-    // Before `changed`: the item's Stats re-read on it and see this turn.
+  if (outcome.eventId !== null && record.ownerBotId === writer.bot.id) {
+    // The owning bot's turn is the item's agent time; kept before `changed`, which re-reads Stats.
     const turn = noteBotItemTurn(store, readHostRunningBotTurn, {
       itemUid: record.uid,
       chatId: writer.actor.chatId,

@@ -124,7 +124,7 @@ export class BotItemsStore extends BotItemsOwner {
   }
 
   /** A bot session's turn ended: its rows end with it. */
-  endBotTurn(end: { sessionId: string; turnId: string; startedAt: number; endedAt: number }): void {
+  endBotTurn(end: Parameters<typeof endBotItemTurns>[1]): void {
     if (!this.readOnly) {
       this.transaction(() => endBotItemTurns(this.db, end))
     }

@@ -104,6 +104,18 @@ describe('item bot turns', () => {
     ])
   })
 
+  it('never lets an older turn’s late end close a newer running one', async () => {
+    const store = open()
+    const uid = add(store, 2_000)
+    await noteBotItemTurn(remote(store), running('t1', 1_000), write(uid, 2_000))
+    await noteBotItemTurn(remote(store), running('t2', 9_000), write(uid, 10_000))
+    await endBotItemTurn(remote(store), SESSION, 't1', ended('t1', 1_000, 8_000))
+    expect(store.timeline(uid)!.botTurns.map((t) => [t.turnId, t.endedAt])).toEqual([
+      ['t1', 8_000],
+      ['t2', null]
+    ])
+  })
+
   it('closes a turn whose end went unheard at its last write, not now, and a heard end corrects it', async () => {
     const store = open()
     const uid = add(store, 2_000)

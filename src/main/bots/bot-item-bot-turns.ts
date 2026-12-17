@@ -30,7 +30,10 @@ export const readHostRunningBotTurn: BotRunningTurnRead = async (sessionId) => {
     ? await (await host.journalReads(sessionId)).runningTurn({ root: true })
     : null
   const turn = running ? readAgentJournalTurn(running.item.body) : null
-  return running ? { turnId: running.turnId, startedAt: turn ? botTurnStart(turn) : null } : null
+  // A running row's own write is its open when the provider named no start.
+  return running
+    ? { turnId: running.turnId, startedAt: (turn && botTurnStart(turn)) ?? running.item.observedAt }
+    : null
 }
 
 /** When a turn began: the send that opened it, or the provider's open. */
@@ -69,16 +72,18 @@ export async function endBotItemTurn(
     return
   }
   const { items } = await readItems(null)
-  const turn = items.map(rootTurnOf).find((found) => found?.turnId === turnId)
-  const startedAt = turn ? botTurnStart(turn) : null
-  const endedAt =
-    turn?.completedAt ??
-    (turn?.startedAt !== undefined && turn.durationMs !== undefined
-      ? turn.startedAt + turn.durationMs
-      : null)
-  if (startedAt !== null && endedAt !== null) {
-    await store.endBotTurn({ sessionId, turnId, startedAt, endedAt })
+  const row = items.find((item) => rootTurnOf(item)?.turnId === turnId)
+  const turn = row && rootTurnOf(row)
+  if (!row || !turn || turn.state === 'running') {
+    return
   }
+  const endedAt =
+    turn.completedAt ??
+    (turn.startedAt !== undefined && turn.durationMs !== undefined
+      ? turn.startedAt + turn.durationMs
+      : // The ended row's own write: when the host heard the end.
+        row.observedAt)
+  await store.endBotTurn({ sessionId, turnId, startedAt: botTurnStart(turn), endedAt })
 }
 
 /** The item's turns as they stand: an open one whose turn no longer runs (its end went unheard) is

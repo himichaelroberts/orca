@@ -203,19 +203,30 @@ export function hasBotItemTurnsToEnd(db: SyncDatabase, sessionId: string, turnId
 }
 
 /** A session's turn ended, as its journal says: it ends there, and any earlier turn of the session
- *  still open (one a newer message superseded) ended by the time it started. */
+ *  still open (one a newer message superseded) ended by the time it started. `startedAt` null: the
+ *  start its rows keep. */
 export function endBotItemTurns(
   db: SyncDatabase,
-  end: { sessionId: string; turnId: string; startedAt: number; endedAt: number }
+  end: { sessionId: string; turnId: string; startedAt: number | null; endedAt: number }
 ): void {
   db.prepare(
-    `UPDATE item_bot_turns SET started_at = MIN(started_at, ?), ended_at = MAX(started_at, ?)
+    `UPDATE item_bot_turns SET started_at = MIN(started_at, COALESCE(?, started_at)),
+       ended_at = MAX(started_at, ?)
      WHERE session_id = ? AND turn_id = ?`
   ).run(end.startedAt, end.endedAt, end.sessionId, end.turnId)
-  db.prepare(
-    `UPDATE item_bot_turns SET ended_at = MAX(started_at, ?)
-     WHERE session_id = ? AND turn_id != ? AND ended_at IS NULL`
-  ).run(end.startedAt, end.sessionId, end.turnId)
+  const start =
+    end.startedAt ??
+    db
+      .prepare(
+        'SELECT MIN(started_at) AS at FROM item_bot_turns WHERE session_id = ? AND turn_id = ?'
+      )
+      .get(end.sessionId, end.turnId)?.at
+  if (typeof start === 'number') {
+    db.prepare(
+      `UPDATE item_bot_turns SET ended_at = MAX(started_at, ?)
+       WHERE session_id = ? AND turn_id != ? AND ended_at IS NULL AND started_at < ?`
+    ).run(start, end.sessionId, end.turnId, start)
+  }
 }
 
 /** An open turn no longer running whose end was never heard (the host stopped mid-turn): it ends at
