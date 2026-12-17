@@ -59,6 +59,8 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   timeline: 'neutral',
   recordWorkerRuns: 'neutral',
   recordBotTurn: 'neutral',
+  recordChatNames: 'neutral',
+  chatNames: 'neutral',
   hasBotTurnsToEnd: 'neutral',
   endBotTurn: 'neutral',
   closeLostBotTurns: 'neutral',

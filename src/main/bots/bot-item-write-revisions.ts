@@ -45,6 +45,8 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   // Writes to tables no item mark reads.
   recordWorkerRuns: 'none',
   recordBotTurn: 'none',
+  recordChatNames: 'none',
+  chatNames: 'none',
   hasBotTurnsToEnd: 'none',
   endBotTurn: 'none',
   closeLostBotTurns: 'none',

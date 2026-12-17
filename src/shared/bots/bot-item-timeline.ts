@@ -1,7 +1,7 @@
 // An item's timeline as its host reads it (status moves and ETAs from the event log, linked workers'
 // runs, the owning bot's own turns that wrote to it, and when the host was asleep), and the stats its view shows, computed for a given `now` so
 // an open item's numbers tick without another read.
-import { isOpenBotItemStatus, type BotItemStatus } from './bot-items'
+import { isOpenBotItemStatus, type BotItemEventKind, type BotItemStatus } from './bot-items'
 import type { BotItemEta } from './bot-item-eta'
 
 /** One status move; the first is the item's making (`from` null). */
@@ -29,6 +29,8 @@ export type BotItemWorkerRun = {
   startedAt: number
   /** Null while it runs, or when it was never seen to end. */
   settledAt: number | null
+  /** The chat whose worker-start dispatched it, by its root; null when unknown, absent from older hosts. */
+  chatId?: string | null
 }
 
 /** A turn of one of the bot's own chats that wrote to the item (added, set, commented, linked or
@@ -44,6 +46,19 @@ export type BotItemBotTurn = {
 /** A span the host was asleep: nothing ran, so it counts toward no duration. */
 export type BotItemOfflineGap = { from: number; to: number }
 
+/** A chat that ran for the item, named as its host knows it now, or as it was kept once it is gone. */
+export type BotItemTimelineChat = { id: string; title: string | null; home?: true; gone?: true }
+
+/** The item's title began (or stopped beginning) with the bot's 🕒 waiting-on-someone marker. */
+export type BotItemTitleMark = { at: number; waiting: boolean }
+
+/** One of the owner's own writes to the item (a teammate's are theirs, not the owner's). */
+export type BotItemOwnerAct = { at: number; kind: BotItemEventKind }
+
+/** A linked PR's open life: from its link (or its worker's start), to when it merged or closed as
+ *  the host's PR cache last saw it; `to` null while it is open. */
+export type BotItemPrSpan = { ref: string; from: number; to: number | null }
+
 export type BotItemTimeline = {
   createdAt: number
   statuses: BotItemTimelineStatus[]
@@ -54,6 +69,12 @@ export type BotItemTimeline = {
   offline: BotItemOfflineGap[]
   /** A linked worker's records are gone and it was never recorded on the item: agent time is a floor. */
   workersIncomplete: boolean
+  /** The rest is absent from older hosts: the time breakdown then leaves out what it needs them for. */
+  chats?: BotItemTimelineChat[]
+  titleMarks?: BotItemTitleMark[]
+  /** Absent too when a teammate reads it: the owner's time is not theirs to see. */
+  ownerActs?: BotItemOwnerAct[]
+  pullRequests?: BotItemPrSpan[]
 }
 
 type OpenStatus = 'planned' | 'working' | 'waiting' | 'needs_you'
@@ -68,6 +89,7 @@ export type BotItemWorkerSpan = {
   dispatchId: string
   agent: string | null
   title: string | null
+  chatId: string | null
   from: number
   to: number
   running: boolean
@@ -122,9 +144,9 @@ export type BotItemStats = {
   eta: BotItemEtaState | null
 }
 
-type Span = { from: number; to: number }
+export type Span = { from: number; to: number }
 
-function merged(spans: readonly Span[]): Span[] {
+export function merged(spans: readonly Span[]): Span[] {
   const out: Span[] = []
   for (const span of [...spans].filter((s) => s.to > s.from).sort((a, b) => a.from - b.from)) {
     const top = out.at(-1)
@@ -137,11 +159,11 @@ function merged(spans: readonly Span[]): Span[] {
   return out
 }
 
-function overlap(a: Span, b: Span): number {
+export function overlap(a: Span, b: Span): number {
   return Math.max(0, Math.min(a.to, b.to) - Math.max(a.from, b.from))
 }
 
-function intersect(a: Span, b: Span): Span | null {
+export function intersect(a: Span, b: Span): Span | null {
   const from = Math.max(a.from, b.from)
   const to = Math.min(a.to, b.to)
   return to > from ? { from, to } : null
@@ -213,6 +235,7 @@ export function botItemStats(timeline: BotItemTimeline, now: number): BotItemSta
             dispatchId: run.dispatchId,
             agent: run.agent,
             title: run.title,
+            chatId: run.chatId ?? null,
             ...span,
             running: !closed && run.settledAt === null
           }

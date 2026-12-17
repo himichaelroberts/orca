@@ -96,6 +96,13 @@ export async function writeResult(
       at: Date.now()
     }).catch((error: unknown) => console.warn('[bots] could not keep an item bot turn', error))
     await withTimeout(turn, BOT_TURN_NOTE_TIMEOUT_MS, undefined)
+    // Its name now, so the item's Stats can still name it once the chat is deleted.
+    const name = runtime.botItems.chatLabel(record.ownerBotId, writer.actor.chatId)
+    if (name) {
+      void store
+        .recordChatNames([{ chatId: writer.actor.chatId, ...name }])
+        .catch((error: unknown) => console.warn('[bots] could not keep an item chat name', error))
+    }
   }
   runtime.botItems.numbers.saw(record.number)
   runtime.botItems.changed([record])

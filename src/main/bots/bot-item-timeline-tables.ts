@@ -3,14 +3,24 @@
 // wrote to the item; and when this host was asleep.
 // Open-time tables, not a migration step: older builds never read them and keep writing the file.
 import type SyncDatabase from '../sqlite/sync-database'
-import { BOT_ITEM_STATUSES, botItemEventId, type BotItemStatus } from '../../shared/bots/bot-items'
+import {
+  BOT_ITEM_EVENT_KINDS,
+  BOT_ITEM_STATUSES,
+  botItemEventId,
+  type BotItemEventKind,
+  type BotItemStatus
+} from '../../shared/bots/bot-items'
 import { botItemEtaOfData } from '../../shared/bots/bot-item-eta'
 import type {
   BotItemOfflineGap,
+  BotItemOwnerAct,
   BotItemTimelineEta,
-  BotItemTimelineStatus
+  BotItemTimelineStatus,
+  BotItemTitleMark
 } from '../../shared/bots/bot-item-timeline'
+import { isBotItemTitleWaiting } from '../../shared/bots/bot-item-time-breakdown'
 import { json, record } from './bot-items-rows'
+import { BOT_ITEM_CHAT_NAMES_SQL } from './bot-item-chat-names'
 
 export const BOT_ITEM_TIMELINE_TABLES_SQL = `
   CREATE TABLE IF NOT EXISTS item_worker_runs (
@@ -40,6 +50,22 @@ export const BOT_ITEM_TIMELINE_TABLES_SQL = `
   );
 `
 
+/** The tables, and the chat that started each worker run on a file an older build made them in. */
+export function ensureBotItemTimelineTables(db: SyncDatabase): void {
+  db.exec(BOT_ITEM_TIMELINE_TABLES_SQL)
+  db.exec(BOT_ITEM_CHAT_NAMES_SQL)
+  if (!hasColumn(db, 'item_worker_runs', 'from_chat')) {
+    db.exec('ALTER TABLE item_worker_runs ADD COLUMN from_chat TEXT')
+  }
+}
+
+function hasColumn(db: SyncDatabase, table: string, column: string): boolean {
+  return db
+    .prepare(`SELECT name FROM pragma_table_info(?)`)
+    .all(table)
+    .some((row) => row.name === column)
+}
+
 /** One run of a linked worker as orchestration read it: settled null while it runs. */
 export type BotItemWorkerRunRecord = {
   itemUid: string
@@ -47,6 +73,8 @@ export type BotItemWorkerRunRecord = {
   dispatchId: string
   startedAt: number
   settledAt: number | null
+  /** The chat whose worker-start dispatched it, by its root; null when unknown. */
+  fromChat?: string | null
 }
 
 /** One turn of a bot chat that wrote to the item: ended null while it runs. */
@@ -65,6 +93,11 @@ export type BotItemTimelineRows = {
   runs: BotItemWorkerRunRecord[]
   botTurns: BotItemBotTurnRecord[]
   offline: BotItemOfflineGap[]
+  titleMarks: BotItemTitleMark[]
+  ownerActs: BotItemOwnerAct[]
+  /** When each link was made, by its words (`pr:o/r#1`, `dispatch:ctx_…`), and the bot chat that
+   *  made it, when a bot did. */
+  linked: { link: string; at: number; chatId: string | null }[]
 }
 
 function hasTable(db: SyncDatabase, name: string): boolean {
@@ -76,6 +109,12 @@ function hasTable(db: SyncDatabase, name: string): boolean {
 const statusOf = (value: unknown): BotItemStatus | null =>
   BOT_ITEM_STATUSES.find((status) => status === value) ?? null
 
+const kindOf = (value: unknown): BotItemEventKind | null =>
+  BOT_ITEM_EVENT_KINDS.find((kind) => kind === value) ?? null
+
+const linkWordsOf = (data: Record<string, unknown>): string[] =>
+  Array.isArray(data.links) ? data.links.filter((link) => typeof link === 'string') : []
+
 /** The item's status moves, ETAs, recorded worker runs, and the host's sleeps since it was made. */
 export function readBotItemTimelineRows(
   db: SyncDatabase,
@@ -84,20 +123,40 @@ export function readBotItemTimelineRows(
 ): BotItemTimelineRows {
   const rows = db
     .prepare(
-      `SELECT id, kind, json_extract(actor, '$.kind') AS actor_kind, data, created_at
+      `SELECT id, kind, json_extract(actor, '$.kind') AS actor_kind,
+         json_extract(actor, '$.chatId') AS actor_chat,
+         json_type(actor, '$.person') IS NOT NULL AS by_person, data, created_at
        FROM item_events
-       WHERE item_uid = ? AND (kind IN ('made', 'status')
-         OR (kind = 'edited' AND json_type(data, '$.eta') IS NOT NULL))
+       WHERE item_uid = ? AND (kind IN ('made', 'status', 'linked')
+         OR json_extract(actor, '$.kind') = 'owner'
+         OR (kind = 'edited' AND (json_type(data, '$.eta') IS NOT NULL
+           OR json_type(data, '$.fields.title') IS NOT NULL)))
        ORDER BY id`
     )
     .all(uid)
   const statuses: BotItemTimelineStatus[] = []
   const etas: BotItemTimelineEta[] = []
+  const titleMarks: BotItemTitleMark[] = []
+  const ownerActs: BotItemOwnerAct[] = []
+  const linked: BotItemTimelineRows['linked'] = []
   for (const row of rows) {
     const id = botItemEventId(Number(row.id))
     const at = Number(row.created_at)
     const data = record(json(row, 'data')) ?? {}
     const kind = String(row.kind)
+    const eventKind = kindOf(kind)
+    // A teammate acting from their own panel is not the owner: their time is theirs.
+    if (row.actor_kind === 'owner' && !row.by_person && eventKind) {
+      ownerActs.push({ at, kind: eventKind })
+    }
+    const title = kind === 'made' ? data.title : record(record(data.fields)?.title)?.to
+    if (typeof title === 'string' && (kind === 'made' || kind === 'edited')) {
+      titleMarks.push({ at, waiting: isBotItemTitleWaiting(title) })
+    }
+    if (kind === 'made' || kind === 'linked') {
+      const chatId = typeof row.actor_chat === 'string' ? row.actor_chat : null
+      linked.push(...linkWordsOf(data).map((link) => ({ link, at, chatId })))
+    }
     const to = statusOf(kind === 'made' ? data.status : data.to)
     if (kind !== 'edited' && to) {
       statuses.push({ id, at, from: kind === 'made' ? null : statusOf(data.from), to })
@@ -110,8 +169,9 @@ export function readBotItemTimelineRows(
   const runs = hasTable(db, 'item_worker_runs')
     ? db
         .prepare(
-          `SELECT ref, dispatch_id, started_at, settled_at FROM item_worker_runs
-           WHERE item_uid = ? ORDER BY started_at`
+          `SELECT ref, dispatch_id, started_at, settled_at,
+             ${hasColumn(db, 'item_worker_runs', 'from_chat') ? 'from_chat' : 'NULL AS from_chat'}
+           FROM item_worker_runs WHERE item_uid = ? ORDER BY started_at`
         )
         .all(uid)
         .map((row) => ({
@@ -119,7 +179,8 @@ export function readBotItemTimelineRows(
           ref: String(row.ref),
           dispatchId: String(row.dispatch_id),
           startedAt: Number(row.started_at),
-          settledAt: row.settled_at === null ? null : Number(row.settled_at)
+          settledAt: row.settled_at === null ? null : Number(row.settled_at),
+          fromChat: typeof row.from_chat === 'string' ? row.from_chat : null
         }))
     : []
   const botTurns = hasTable(db, 'item_bot_turns')
@@ -146,7 +207,7 @@ export function readBotItemTimelineRows(
         .all(since)
         .map((row) => ({ from: Number(row.started_at), to: Number(row.ended_at) }))
     : []
-  return { statuses, etas, runs, botTurns, offline }
+  return { statuses, etas, runs, botTurns, offline, titleMarks, ownerActs, linked }
 }
 
 /** Keeps each run's start and, once seen, its end; an end is never taken back. */
@@ -154,16 +215,21 @@ export function upsertBotItemWorkerRuns(
   db: SyncDatabase,
   runs: readonly BotItemWorkerRunRecord[]
 ): void {
+  // A newer build's file this one may not change the schema of can lack the column.
+  const chat = hasColumn(db, 'item_worker_runs', 'from_chat')
   const upsert = db.prepare(
-    `INSERT INTO item_worker_runs (item_uid, ref, dispatch_id, started_at, settled_at)
-     VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO item_worker_runs (item_uid, ref, dispatch_id, started_at, settled_at
+       ${chat ? ', from_chat' : ''})
+     VALUES (?, ?, ?, ?, ?${chat ? ', ?' : ''})
      ON CONFLICT (item_uid, dispatch_id) DO UPDATE SET
        ref = excluded.ref,
        started_at = MIN(started_at, excluded.started_at),
-       settled_at = COALESCE(excluded.settled_at, settled_at)`
+       settled_at = COALESCE(excluded.settled_at, settled_at)
+       ${chat ? ', from_chat = COALESCE(excluded.from_chat, from_chat)' : ''}`
   )
   for (const run of runs) {
-    upsert.run(run.itemUid, run.ref, run.dispatchId, run.startedAt, run.settledAt)
+    const values = [run.itemUid, run.ref, run.dispatchId, run.startedAt, run.settledAt]
+    upsert.run(...(chat ? [...values, run.fromChat ?? null] : values))
   }
 }
 

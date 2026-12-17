@@ -59,6 +59,8 @@ export const BOT_ITEMS_OPS = [
   'timeline',
   'recordWorkerRuns',
   'recordBotTurn',
+  'recordChatNames',
+  'chatNames',
   'hasBotTurnsToEnd',
   'endBotTurn',
   'closeLostBotTurns',

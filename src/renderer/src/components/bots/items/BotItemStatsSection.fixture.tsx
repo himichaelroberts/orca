@@ -1,5 +1,6 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { botItemStats, type BotItemTimeline } from '../../../../../shared/bots/bot-item-timeline'
+import { botItemTimeBreakdown } from '../../../../../shared/bots/bot-item-time-breakdown'
 import type { BotItemStatus } from '../../../../../shared/bots/bot-items'
 import { BotItemStatsView } from './BotItemStatsSection'
 
@@ -37,7 +38,8 @@ function timeline(until: number): BotItemTimeline {
         agent: 'codex',
         title: 'Outbox writer',
         startedAt: at(143),
-        settledAt: at(245)
+        settledAt: at(245),
+        chatId: 'engineer'
       },
       {
         ref: 'ctx_b',
@@ -45,7 +47,8 @@ function timeline(until: number): BotItemTimeline {
         agent: 'claude',
         title: 'Backfill and tests',
         startedAt: at(301),
-        settledAt: at(357)
+        settledAt: at(357),
+        chatId: 'home'
       }
     ]
       .filter((run) => run.startedAt <= until)
@@ -58,17 +61,33 @@ function timeline(until: number): BotItemTimeline {
       .filter((turn) => turn.startedAt <= until)
       .map((turn) => ({ ...turn, endedAt: turn.endedAt <= until ? turn.endedAt : null })),
     offline: [],
-    workersIncomplete: false
+    workersIncomplete: false,
+    chats: [
+      { id: 'home', title: null, home: true },
+      { id: 'engineer', title: 'Orca Engineer' }
+    ],
+    titleMarks: [{ at: at(12), waiting: false }],
+    ownerActs: [255, 258, 262, 290, 446].map((minute) => ({
+      at: at(minute),
+      kind: 'commented' as const
+    })),
+    // Opened by the second worker; merged as the item closed.
+    pullRequests: [{ ref: 'stably/orca#812', from: at(330), to: at(466) }].filter(
+      (pr) => pr.from <= until
+    )
   }
 }
 
 function Pane({ until, details }: { until: number; details?: boolean }): React.JSX.Element {
+  const read = timeline(until)
+  const stats = botItemStats(read, until)
   return (
     // The pane is the container, as in the item view; its 20px gutter sits inside it.
     <div className="@container">
       <div className="bg-sidebar px-5 py-3">
         <BotItemStatsView
-          stats={botItemStats(timeline(until), until)}
+          stats={stats}
+          breakdown={botItemTimeBreakdown(read, stats)}
           now={until}
           detailsOpen={details}
         />
