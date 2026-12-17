@@ -60,6 +60,7 @@ export const MOBILE_BOT_RPC_METHODS = [
   'bots.groups.turnRows',
   'bots.groups.update',
   'bots.import.sources',
+  'bots.instructions',
   'bots.items.owner.comment',
   'bots.items.owner.list',
   'bots.items.owner.opened',

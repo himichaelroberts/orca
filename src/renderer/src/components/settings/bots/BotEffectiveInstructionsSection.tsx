@@ -6,10 +6,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import {
   BOT_SHARED_INSTRUCTIONS_FILE,
-  formatBotInstructionConflict,
-  formatBotSharedBundleStatus,
   type BotEffectiveInstructions,
-  type BotInstructionSection
+  type BotInstructionConflict,
+  type BotInstructionSection,
+  type BotSharedBundleStatus
 } from '../../../../../shared/bots/bot-shared-instructions'
 import { SettingsInsetGroup } from '../../bots/settings-view/BotSettingsRows'
 
@@ -33,6 +33,55 @@ function useEffectiveInstructions(bot: BotRef): Read {
     }
   }, [hostId, id])
   return read
+}
+
+type Translate = ReturnType<typeof useTranslate>
+
+function conflictText(conflict: BotInstructionConflict, t: Translate): string {
+  const values = {
+    bundle: conflict.bundle,
+    heading: conflict.heading,
+    soulHeading: conflict.soulHeading
+  }
+  return conflict.kind === 'same-heading'
+    ? t(
+        'settings.bots.instructions.sameHeading',
+        'Shared: {{bundle}} › “{{heading}}”: SOUL.md repeats the heading “{{soulHeading}}”. SOUL.md wins; drop one copy so they can’t drift.',
+        values
+      )
+    : t(
+        'settings.bots.instructions.similarText',
+        'Shared: {{bundle}} › “{{heading}}”: SOUL.md’s “{{soulHeading}}” says nearly the same thing. SOUL.md wins; drop one copy so they can’t drift.',
+        values
+      )
+}
+
+function bundleStatusText(bundle: BotSharedBundleStatus, t: Translate): string {
+  const values = { name: bundle.name, file: BOT_SHARED_INSTRUCTIONS_FILE }
+  switch (bundle.status) {
+    case 'loaded':
+      return t('settings.bots.instructions.statusLoaded', '{{name}}: loaded', values)
+    case 'none':
+      return t('settings.bots.instructions.statusNone', '{{name}}: no {{file}}', values)
+    case 'remote':
+      return t(
+        'settings.bots.instructions.statusRemote',
+        '{{name}}: on another computer; bots load only local projects',
+        values
+      )
+    case 'missing':
+      return t(
+        'settings.bots.instructions.statusMissing',
+        '{{name}}: no longer a project in Orca',
+        values
+      )
+    case 'unreadable':
+      return t(
+        'settings.bots.instructions.statusUnreadable',
+        '{{name}}: {{file}} could not be read (a link, too large, or unreadable)',
+        values
+      )
+  }
 }
 
 function SectionRow({ section }: { section: BotInstructionSection }): React.JSX.Element {
@@ -103,7 +152,7 @@ export function BotEffectiveInstructionsSection({ bot }: { bot: BotRef }): React
               className="flex items-start gap-2 px-3 py-2 text-xs leading-5 text-status-warning-text"
             >
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-              <span>{formatBotInstructionConflict(conflict)}</span>
+              <span>{conflictText(conflict, t)}</span>
             </div>
           ))}
         </SettingsInsetGroup>
@@ -116,7 +165,7 @@ export function BotEffectiveInstructionsSection({ bot }: { bot: BotRef }): React
               data-inset-row=""
               className="px-3 py-2 text-xs text-muted-foreground"
             >
-              {formatBotSharedBundleStatus(bundle)}
+              {bundleStatusText(bundle, t)}
             </div>
           ))}
         </SettingsInsetGroup>

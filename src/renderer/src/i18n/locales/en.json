@@ -2278,7 +2278,14 @@
         "about": "What a new chat is told, in order. Each linked project’s {{file}} comes before SOUL.md; SOUL.md wins over a shared bundle and a later bundle over an earlier one. Running chats get edits on their next turn.",
         "conflicts": "Possible conflicts",
         "linked": "Linked projects",
-        "sections": "Sections"
+        "sections": "Sections",
+        "sameHeading": "Shared: {{bundle}} › “{{heading}}”: SOUL.md repeats the heading “{{soulHeading}}”. SOUL.md wins; drop one copy so they can’t drift.",
+        "similarText": "Shared: {{bundle}} › “{{heading}}”: SOUL.md’s “{{soulHeading}}” says nearly the same thing. SOUL.md wins; drop one copy so they can’t drift.",
+        "statusLoaded": "{{name}}: loaded",
+        "statusNone": "{{name}}: no {{file}}",
+        "statusRemote": "{{name}}: on another computer; bots load only local projects",
+        "statusMissing": "{{name}}: no longer a project in Orca",
+        "statusUnreadable": "{{name}}: {{file}} could not be read (a link, too large, or unreadable)"
       }
     },
     "windowMaterial": {

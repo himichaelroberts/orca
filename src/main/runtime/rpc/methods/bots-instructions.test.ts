@@ -60,8 +60,8 @@ describe('bot link and unlink', () => {
     expect(ids()).toEqual(['r-rel', 'r-conv'])
     expect(relink).toHaveBeenCalled()
 
-    expect((await call('unlink', 'conventions')).skillProjects).toEqual(['r-rel'])
-    expect((await call('unlink', 'conventions')).changed).toBe(false)
+    expect((await call('unlink', 'Conventions')).skillProjects).toEqual(['r-rel'])
+    expect((await call('unlink', 'Conventions')).changed).toBe(false)
   })
 
   it('unlinks an id Orca no longer has, and refuses remote, unknown and teammate links', async () => {

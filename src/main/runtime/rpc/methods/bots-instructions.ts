@@ -19,6 +19,8 @@ import {
 } from '../../../bots/bot-project-runtime-env'
 import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { namedOrCallerBot } from './bots-caller-bot'
+import { storedNameMatcher } from '../../../../shared/text/typed-name-normalization'
+import { runtimePathsEqual } from '../../workspaces/catalog/runtime-worktree-path-identity'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 
 function projectStore(context: RpcContext, repos: readonly Repo[]): BotProjectRuntimeEnvStore {
@@ -29,20 +31,22 @@ function projectStore(context: RpcContext, repos: readonly Repo[]): BotProjectRu
   }
 }
 
-/** The repo a selector names: its exact id first, so a linked id that no longer resolves still unlinks. */
+/** The repo a selector names, by the grammar `--repo` uses (id, `name:`, `path:`, or any of them);
+ *  its exact id first, so a linked id that no longer resolves still unlinks. */
 function resolveProject(selector: string, repos: readonly Repo[]): Repo {
   const key = selector.trim()
-  const lower = key.toLowerCase()
-  const byId = repos.find((repo) => repo.id === key)
+  const byId = repos.find((repo) => repo.id === key || `id:${repo.id}` === key)
   if (byId) {
     return byId
   }
-  const matches = repos.filter(
-    (repo) =>
-      repo.path === key ||
-      repo.displayName.trim().toLowerCase() === lower ||
-      (key.startsWith('name:') && repo.displayName.trim().toLowerCase() === lower.slice(5)) ||
-      (key.startsWith('path:') && repo.path === key.slice(5))
+  const named = key.startsWith('name:') ? storedNameMatcher(key.slice(5)) : null
+  const matchesName = storedNameMatcher(key)
+  const matches = repos.filter((repo) =>
+    named
+      ? named(repo.displayName)
+      : key.startsWith('path:')
+        ? runtimePathsEqual(repo.path, key.slice(5))
+        : runtimePathsEqual(repo.path, key) || matchesName(repo.displayName)
   )
   if (matches.length > 1) {
     throw new InvalidArgumentError(
