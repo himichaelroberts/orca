@@ -17,10 +17,11 @@ export function useBotItemTimeline(bot: BotRef, item: BotItem): BotItemTimeline 
   const [read, setRead] = useState<{ uid: string; timeline: BotItemTimeline } | null>(null)
   const key = timelineKey(item)
   const { uid } = item
+  const { hostId, id } = bot
   useEffect(() => {
     let live = true
-    callBotRpc<{ timeline: BotItemTimeline }>(bot, 'bots.items.owner.timeline', {
-      botId: bot.id,
+    callBotRpc<{ timeline: BotItemTimeline }>({ hostId }, 'bots.items.owner.timeline', {
+      botId: id,
       item: uid
     }).then(
       (result) => live && setRead({ uid, timeline: result.timeline }),
@@ -30,7 +31,7 @@ export function useBotItemTimeline(bot: BotRef, item: BotItem): BotItemTimeline 
     return () => {
       live = false
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- SAFETY: `key` names every change that re-reads, and `bot` is read by its identity.
-  }, [bot.hostId, bot.id, uid, key])
+    // `key` is not read here: it names every change that re-reads.
+  }, [hostId, id, uid, key])
   return read?.uid === uid ? read.timeline : null
 }
