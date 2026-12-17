@@ -15,7 +15,7 @@ export const BOT_ITEMS_OWNER_TIMELINE_METHOD = defineMethod({
   share: SHARE_BY_BOT,
   params: BotItemsOwnerTimeline,
   handler: async (params, context) => {
-    ownerActor(context)
+    const actor = ownerActor(context)
     const { botItems } = context.runtime
     const store = botItems.store()
     const record = await resolveItem(store, params.item)
@@ -23,7 +23,15 @@ export const BOT_ITEMS_OWNER_TIMELINE_METHOD = defineMethod({
     const views = (rows: readonly BotItemRecord[]) => botItems.views(rows)
     const db = context.runtime.getOrchestrationDb()
     const timeline = await readBotItemTimeline(
-      { store, views, db, runningTurn: readHostRunningBotTurn },
+      {
+        store,
+        views,
+        db,
+        runningTurn: readHostRunningBotTurn,
+        chatLabel: (chatId) => botItems.chatLabel(record.ownerBotId, chatId),
+        prEndedAt: botItems.prEndedAt,
+        teammate: actor.person !== undefined
+      },
       record
     )
     if (!timeline) {

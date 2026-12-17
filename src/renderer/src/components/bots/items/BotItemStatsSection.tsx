@@ -18,10 +18,15 @@ import {
   formatBotItemDuration as dur,
   formatBotItemEta
 } from '../../../../../shared/bots/bot-item-eta'
+import {
+  botItemTimeBreakdown,
+  type BotItemTimeBreakdown
+} from '../../../../../shared/bots/bot-item-time-breakdown'
 import { BotItemStatusIcon } from './BotItemStatusIcon'
 import { botItemStatusName } from './bot-item-status-name'
 import { useBotItemTimeline } from './use-bot-item-timeline'
 import { agentRuns, BOT_TURN_FILL, WORKER_FILL } from './bot-item-stats-runs'
+import { BotItemStatsBreakdown } from './BotItemStatsBreakdown'
 
 const OPEN_ORDER = ['working', 'planned', 'needs_you', 'waiting'] as const
 
@@ -59,15 +64,23 @@ export function BotItemStatsSection({
   const timeline = useBotItemTimeline(bot, item)
   const closed = item.status === 'done' || item.status === 'canceled'
   const now = useNow(60_000, !closed && timeline !== null)
-  return timeline ? <BotItemStatsView stats={botItemStats(timeline, now)} now={now} /> : null
+  if (!timeline) {
+    return null
+  }
+  const stats = botItemStats(timeline, now)
+  return (
+    <BotItemStatsView stats={stats} breakdown={botItemTimeBreakdown(timeline, stats)} now={now} />
+  )
 }
 
 export function BotItemStatsView({
   stats,
+  breakdown,
   now,
   detailsOpen = false
 }: {
   stats: BotItemStats
+  breakdown: BotItemTimeBreakdown
   now: number
   /** For fixtures: start with the details shown. */
   detailsOpen?: boolean
@@ -188,7 +201,7 @@ export function BotItemStatsView({
         ) : null}
       </div>
       <EtaLine stats={stats} now={now} />
-      {details ? <BotItemStatsDetails stats={stats} /> : null}
+      {details ? <BotItemStatsDetails stats={stats} breakdown={breakdown} /> : null}
     </section>
   )
 }
@@ -312,7 +325,9 @@ function EtaLine({ stats, now }: { stats: BotItemStats; now: number }): React.JS
   )
 }
 
-function BotItemStatsDetails({ stats }: { stats: BotItemStats }): React.JSX.Element {
+type DetailsProps = { stats: BotItemStats; breakdown: BotItemTimeBreakdown }
+
+function BotItemStatsDetails({ stats, breakdown }: DetailsProps): React.JSX.Element {
   const t = useTranslate()
   const notes = [
     stats.reopened > 0
@@ -389,6 +404,7 @@ function BotItemStatsDetails({ stats }: { stats: BotItemStats }): React.JSX.Elem
           ))}
         </tbody>
       </table>
+      <BotItemStatsBreakdown breakdown={breakdown} />
       {notes.length > 0 ? (
         <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">{notes.join(' ')}</p>
       ) : null}

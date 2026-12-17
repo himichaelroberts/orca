@@ -19,7 +19,7 @@ import { eventRecordOf } from './bot-items-rows'
 import { BotItemNeedsYouCounts } from './bot-item-needs-you-counts'
 import type { BotItemListQuery } from './bot-items-reads'
 import {
-  BOT_ITEM_TIMELINE_TABLES_SQL,
+  ensureBotItemTimelineTables,
   closeLostBotItemTurn,
   endBotItemTurns,
   hasBotItemTurnsToEnd,
@@ -31,6 +31,11 @@ import {
   type BotItemTimelineRows,
   type BotItemWorkerRunRecord
 } from './bot-item-timeline-tables'
+import {
+  readBotItemChatNames,
+  upsertBotItemChatNames,
+  type BotItemChatNameRecord
+} from './bot-item-chat-names'
 
 export { BotItemError }
 
@@ -62,7 +67,7 @@ export class BotItemsStore extends BotItemsOwner {
         ON item_events(item_uid, created_at) WHERE kind = 'status';
         CREATE INDEX IF NOT EXISTS idx_items_owner_chat
         ON items(owner_bot_id, chat_id)`)
-      db.exec(BOT_ITEM_TIMELINE_TABLES_SQL)
+      ensureBotItemTimelineTables(db)
     }
     if (path !== ':memory:') {
       hardenSqliteDatabaseFiles(path)
@@ -110,6 +115,17 @@ export class BotItemsStore extends BotItemsOwner {
     if (!this.readOnly && runs.length > 0) {
       this.transaction(() => upsertBotItemWorkerRuns(this.db, runs))
     }
+  }
+
+  /** Names of chats that ran for items, kept for when a chat is deleted. */
+  recordChatNames(names: readonly BotItemChatNameRecord[]): void {
+    if (!this.readOnly && names.length > 0) {
+      this.transaction(() => upsertBotItemChatNames(this.db, names))
+    }
+  }
+
+  chatNames(chatIds: readonly string[]): BotItemChatNameRecord[] {
+    return readBotItemChatNames(this.db, chatIds)
   }
 
   /** A bot turn wrote to the item; a gone item keeps nothing. */

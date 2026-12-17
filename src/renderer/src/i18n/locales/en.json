@@ -33559,7 +33559,27 @@
         "status": "Status",
         "time": "Time",
         "visits": "Visits",
-        "longest": "Longest"
+        "longest": "Longest",
+        "byChat": "By chat",
+        "chatWorkers_one": "+ {{count}} worker",
+        "chatWorkers_other": "+ {{count}} workers",
+        "chatUnknown": "Workers from an unknown chat",
+        "homeChat": "Home Chat",
+        "chat": "Chat",
+        "deletedNamed": "{{name}} (deleted)",
+        "deletedChat": "Deleted chat",
+        "yourTime": "Your time",
+        "yourTimeHint": "Estimated from your answers, comments and status changes on this item: writes under 5 minutes apart are one stretch, with a minute on each side. Reading time is not measured.",
+        "ownerActions_one": "{{count}} action",
+        "ownerActions_other": "{{count}} actions",
+        "themes": "Themes",
+        "themesHint": "By rule: Waiting or a 🕒 title is waiting; Planned is planning; a worker or bot turn running is implementing; a linked PR open with nothing running is reviewing; before the first worker is planning; the rest is implementing.",
+        "theme": {
+          "planning": "Planning",
+          "implementing": "Implementing",
+          "reviewing": "Reviewing",
+          "waiting": "Waiting"
+        }
       }
     },
     "search": {
