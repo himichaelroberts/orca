@@ -7,6 +7,7 @@ import type { AutomationCreateInput } from '../../../shared/automations/automati
 import SyncDatabase from '../../sqlite/sync-database'
 import { ensureKeptWaitingAsks } from '../bot-item-waiting-ask-keep'
 import { migrateBotItems } from '../bot-items-schema'
+import { readOpenChatBotItems } from '../bot-items-open-chat-read'
 import { BotItemsStore } from '../bot-items-store'
 import { BotWorkStore } from '../bot-work-store'
 import { exportBotTransplantBundle } from '../../../cli/bots/transplant/bot-transplant-export'
@@ -38,6 +39,8 @@ async function bundleAndTarget() {
   const itemsDb = new SyncDatabase(join(userData, 'bot-items.sqlite'))
   migrateBotItems(itemsDb)
   ensureKeptWaitingAsks(itemsDb)
+  // A used profile has the open-chat index; reading it makes the table and its triggers.
+  readOpenChatBotItems(itemsDb, true, 'none', ['none'], 1)
   const items = new BotItemsStore(itemsDb, false)
   const work = BotWorkStore.open(join(userData, 'bot-work.sqlite'))
   const made: { bots: Bot[]; automations: (AutomationCreateInput & { id: string })[] } = {
@@ -100,6 +103,10 @@ it('imports the bot inert with its paths moved, and a second import refuses with
     .get(BOT)
   expect(itemsDb.prepare('SELECT uid, number, chat_id, description FROM items').all()).toEqual([
     { ...sourceRow, chat_id: 'chat-1', description: `See ${cited}.` }
+  ])
+
+  expect(itemsDb.prepare('SELECT chat_id FROM open_chat_items').all()).toEqual([
+    { chat_id: 'chat-1' }
   ])
 
   const after = tree(join(userData, '..'))

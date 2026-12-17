@@ -18,12 +18,19 @@ export type BotItemsTransplantRows = Record<BotTransplantItemTable, BotTransplan
 export function importBotItemsTransplant(
   db: SyncDatabase,
   transaction: (write: () => void) => void,
-  rows: BotItemsTransplantRows,
+  bundleRows: BotItemsTransplantRows,
   dryRun: boolean
 ): BotItemsTransplantResult {
   const columns = new Map(
     BOT_TRANSPLANT_ITEM_TABLES.map((table) => [table, tableColumns(db, table)] as const)
   )
+  // Caches, not records: items' triggers fill open_chat_items (or it is built on first read), and
+  // waiting asks are paired from events again wherever this profile has no table for them yet.
+  const rows = {
+    ...bundleRows,
+    open_chat_items: [],
+    item_waiting_asks: columns.get('item_waiting_asks') ? bundleRows.item_waiting_asks : []
+  }
   const unknownColumns = BOT_TRANSPLANT_ITEM_TABLES.flatMap((table) => {
     const known = columns.get(table)
     const seen = new Set(rows[table].flatMap((row) => Object.keys(row)))

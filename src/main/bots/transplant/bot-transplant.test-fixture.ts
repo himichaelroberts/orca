@@ -6,6 +6,7 @@ import SyncDatabase from '../../sqlite/sync-database'
 import { makeTestBot } from '../bot.test-fixture'
 import { ensureKeptWaitingAsks } from '../bot-item-waiting-ask-keep'
 import { migrateBotItems } from '../bot-items-schema'
+import { readOpenChatBotItems } from '../bot-items-open-chat-read'
 import { BotItemsStore } from '../bot-items-store'
 import { BotWorkStore } from '../bot-work-store'
 
@@ -84,6 +85,8 @@ export function sourceProfile(root: string) {
   const itemsDb = new SyncDatabase(join(userData, 'bot-items.sqlite'))
   migrateBotItems(itemsDb)
   ensureKeptWaitingAsks(itemsDb)
+  // A used profile has the open-chat index; reading it makes the table and its triggers.
+  readOpenChatBotItems(itemsDb, true, 'none', ['none'], 1)
   const items = new BotItemsStore(itemsDb, false)
   for (const ownerBotId of [BOT, OTHER]) {
     items.add(
