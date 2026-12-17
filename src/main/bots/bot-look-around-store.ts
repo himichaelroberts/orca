@@ -190,6 +190,16 @@ export class BotLookAroundStore {
     return result
   }
 
+  /** A bot's state brought from another profile; false when it does not parse here. */
+  seed(botId: string, state: unknown): boolean {
+    const parsed = BotLookSchema.safeParse(state)
+    if (!parsed.success) {
+      return false
+    }
+    this.update(botId, () => ({ state: parsed.data, result: undefined }))
+    return true
+  }
+
   forget(botId: string): void {
     if (this.all().delete(botId)) {
       this.runOwners = null

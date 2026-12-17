@@ -325,6 +325,7 @@ import {
   BotToolsList,
   BotToolsSetHostMcpServers
 } from './bots-tools-params'
+import { BotTransplantImport } from './bots-transplant-params'
 import { BotWorkForget, BotWorkList } from './bots-work-params'
 import {
   AudioMuted,
@@ -1638,6 +1639,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.tools.signIn.wait': BotToolSignInWait,
   'bots.tools.signInStatus': BotToolTarget,
   'bots.tools.update': BotToolUpdate,
+  'bots.transplant.import': BotTransplantImport,
   'bots.upNext.seen': BotUpNextSeen,
   'bots.upNext.unseen': null,
   'bots.update': BotUpdate,

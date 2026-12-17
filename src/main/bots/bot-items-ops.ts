@@ -64,7 +64,8 @@ export const BOT_ITEMS_OPS = [
   'hasBotTurnsToEnd',
   'endBotTurn',
   'closeLostBotTurns',
-  'recordOfflineGap'
+  'recordOfflineGap',
+  'importTransplant'
 ] as const satisfies readonly (keyof BotItemsStore)[]
 
 export type BotItemsOp = (typeof BOT_ITEMS_OPS)[number]

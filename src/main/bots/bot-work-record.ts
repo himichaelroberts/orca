@@ -33,6 +33,11 @@ export class BotWorkRecord {
 
   constructor(private readonly deps: BotWorkRecordDeps) {}
 
+  /** A moved bot's work rows, written as they were (bot transplant). */
+  importTransplant(rows: readonly Record<string, unknown>[], dryRun: boolean) {
+    return this.deps.store().importTransplant(rows, dryRun)
+  }
+
   /** A person's message started a turn, with or without attachments: it names the turn's
    *  conversation. */
   handedOver(sessionId: string, message: Pick<AgentJournalMessageItem, 'origin'>): void {

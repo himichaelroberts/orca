@@ -19,6 +19,11 @@ import { eventRecordOf } from './bot-items-rows'
 import { BotItemNeedsYouCounts } from './bot-item-needs-you-counts'
 import type { BotItemListQuery } from './bot-items-reads'
 import {
+  importBotItemsTransplant,
+  type BotItemsTransplantResult,
+  type BotItemsTransplantRows
+} from './transplant/bot-items-transplant'
+import {
   ensureBotItemTimelineTables,
   closeLostBotItemTurn,
   endBotItemTurns,
@@ -173,6 +178,14 @@ export class BotItemsStore extends BotItemsOwner {
   ) => this.prWatches.markTerminal(prSubject, reason, eventKey, now)
   prWatchSync = (scope: BotPrWatchSyncScope, now = Date.now()) => this.prWatches.sync(scope, now)
   prWatchForgetBot = (botId: string) => this.prWatches.forgetBot(botId)
+
+  /** A bot moved here from another profile: its rows as they were, or why they can't be. */
+  importTransplant(rows: BotItemsTransplantRows, dryRun: boolean): BotItemsTransplantResult {
+    if (this.readOnly && !dryRun) {
+      throw new Error('A newer Orca wrote this items file; update Orca before importing a bot.')
+    }
+    return importBotItemsTransplant(this.db, (write) => this.transaction(write), rows, dryRun)
+  }
 
   /** Atomically releases a deleted bot's holds, owed mail, open items, and PR watches. */
   forgetBot(

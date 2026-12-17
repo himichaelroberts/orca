@@ -24,6 +24,7 @@ import {
 } from '../../shared/rpc-contract/bots-params'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { botOfferCreation } from './bot-offer-creation'
+import { botTransplantCreation } from './transplant/bot-transplant-create'
 import { assertBotOwnsHome, type BotHomeFilesystem, botHomeFolder, writeBotHome } from './bot-home'
 import { type BotSlackIcons, botSlackIconsOf } from './bot-slack-icon-store'
 import { type BotMemoryRecord, hostBotMemoryRecord } from './bot-memory-record'
@@ -168,6 +169,12 @@ export class BotController {
     notify: () => this.deps.notifyBotsWritten(true)
   })
   readonly createFromOffer = this.offers.local
+  /** A bot moved from another profile, saved paused (bot transplant import). */
+  readonly createTransplanted = botTransplantCreation({
+    queue: (work) => this.serialize(() => work(requireBotStore(this.deps.getStore()))),
+    deps: () => this.deps,
+    notify: () => this.deps.notifyBotsWritten(true)
+  })
 
   /** The new bot with its home written, not yet saved; run inside the queue. */
   private async makeBot(
