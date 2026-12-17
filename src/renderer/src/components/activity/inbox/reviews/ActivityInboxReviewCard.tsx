@@ -12,7 +12,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { formatAbsoluteDate } from '../../threads/activity-thread-presentation'
+import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
+import { botItemSnoozeTimeFormat } from '../../../../../../shared/bots/bot-item-snooze'
 import {
   myReviewLabel,
   requestedAsLabel,
@@ -72,8 +73,10 @@ export function ActivityInboxReviewCard({
   const { row, view } = card
   const { github } = row
   const resolved = view.state === 'resolved' || view.state === 'pr-closed'
-  const snoozeUntil = row.attention.snoozedUntil
-    ? formatAbsoluteDate(row.attention.snoozedUntil, locale)
+  // As short as the bot items' snoozes: a time today, a weekday this week.
+  const until = row.attention.snoozedUntil
+  const snoozeUntil = until
+    ? uiDateTimeFormat(botItemSnoozeTimeFormat(until, now), locale).format(new Date(until))
     : ''
   const requester = github.requester ? (
     <>

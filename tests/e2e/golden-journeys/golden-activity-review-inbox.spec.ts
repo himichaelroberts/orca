@@ -50,13 +50,13 @@ function writeGitHub(state: 'requested' | 'removed' | 'logged-out'): void {
   writeFileSync(FIXTURE, JSON.stringify(fixture))
 }
 
-writeGitHub('requested')
-
 test.use({ orcaAppExtraEnv: { ORCA_E2E_REVIEW_INBOX_FIXTURE: FIXTURE } })
 
 test('@golden a review request lights Activity, opens its PR in Orca, and leaves only when GitHub drops it', async ({
   orcaPage
 }) => {
+  // The app first reads this once the Activity rail mounts, so a rerun starts from a fresh request.
+  writeGitHub('requested')
   await orcaPage.setViewportSize({ width: 1280, height: 800 })
   await waitForSessionReady(orcaPage)
   await orcaPage.evaluate(async () => {
