@@ -292,12 +292,14 @@ import {
   BotChats,
   BotChatsOwn,
   BotChatsSeen,
+  BotInstructionsRead,
   BotMemoryEdit,
   BotMemoryForget,
   BotMemoryUndo,
   BotRoster,
   BotRunSendAgainParams,
   BotSessionStart,
+  BotSkillProjectLink,
   BotTakeOverParams
 } from './bots-params'
 import {
@@ -1523,6 +1525,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.import.done': BotImportDoneCard,
   'bots.import.plan': BotImportPlanCard,
   'bots.import.sources': BotImportSources,
+  'bots.instructions': BotInstructionsRead,
   'bots.items.add': BotItemsAdd,
   'bots.items.cancel': BotItemsCancel,
   'bots.items.comment': BotItemsComment,
@@ -1581,7 +1584,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.share.status': BotShareStatusParams,
   'bots.share.stop': BotShareStop,
   'bots.share.view': BotSharePartView,
+  'bots.skillProjects.link': BotSkillProjectLink,
   'bots.skillProjects.scan': BotSkillProjectsScan,
+  'bots.skillProjects.unlink': BotSkillProjectLink,
   'bots.slack.adoptApp': BotSlackSetUp,
   'bots.slack.forgetGrant': BotSlackTeam,
   'bots.slack.handOff': BotSlackSetUp,

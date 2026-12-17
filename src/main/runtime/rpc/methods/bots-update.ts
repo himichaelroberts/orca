@@ -74,6 +74,10 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
       'Only the owner can change connector bindings through bots.update.'
     )
   }
+  // A linked project's instruction file is always on, so a teammate's Orca never changes the links.
+  if (isTeammate && u.skillProjects !== undefined) {
+    throw new InvalidArgumentError('Only the owner links projects to a bot.')
+  }
   let projectChanged = false
   const prior: { setup: Pick<Bot, 'agent' | 'launch'> | null } = { setup: null }
   const bot = await context.runtime.bots.update(params.botId, (current) => {

@@ -4,6 +4,7 @@ import type { Bot } from '../../shared/bot-types'
 import { botRulesBlock, botSessionPreamble } from './bot-preamble'
 import { type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
 import type { BotTurnContext } from './bot-turn-context'
+import type { BotSharedBundle } from '../../shared/bots/bot-shared-instructions'
 
 function startsFresh(record: BotSessionLaunch): boolean {
   return record.instructionsEachStart || record.providerHandleChain.length === 0
@@ -30,14 +31,20 @@ type BotSessionLaunch = Pick<
 
 /** A bot session's preamble, read from the folder it runs in, recorded as what its agent has. */
 export async function botSessionInstructions(
-  context: Pick<BotTurnContext, 'launched' | 'linkedSkillsLaunched'>,
+  context: Pick<BotTurnContext, 'launched' | 'linkedSkillsLaunched'> &
+    Partial<Pick<BotTurnContext, 'sharedLaunched'>>,
   bots: readonly (Pick<Bot, 'id' | 'name' | 'agent' | 'folderWorkspaceId'> &
     Partial<Pick<Bot, 'skillProjects'>>)[],
   record: BotSessionLaunch,
   launchDirectory: string,
   /** How to use its linked projects' skills; a resumed agent gets it on its next turn. */
   linkedSkills: string | null = null,
-  fs: Pick<BotHomeFilesystem, 'readText'> = localBotHomeFilesystem
+  fs: Pick<BotHomeFilesystem, 'readText'> = localBotHomeFilesystem,
+  /** The bot's linked instruction bundles, in link order; `failed` leaves the chat's copy unknown,
+   *  so its next turn sends them. */
+  sharedOf?: (
+    bot: Pick<Bot, 'id' | 'skillProjects'>
+  ) => Promise<{ bundles: readonly BotSharedBundle[]; failed?: boolean }>
 ): Promise<string | null> {
   let neverLinked = false
   const preamble = await botSessionPreamble(
@@ -67,7 +74,14 @@ export async function botSessionInstructions(
         },
         record.providerHandleChain.length > 0
       )
-    }
+    },
+    sharedOf
+      ? async (bot) => {
+          const { bundles, failed } = await sharedOf(bot)
+          context.sharedLaunched?.(record.sessionId, bundles, startsFresh(record) && !failed)
+          return bundles
+        }
+      : undefined
   )
   if (preamble === null) {
     return null

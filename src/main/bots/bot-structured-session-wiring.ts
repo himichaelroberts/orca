@@ -24,6 +24,7 @@ import { botSessionAgent } from './bot-preamble'
 import { botFirstRun } from './bot-first-run'
 import { botOwnSkillFolders, linkBotOwnSkills } from './bot-own-skills'
 import { botSessionInstructions } from './bot-session-instructions'
+import { botTurnSharedRead, readBotSharedBundles } from './bot-shared-instructions'
 import { createBotSessionMentions } from './bot-session-mentions'
 import type { BotController } from './bot-controller'
 import type { BotWorkRecord } from './bot-work-record'
@@ -157,7 +158,9 @@ export function botStructuredSessionWiring(deps: {
     },
     deps.recentChats,
     deps.unansweredQuestionNote,
-    (botId) => botById(botId)?.name ?? null
+    (botId) => botById(botId)?.name ?? null,
+    undefined,
+    botTurnSharedRead(botById, () => deps.store().getRepos())
   )
   // The host's bots at install move their saved values out now, not when each next launches.
   const scrub = deps.scrubToolSecrets
@@ -202,7 +205,9 @@ export function botStructuredSessionWiring(deps: {
         bot ? [bot] : [],
         { ...record, instructionsEachStart: eachStart },
         launchDirectory,
-        linkedSkills
+        linkedSkills,
+        localBotHomeFilesystem,
+        (linked) => readBotSharedBundles(linked, deps.store().getRepos())
       )
       return appendBotBoundProjectInstructions(base, bot, deps.store())
     },

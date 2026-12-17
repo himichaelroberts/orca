@@ -8,6 +8,7 @@ import type { BotHome } from '../../settings/bots/bot-home-files'
 import { openBotHomeFileTab } from '../../settings/bots/bot-home-file-open'
 import { BotLookAroundSection } from '../../settings/bots/BotLookAroundSection'
 import { BotSkillsSection } from '../../settings/bots/BotSkillsSection'
+import { BotEffectiveInstructionsSection } from '../../settings/bots/BotEffectiveInstructionsSection'
 import { BotMemoryBody, BotSoulBody } from '../../settings/bots/BotSoulAndMemoryBodies'
 import { BotTidyUpSection } from '../../settings/bots/BotTidyUpSection'
 import { BotToolsSection } from '../../settings/bots/BotToolsSection'
@@ -85,6 +86,8 @@ export function BotSettingsSubpage({
       return (
         <BotSkillsSection bot={bot} onChange={(skillProjects) => void update({ skillProjects })} />
       )
+    case 'instructions':
+      return <BotEffectiveInstructionsSection bot={bot} />
     case 'sharing':
       // Keyed, so an update or picks in flight for one agent never land on the next.
       return <BotSharingPage key={bot.id} bot={bot} />

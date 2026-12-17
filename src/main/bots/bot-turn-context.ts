@@ -30,6 +30,13 @@ import { endBotTurnMemory } from './bot-turn-end-memory'
 import { readBotHomeFiles } from './bot-preamble'
 import type { BotHomeFilesystem } from './bot-home'
 import { type BotMemoryRecord, createBotMemoryRecord } from './bot-memory-record'
+import {
+  type BotTurnShared,
+  type BotTurnSharedRead,
+  botSharedUpdate,
+  launchedBotTurnShared,
+  NO_BOT_TURN_SHARED
+} from './bot-turn-shared-instructions'
 
 export { BOT_MEMORY_UPDATED_NOTE } from '../../shared/bots/bot-memory-updated-note'
 
@@ -64,12 +71,32 @@ export function createBotTurnContext(
   unansweredQuestionNote: BotTurnNoteRead = async () => null,
   /** Current metadata, so a rename also reaches an already-running chat. */
   currentBotName: (botId: string) => string | null = () => null,
-  turnEndWaitMs?: number
+  turnEndWaitMs?: number,
+  /** Each bot's linked instruction bundles now, so an edit reaches its running chats. */
+  sharedRead: BotTurnSharedRead = NO_BOT_TURN_SHARED
 ): BotTurnContext {
   const readTopics = (folder: string): Promise<BotMemoryTopics> => readBotMemoryTopics(fs, folder)
   // Per session, in memory: after a host restart, `launched` says what the relaunched agent read.
   const given = new Map<string, Given>()
   const turnEnd = createBotTurnEndWait(given, turnEndWaitMs)
+  const shared = new Map<string, BotTurnShared>()
+  /** A rewind that made SOUL.md unknown makes the bundles unknown too. */
+  const rewind = (sessionId: string, stored: Given, held: Held): void => {
+    const rewound = rewoundBotTurnFiles(stored, held)
+    update(sessionId, rewound)
+    const had = shared.get(sessionId)
+    if (Object.keys(rewound).length > 0 && had?.held) {
+      shared.set(sessionId, { held: null, lastHad: had.held })
+    }
+  }
+  /** The bundles' update this turn still owes, and how to record it once the turn is taken. */
+  const sharedNow = (sessionId: string, bundles: Parameters<typeof botSharedUpdate>[1]) => {
+    const entry = shared.get(sessionId) ?? { held: null, lastHad: null }
+    const next = botSharedUpdate(entry, bundles)
+    return next
+      ? { text: next.text, take: () => shared.set(sessionId, { ...entry, held: next.held }) }
+      : null
+  }
   const update = (sessionId: string, fields: Partial<Omit<Given, 'botId' | 'folder'>>): void => {
     const entry = given.get(sessionId)
     if (entry) {
@@ -124,6 +151,8 @@ export function createBotTurnContext(
         }
       })
     },
+    sharedLaunched: (sessionId, bundles, delivered) =>
+      shared.set(sessionId, launchedBotTurnShared(bundles, delivered, shared.get(sessionId))),
     linkedSkillsLaunched: (sessionId, section, delivered) =>
       update(sessionId, { skillsNow: section, skills: delivered ? fingerprint(section) : null }),
     // A worker's report or an attachment starts turns too; outside changes to the bot's files and the
@@ -137,13 +166,14 @@ export function createBotTurnContext(
       if (!stored) {
         return null
       }
-      update(sessionId, rewoundBotTurnFiles(stored, held))
+      rewind(sessionId, stored, held)
       const receiptVersion = record.version(stored.botId)
-      const [entry, files, topics, unanswered] = await Promise.all([
+      const [entry, files, topics, unanswered, bundles] = await Promise.all([
         relinked(sessionId, stored),
         readBotHomeFiles(fs, stored.folder),
         readTopics(stored.folder),
-        unansweredQuestionNote(sessionId, stored.botId, message).catch(() => null)
+        unansweredQuestionNote(sessionId, stored.botId, message).catch(() => null),
+        sharedRead(stored.botId).catch(() => null)
       ])
       update(sessionId, {
         memoryAtStart: fingerprint(files.memory),
@@ -154,10 +184,18 @@ export function createBotTurnContext(
       const home = botTurnHomeUpdate(entry, files, topics, receiptVersion, false)
       const rules = firstRun.rules(stored.botId, sessionId)
       const skillsNow = skillsUpdate(entry)
-      const text = [rules, ...home.updates, skillsNow?.text, unanswered?.text].filter(Boolean)
-      const taken = withNoteGiven(unanswered, () =>
+      const bundlesNow = sharedNow(sessionId, bundles)
+      const text = [
+        rules,
+        bundlesNow?.text,
+        ...home.updates,
+        skillsNow?.text,
+        unanswered?.text
+      ].filter(Boolean)
+      const taken = withNoteGiven(unanswered, () => {
+        bundlesNow?.take()
         update(sessionId, { ...home.given(), ...(skillsNow ? { skills: skillsNow.skills } : {}) })
-      )
+      })
       const plan =
         text.length === 0
           ? null
@@ -169,15 +207,16 @@ export function createBotTurnContext(
       if (!stored) {
         return null
       }
-      update(sessionId, rewoundBotTurnFiles(stored, held))
+      rewind(sessionId, stored, held)
       const receiptVersion = record.version(stored.botId)
-      const [entry, files, work, topics, recent, unanswered] = await Promise.all([
+      const [entry, files, work, topics, recent, unanswered, bundles] = await Promise.all([
         relinked(sessionId, stored),
         readBotHomeFiles(fs, stored.folder),
         workNote(sessionId, message).catch(() => null),
         readTopics(stored.folder),
         recentChats(stored.botId, sessionId).catch(() => null),
-        unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null)
+        unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null),
+        sharedRead(stored.botId).catch(() => null)
       ])
       update(sessionId, {
         memoryAtStart: fingerprint(files.memory),
@@ -190,20 +229,22 @@ export function createBotTurnContext(
       const rules = firstRun.rules(entry.botId, sessionId)
       const others = recent && recent.key !== entry.recentChats ? recent.text : null
       const workNotes = [work, unanswered?.text].filter(Boolean)
-      const updates = [...home.updates, skillsNow?.text, others].filter(Boolean)
+      const bundlesNow = sharedNow(sessionId, bundles)
+      const updates = [bundlesNow?.text, ...home.updates, skillsNow?.text, others].filter(Boolean)
       if (updates.length === 0 && !rules && workNotes.length === 0) {
         return withOrcaRules(sessionId, entry, held, null)
       }
       return withOrcaRules(sessionId, entry, held, {
         text: [...(rules ? [rules] : []), ...updates, ...workNotes].join('\n\n'),
         ...(home.note ? { note: home.note } : {}),
-        given: withNoteGiven(unanswered, () =>
+        given: withNoteGiven(unanswered, () => {
+          bundlesNow?.take()
           update(sessionId, {
             ...home.given(),
             ...(recent ? { recentChats: recent.key } : {}),
             ...(skillsNow ? { skills: skillsNow.skills } : {})
           })
-        )
+        })
       })
     },
     handedOver: (sessionId) =>

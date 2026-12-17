@@ -13,6 +13,12 @@ import { botBackgroundCompletionStartsTurn } from './bot-background-completion-w
 import { teamSharingOn } from './team-share/team-sharing-switch'
 import { ORCA_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
+import {
+  BOT_SHARED_PRECEDENCE,
+  botSharedSection,
+  type BotInstructionSection,
+  type BotSharedBundle
+} from '../../shared/bots/bot-shared-instructions'
 
 // Windows shells don't expand the launcher's form.
 export const BOT_ORCA_CLI = process.platform === 'win32' ? 'orca' : ORCA_CLI_SHELL_LAUNCHER
@@ -177,22 +183,67 @@ export function botSessionAgent(botAgent: BotAgent, provider: string | undefined
 export const botNameLine = (name: string): string =>
   `Your name is ${name}. If SOUL.md names you differently, use ${name}.`
 
-export function buildBotPreamble(input: {
+export type BotPreambleInput = {
   name: string
   /** The bot's own agent, which its workers start on. */
   agent: BotAgent
   soul: string | null
   memory: string | null
-}): string {
+  /** Linked projects' instruction files, in link order. */
+  shared?: readonly BotSharedBundle[]
+  /** The bot's home, so sections read from it can say which file. */
+  folder?: string
+}
+
+/** The preamble as labelled sections, in its fixed order: Orca Tools, Shared bundles in link order,
+ *  SOUL.md, MEMORY.md, Orca Rules. */
+export function botPreambleSections(input: BotPreambleInput): BotInstructionSection[] {
   const { tools, rules } = botRulesSections(input.agent)
+  const shared = input.shared ?? []
+  const inHome = (file: string) => (input.folder ? { path: join(input.folder, file) } : {})
   return [
-    `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`,
-    tools,
-    `## SOUL.md\n\n${input.soul?.trim() || '(empty)'}`,
-    botNameLine(input.name),
-    `## MEMORY.md\n\n${quotedBotMemory(input.memory)}`,
-    rules
-  ].join('\n\n')
+    {
+      source: 'orca',
+      label: 'Orca',
+      text: `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`
+    },
+    { source: 'orca-tools', label: 'Orca Tools (built in)', text: tools },
+    ...(shared.length > 0
+      ? [
+          {
+            source: 'shared-precedence' as const,
+            label: 'Orca: how shared bundles rank',
+            text: BOT_SHARED_PRECEDENCE
+          },
+          ...shared.map((bundle) => ({
+            source: 'shared' as const,
+            label: `Shared: ${bundle.name}`,
+            path: bundle.path,
+            text: botSharedSection(bundle)
+          }))
+        ]
+      : []),
+    {
+      source: 'soul',
+      label: 'SOUL.md',
+      ...inHome('SOUL.md'),
+      text: `## SOUL.md\n\n${input.soul?.trim() || '(empty)'}`
+    },
+    { source: 'name', label: 'Orca: your name', text: botNameLine(input.name) },
+    {
+      source: 'memory',
+      label: 'MEMORY.md',
+      ...inHome('MEMORY.md'),
+      text: `## MEMORY.md\n\n${quotedBotMemory(input.memory)}`
+    },
+    { source: 'orca-rules', label: 'Orca Rules (built in)', text: rules }
+  ]
+}
+
+export function buildBotPreamble(input: BotPreambleInput): string {
+  return botPreambleSections(input)
+    .map((section) => section.text)
+    .join('\n\n')
 }
 
 type BotRulesSections = Readonly<{ tools: string; rules: string; block: string }>
@@ -237,11 +288,12 @@ export async function readBotPreamble(
   fs: Pick<BotHomeFilesystem, 'readText'>,
   bot: Pick<Bot, 'name' | 'agent'>,
   folder: string,
-  onRead?: (files: BotHomeFiles) => void
+  onRead?: (files: BotHomeFiles) => void,
+  shared: readonly BotSharedBundle[] = []
 ): Promise<string> {
   const files = await readBotHomeFiles(fs, folder)
   onRead?.(files)
-  return buildBotPreamble({ name: bot.name, agent: bot.agent, ...files })
+  return buildBotPreamble({ name: bot.name, agent: bot.agent, ...files, shared })
 }
 
 /** The preamble for a session in a bot's home workspace, read from the folder it runs in; null elsewhere. */
@@ -258,7 +310,9 @@ export async function botSessionPreamble<
   },
   fs: Pick<BotHomeFilesystem, 'readText'> = localBotHomeFilesystem,
   /** `agent` is the one the preamble was rendered for. */
-  onRead?: (bot: B, files: BotHomeFiles, agent: BotAgent) => void
+  onRead?: (bot: B, files: BotHomeFiles, agent: BotAgent) => void,
+  /** The bot's linked instruction bundles, read once for the preamble and what the chat holds. */
+  sharedOf?: (bot: B) => Promise<readonly BotSharedBundle[]>
 ): Promise<string | null> {
   const bot = bots.find(
     (entry) => folderWorkspaceKey(entry.folderWorkspaceId) === session.workspaceId
@@ -267,7 +321,12 @@ export async function botSessionPreamble<
     return null
   }
   const agent = botSessionAgent(bot.agent, session.provider)
-  return readBotPreamble(fs, { name: bot.name, agent }, session.launchDirectory, (files) =>
-    onRead?.(bot, files, agent)
+  const shared = sharedOf ? await sharedOf(bot) : []
+  return readBotPreamble(
+    fs,
+    { name: bot.name, agent },
+    session.launchDirectory,
+    (files) => onRead?.(bot, files, agent),
+    shared
   )
 }
