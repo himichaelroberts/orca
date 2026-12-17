@@ -75,7 +75,7 @@ test('@golden a review request lights Activity, opens its PR in Orca, and leaves
 
   // A1: a direct request lights the rail and lists a New card.
   const rail = orcaPage.locator('[data-app-rail-item="activity"]')
-  await expect(rail).toHaveAccessibleDescription('New activity', { timeout: 45_000 })
+  await expect(rail).toHaveAccessibleDescription('New activity', { timeout: 20_000 })
   await rail.click()
   await orcaPage.locator('[data-review-chip]').click()
   const card = orcaPage.locator(`[data-review-card="${KEY}"]`)

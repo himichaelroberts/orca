@@ -10,6 +10,9 @@ import type {
 const LOCAL = { kind: 'local' } as const
 // The host polls GitHub every 5 minutes; reading its rows is a local call.
 const READ_INTERVAL_MS = 30_000
+// The first read starts the host's inbox; read again soon rather than show "Checking GitHub" for a full interval.
+const PENDING_REREAD_MS = 3_000
+const PENDING_REREADS = 5
 
 export const EMPTY_REVIEW_INBOX: ReviewInboxSnapshot = {
   rows: [],
@@ -21,6 +24,7 @@ let snapshot: ReviewInboxSnapshot = EMPTY_REVIEW_INBOX
 const listeners = new Set<() => void>()
 let timer: number | null = null
 let refreshing = false
+let pendingRereads = 0
 const refreshingListeners = new Set<() => void>()
 
 function publish(next: ReviewInboxSnapshot): void {
@@ -34,6 +38,10 @@ async function read(method: string, params: unknown = {}): Promise<void> {
   } catch {
     // An older host, or none: keep what was last read.
   }
+  if (snapshot.coverage.status === 'pending' && listeners.size > 0 && pendingRereads > 0) {
+    pendingRereads -= 1
+    window.setTimeout(() => void read('github.reviewInbox.list'), PENDING_REREAD_MS)
+  }
 }
 
 function onFocus(): void {
@@ -43,6 +51,7 @@ function onFocus(): void {
 export function subscribeReviewInbox(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1) {
+    pendingRereads = PENDING_REREADS
     void read('github.reviewInbox.list')
     timer = window.setInterval(() => void read('github.reviewInbox.list'), READ_INTERVAL_MS)
     window.addEventListener('focus', onFocus)
