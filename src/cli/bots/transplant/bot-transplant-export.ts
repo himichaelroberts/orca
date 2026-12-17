@@ -54,7 +54,19 @@ const ITEM_ROWS: Record<BotTransplantItemTable, string> = {
   item_waiting_asks:
     'SELECT w.* FROM item_waiting_asks w JOIN items i ON i.uid = w.item_uid WHERE i.owner_bot_id = ?',
   open_chat_items: 'SELECT * FROM open_chat_items WHERE owner_bot_id = ?',
-  bot_pr_watches: 'SELECT * FROM bot_pr_watches WHERE bot_id = ?'
+  bot_pr_watches: 'SELECT * FROM bot_pr_watches WHERE bot_id = ?',
+  item_worker_runs:
+    'SELECT r.* FROM item_worker_runs r JOIN items i ON i.uid = r.item_uid WHERE i.owner_bot_id = ?',
+  item_bot_turns:
+    'SELECT t.* FROM item_bot_turns t JOIN items i ON i.uid = t.item_uid WHERE i.owner_bot_id = ?',
+  // Names of the chats the bot's items name, which a deleted chat's Stats row falls back to.
+  item_chat_names: `SELECT * FROM item_chat_names WHERE chat_id IN (
+      SELECT chat_id FROM items WHERE owner_bot_id = ?1
+      UNION SELECT json_extract(e.actor, '$.chatId') FROM item_events e
+        JOIN items i ON i.uid = e.item_uid WHERE i.owner_bot_id = ?1)`,
+  // This host's sleeps since the bot's first item: the same machine, so its items' time stays right.
+  host_offline_gaps: `SELECT * FROM host_offline_gaps
+    WHERE ended_at > (SELECT MIN(created_at) FROM items WHERE owner_bot_id = ?) ORDER BY started_at`
 }
 
 export async function exportBotTransplantBundle(
@@ -149,7 +161,11 @@ async function exportInto(
     item_links: readItemRows('item_links'),
     item_waiting_asks: readItemRows('item_waiting_asks'),
     open_chat_items: readItemRows('open_chat_items'),
-    bot_pr_watches: readItemRows('bot_pr_watches')
+    bot_pr_watches: readItemRows('bot_pr_watches'),
+    item_worker_runs: readItemRows('item_worker_runs'),
+    item_bot_turns: readItemRows('item_bot_turns'),
+    item_chat_names: readItemRows('item_chat_names'),
+    host_offline_gaps: readItemRows('host_offline_gaps')
   }
   for (const table of BOT_TRANSPLANT_ITEM_TABLES) {
     await write(`${P.botItems}/${table}.json`, itemRows[table])

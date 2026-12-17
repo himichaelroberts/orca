@@ -16,6 +16,7 @@ import SyncDatabase from '../../sqlite/sync-database'
 import { ensureKeptWaitingAsks } from '../bot-item-waiting-ask-keep'
 import { migrateBotItems } from '../bot-items-schema'
 import { BotItemsStore } from '../bot-items-store'
+import { ensureBotItemTimelineTables } from '../bot-item-timeline-tables'
 import { BotWorkStore } from '../bot-work-store'
 import {
   BOT_TRANSPLANT_MANIFEST,
@@ -88,6 +89,7 @@ function sourceProfile(root: string) {
   const itemsDb = new SyncDatabase(join(userData, 'bot-items.sqlite'))
   migrateBotItems(itemsDb)
   ensureKeptWaitingAsks(itemsDb)
+  ensureBotItemTimelineTables(itemsDb)
   const items = new BotItemsStore(itemsDb, false)
   for (const ownerBotId of [BOT, OTHER]) {
     items.add(
@@ -104,6 +106,34 @@ function sourceProfile(root: string) {
       1_800_000_000_000
     )
   }
+  for (const { uid, owner_bot_id: owner } of itemsDb
+    .prepare('SELECT uid, owner_bot_id FROM items')
+    .all()) {
+    const itemUid = String(uid)
+    items.recordBotTurn({
+      itemUid,
+      chatId: 'chat-1',
+      sessionId: 'chat-1',
+      turnId: `turn-${owner}`,
+      startedAt: 1
+    })
+    items.recordWorkerRuns([
+      {
+        itemUid,
+        ref: `d-${owner}`,
+        dispatchId: `d-${owner}`,
+        startedAt: 2,
+        settledAt: 3,
+        fromChat: 'chat-1'
+      }
+    ])
+  }
+  items.recordChatNames([
+    { chatId: 'chat-1', title: 'Sounder Designer', home: false },
+    { chatId: 'elsewhere', title: 'Not ours', home: false }
+  ])
+  items.recordOfflineGap(1_799_000_000_000, 1_799_000_000_500)
+  items.recordOfflineGap(1_800_000_000_100, 1_800_000_000_900)
   items.dispose()
   BotWorkStore.open(join(userData, 'bot-work.sqlite')).dispose()
 
@@ -163,6 +193,15 @@ it('copies only the chosen bot, leaves the source untouched and lists every bund
     tabbed: true,
     nativeId: 'claude-1'
   })
+  const bundleRows = (table: string): Record<string, unknown>[] =>
+    JSON.parse(readFileSync(join(out, 'bot-items', `${table}.json`), 'utf8'))
+  // Only the bot's items' time-breakdown rows, the chat names they cite, and sleeps since its first item.
+  expect(bundleRows('item_bot_turns').map((row) => row.turn_id)).toEqual([`turn-${BOT}`])
+  expect(bundleRows('item_worker_runs')).toMatchObject([
+    { dispatch_id: `d-${BOT}`, from_chat: 'chat-1' }
+  ])
+  expect(bundleRows('item_chat_names').map((row) => row.chat_id)).toEqual(['chat-1'])
+  expect(bundleRows('host_offline_gaps').map((row) => row.started_at)).toEqual([1_800_000_000_100])
   expect(manifest.symlinks).toEqual([{ path: 'home/skills-link', target: join(home, 'skills') }])
   const files = tree(out)
   delete files[BOT_TRANSPLANT_MANIFEST]
