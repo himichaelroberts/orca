@@ -1,5 +1,6 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
+import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 
 export const BOT_TRANSPLANT_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -25,6 +26,21 @@ export const BOT_TRANSPLANT_COMMAND_SPECS: CommandSpec[] = [
     ],
     examples: [
       'orca bot transplant export --from-profile ~/Library/Application\\ Support/orca --bot Sounder --out ~/sounder-bundle'
+    ]
+  },
+  {
+    path: ['bot', 'transplant', 'import'],
+    summary: 'Bring a bot exported with `orca bot transplant export` into the running Orca, paused',
+    usage: 'orca bot transplant import --bundle <dir> [--dry-run] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bundle', 'dry-run'],
+    notes: [
+      'Run --dry-run first: it checks every file in the bundle against its manifest and lists the blockers and the paths it will rewrite, and writes nothing.',
+      'The bot arrives paused, its automations off, and no chat sent a turn. Only its owner unpausing it in Orca makes it act; no flag here changes that.',
+      'Connections (GitHub, Slack, Linear, Discord, Telegram, Lark) and shares are not brought; the report lists what to set up again.'
+    ],
+    examples: [
+      'orca bot transplant import --bundle ~/sounder-bundle --dry-run',
+      'orca bot transplant import --bundle ~/sounder-bundle'
     ]
   }
 ]

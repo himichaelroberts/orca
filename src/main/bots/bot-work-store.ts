@@ -291,6 +291,50 @@ export class BotWorkStore {
     )
   }
 
+  /** A bot moved here from another profile: its work rows as they were. Any id already here refuses all. */
+  importTransplant(
+    rows: readonly Record<string, unknown>[],
+    dryRun: boolean
+  ): { written: boolean; count: number; clashes: number } {
+    const exists = this.db.prepare('SELECT 1 FROM bot_work WHERE id = ?')
+    const clashes = rows.filter((row) => exists.get(String(row.id))).length
+    if (dryRun || clashes > 0) {
+      return { written: false, count: rows.length, clashes }
+    }
+    const insert = this.db.prepare(
+      `INSERT INTO bot_work (id, bot_id, source, external_id, generation, task_id, dispatch_id, host,
+         asked_in_app, current, created_at, closed_at, close_reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    const text = (value: unknown) => (typeof value === 'string' ? value : null)
+    const int = (value: unknown) => (typeof value === 'number' ? value : null)
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      for (const row of rows) {
+        insert.run(
+          String(row.id),
+          String(row.bot_id),
+          String(row.source),
+          String(row.external_id),
+          Number(row.generation),
+          String(row.task_id),
+          String(row.dispatch_id),
+          String(row.host),
+          Number(row.asked_in_app ?? 0),
+          Number(row.current ?? 1),
+          Number(row.created_at),
+          int(row.closed_at),
+          text(row.close_reason)
+        )
+      }
+      this.db.exec('COMMIT')
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
+    return { written: true, count: rows.length, clashes: 0 }
+  }
+
   shrinkMemory(): void {
     if (!this.db.isTransaction) {
       try {

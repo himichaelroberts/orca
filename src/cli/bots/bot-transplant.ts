@@ -15,6 +15,8 @@ import {
   exportBotTransplantBundle
 } from './transplant/bot-transplant-export'
 import type { BotTransplantManifest } from '../../shared/bots/transplant/bot-transplant-bundle'
+import type { BotTransplantReport } from '../../shared/bots/transplant/bot-transplant-report'
+import { callBots } from './bot'
 
 function expandHome(path: string): string {
   return resolve(
@@ -36,6 +38,18 @@ function formatExport(result: { out: string; manifest: BotTransplantManifest }):
       (session) =>
         `no transcript found for ${session.provider} chat ${session.title ?? session.sessionId}`
     )
+  ].join('\n')
+}
+
+function formatImport(report: BotTransplantReport): string {
+  const verb = report.dryRun ? 'Would import' : 'Imported'
+  return [
+    `${verb} ${report.bot.name} (${report.bot.id}), paused, into ${report.bot.homePath}`,
+    `items: ${report.items.counts.items ?? 0}, work: ${report.work.count}, automations (off): ${report.automations.length}`,
+    ...report.remap.paths.map((pair) => `  ${pair.from} -> ${pair.to}`),
+    ...report.blockers.map((blocker) => `blocked: ${blocker}`),
+    ...report.todo.map((todo) => `to do: ${todo}`),
+    ...(report.dryRun && report.blockers.length === 0 ? ['Rerun without --dry-run to import.'] : [])
   ].join('\n')
 }
 
@@ -73,5 +87,12 @@ export const BOT_TRANSPLANT_HANDLERS: Record<string, CommandHandler> = {
       }
       throw error
     }
+  },
+  'bot transplant import': async ({ flags, client, json }) => {
+    const result = await callBots<BotTransplantReport>(client, 'bots.transplant.import', {
+      bundlePath: expandHome(getRequiredStringFlag(flags, 'bundle')),
+      dryRun: flags.has('dry-run')
+    })
+    printResult(result, json, formatImport)
   }
 }
