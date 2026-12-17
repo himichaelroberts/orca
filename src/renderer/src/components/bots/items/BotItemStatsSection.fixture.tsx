@@ -50,6 +50,13 @@ function timeline(until: number): BotItemTimeline {
     ]
       .filter((run) => run.startedAt <= until)
       .map((run) => ({ ...run, settledAt: run.settledAt <= until ? run.settledAt : null })),
+    // The bot's own turns: one alongside the first worker, one on its own after Waiting.
+    botTurns: [
+      { chatId: 'home', turnId: 't1', startedAt: at(139), endedAt: at(150) },
+      { chatId: 'home', turnId: 't2', startedAt: at(445), endedAt: at(468) }
+    ]
+      .filter((turn) => turn.startedAt <= until)
+      .map((turn) => ({ ...turn, endedAt: turn.endedAt <= until ? turn.endedAt : null })),
     offline: [],
     workersIncomplete: false
   }

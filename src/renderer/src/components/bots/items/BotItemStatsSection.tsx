@@ -21,6 +21,7 @@ import {
 import { BotItemStatusIcon } from './BotItemStatusIcon'
 import { botItemStatusName } from './bot-item-status-name'
 import { useBotItemTimeline } from './use-bot-item-timeline'
+import { agentRuns, BOT_TURN_FILL, WORKER_FILL } from './bot-item-stats-runs'
 
 const OPEN_ORDER = ['working', 'planned', 'needs_you', 'waiting'] as const
 
@@ -75,7 +76,7 @@ export function BotItemStatsView({
   const [details, setDetails] = useState(detailsOpen)
   const span = Math.max(1, stats.end - stats.start)
   const working = stats.totals.working
-  const anyRunning = stats.workers.some((worker) => worker.running)
+  const anyRunning = [...stats.workers, ...stats.botTurns].some((run) => run.running)
   return (
     <section aria-label={t('bots.items.stats.title', 'Stats')}>
       <div className="mb-1.5 flex items-center justify-between">
@@ -115,7 +116,7 @@ export function BotItemStatsView({
           label={t('bots.items.stats.idle', 'Idle in progress')}
           title={t(
             'bots.items.stats.idleHint',
-            'In progress with no linked worker running. Work the agent does in its own chat counts here too.'
+            'In progress with no linked worker or bot turn running. A bot turn counts once it adds, sets, comments on, links or closes the item.'
           )}
           value={dur(stats.idleMs)}
         />
@@ -142,14 +143,14 @@ export function BotItemStatsView({
         ))}
       </div>
       <div aria-hidden className="relative mt-[3px] h-[3px]">
-        {stats.workers.map((worker) => (
+        {agentRuns(stats, t).map((run) => (
           <span
-            key={worker.dispatchId}
-            title={`${worker.agent ?? t('bots.items.stats.worker', 'Worker')} ${dur(worker.to - worker.from)}`}
-            className="absolute inset-y-0 min-w-0.5 rounded-sm bg-foreground/60"
+            key={run.key}
+            title={`${run.label} ${dur(run.to - run.from)}`}
+            className={cn('absolute inset-y-0 min-w-0.5 rounded-sm', run.fill)}
             style={{
-              left: `${((worker.from - stats.start) / span) * 100}%`,
-              width: `${((worker.to - worker.from) / span) * 100}%`
+              left: `${((run.from - stats.start) / span) * 100}%`,
+              width: `${((run.to - run.from) / span) * 100}%`
             }}
           />
         ))}
@@ -175,8 +176,14 @@ export function BotItemStatsView({
         })}
         {stats.workers.length > 0 ? (
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span aria-hidden className="h-[3px] w-2 rounded-sm bg-foreground/60" />
+            <span aria-hidden className={cn('h-[3px] w-2 rounded-sm', WORKER_FILL)} />
             {t('bots.items.stats.agentsLegend', 'Agents')}
+          </span>
+        ) : null}
+        {stats.botTurns.length > 0 ? (
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span aria-hidden className={cn('h-[3px] w-2 rounded-sm', BOT_TURN_FILL)} />
+            {t('bots.items.stats.botLegend', 'Bot')}
           </span>
         ) : null}
       </div>
@@ -364,23 +371,20 @@ function BotItemStatsDetails({ stats }: { stats: BotItemStats }): React.JSX.Elem
               </tr>
             ) : null
           })}
-          {stats.workers.map((worker) => (
-            <tr key={worker.dispatchId} className="border-t border-border/80 text-muted-foreground">
+          {agentRuns(stats, t).map((run) => (
+            <tr key={run.key} className="border-t border-border/80 text-muted-foreground">
               <td className="py-1">
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <span aria-hidden className="size-2 shrink-0 rounded-[2px] bg-foreground/60" />
-                  <span className="truncate">
-                    {[worker.agent, worker.title].filter(Boolean).join(' · ') ||
-                      t('bots.items.stats.worker', 'Worker')}
-                  </span>
+                  <span aria-hidden className={cn('size-2 shrink-0 rounded-[2px]', run.fill)} />
+                  <span className="truncate">{run.label}</span>
                 </span>
               </td>
               <td className="py-1 text-right">
-                {dur(worker.to - worker.from)}
-                {worker.running ? '+' : ''}
+                {dur(run.to - run.from)}
+                {run.running ? '+' : ''}
               </td>
               <td className="py-1 text-right">—</td>
-              <td className="py-1 text-right @max-[300px]:hidden">{clock(worker.from)}</td>
+              <td className="py-1 text-right @max-[300px]:hidden">{clock(run.from)}</td>
             </tr>
           ))}
         </tbody>

@@ -6,6 +6,7 @@ import { defineMethod } from '../core'
 import { assertItemsOfBot, ownerActor } from './bots-items-owner-person'
 import { resolveItem } from './bots-items-write-support'
 import { readBotItemTimeline } from '../../../bots/bot-item-timeline-read'
+import { readHostRunningBotTurn } from '../../../bots/bot-item-bot-turns'
 import type { BotItemRecord } from '../../../bots/bot-items-schema'
 
 export const BOT_ITEMS_OWNER_TIMELINE_METHOD = defineMethod({
@@ -21,7 +22,10 @@ export const BOT_ITEMS_OWNER_TIMELINE_METHOD = defineMethod({
     assertItemsOfBot(params.botId, [record])
     const views = (rows: readonly BotItemRecord[]) => botItems.views(rows)
     const db = context.runtime.getOrchestrationDb()
-    const timeline = await readBotItemTimeline({ store, views, db }, record)
+    const timeline = await readBotItemTimeline(
+      { store, views, db, runningTurn: readHostRunningBotTurn },
+      record
+    )
     if (!timeline) {
       throw new BotItemError('not_found', `Item ${record.number} is gone.`)
     }

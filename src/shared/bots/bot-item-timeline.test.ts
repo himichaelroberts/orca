@@ -94,6 +94,54 @@ describe('botItemStats', () => {
     expect(stats.idleMs).toBe(30 * M)
   })
 
+  it('counts a bot turn alone as agent time: the item worked only in its own chat', () => {
+    // The live case: 3m 14s of the bot's own turn, no worker, 6m in progress.
+    const t = timeline({
+      statuses: [move(0, null, 'working'), move(6, 'working', 'done')],
+      botTurns: [{ chatId: 'home', turnId: 't1', startedAt: 60_000, endedAt: 60_000 + 194_000 }]
+    })
+    const stats = botItemStats(t, 999 * M)
+    expect(stats.agentMs).toBe(194_000)
+    expect(stats.idleMs).toBe(6 * M - 194_000)
+    expect(stats.botTurns).toEqual([
+      { chatId: 'home', turnId: 't1', from: 60_000, to: 254_000, running: false }
+    ])
+  })
+
+  it('counts time a bot turn and workers overlap once', () => {
+    const t = timeline({
+      statuses: [move(0, null, 'working'), move(100, 'working', 'done')],
+      workers: [run(10, 50), run(80, 90)],
+      botTurns: [
+        { chatId: 'home', turnId: 't1', startedAt: 0, endedAt: 20 * M },
+        { chatId: 'home', turnId: 't2', startedAt: 45 * M, endedAt: 60 * M }
+      ]
+    })
+    const stats = botItemStats(t, 0)
+    // [0,50] ∪ [45,60] ∪ [80,90]
+    expect(stats.agentMs).toBe(70 * M)
+    expect(stats.idleMs).toBe(30 * M)
+  })
+
+  it('runs an open bot turn to now, and to the close once closed', () => {
+    const turn = { chatId: 'home', turnId: 't1', startedAt: 10 * M, endedAt: null }
+    const open = botItemStats(
+      timeline({ statuses: [move(0, null, 'working')], botTurns: [turn] }),
+      25 * M
+    )
+    expect(open.botTurns[0]?.running).toBe(true)
+    expect(open.agentMs).toBe(15 * M)
+    const closed = botItemStats(
+      timeline({
+        statuses: [move(0, null, 'working'), move(40, 'working', 'done')],
+        botTurns: [turn]
+      }),
+      999 * M
+    )
+    expect(closed.botTurns[0]?.running).toBe(false)
+    expect(closed.agentMs).toBe(30 * M)
+  })
+
   it('ends a worker that never settled at the close, and marks one still running', () => {
     const closed = botItemStats(
       timeline({

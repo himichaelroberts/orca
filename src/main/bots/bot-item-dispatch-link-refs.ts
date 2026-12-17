@@ -58,6 +58,10 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   forgetBot: 'write',
   timeline: 'neutral',
   recordWorkerRuns: 'neutral',
+  recordBotTurn: 'neutral',
+  hasBotTurnsToEnd: 'neutral',
+  endBotTurn: 'neutral',
+  closeLostBotTurns: 'neutral',
   recordOfflineGap: 'neutral',
   // Writes that insert rows into item_links
   add: 'add',

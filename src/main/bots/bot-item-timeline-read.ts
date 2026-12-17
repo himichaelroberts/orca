@@ -6,6 +6,7 @@ import { subscribeSystemPowerLifecycle } from '../power/system-power-lifecycle'
 import type { BotItemsRemote } from './bot-items-ops'
 import type { BotItemRecord } from './bot-items-schema'
 import { readBotItemChainRuns } from './bot-item-worker-runs'
+import { settleOpenBotItemTurns, type BotRunningTurnRead } from './bot-item-bot-turns'
 
 type DispatchLink = Extract<BotItemLinkView, { kind: 'dispatch' }>
 
@@ -14,12 +15,14 @@ function warn(error: unknown): void {
 }
 
 /** Status moves, ETAs, linked workers' runs (read from orchestration while it still has them, and
- *  kept on the item) and this host's sleeps. Null when the item is gone. */
+ *  kept on the item), the bot's own turns that wrote to it, and this host's sleeps. Null when the
+ *  item is gone. */
 export async function readBotItemTimeline(
   deps: {
     store: BotItemsRemote
     views: (rows: readonly BotItemRecord[]) => Promise<BotItem[]>
     db: OrchestrationDb
+    runningTurn: BotRunningTurnRead
   },
   item: BotItemRecord
 ): Promise<BotItemTimeline | null> {
@@ -36,7 +39,10 @@ export async function readBotItemTimeline(
     }
   })
   await deps.store.recordWorkerRuns(live).catch(warn)
-  const rows = await deps.store.timeline(item.uid)
+  let rows = await deps.store.timeline(item.uid)
+  if (rows && (await settleOpenBotItemTurns(deps.store, deps.runningTurn, rows.botTurns))) {
+    rows = await deps.store.timeline(item.uid)
+  }
   if (!rows) {
     return null
   }
@@ -53,6 +59,12 @@ export async function readBotItemTimeline(
       title: byRef.get(run.ref)?.title ?? null,
       startedAt: run.startedAt,
       settledAt: run.settledAt
+    })),
+    botTurns: rows.botTurns.map((turn) => ({
+      chatId: turn.chatId,
+      turnId: turn.turnId,
+      startedAt: turn.startedAt,
+      endedAt: turn.endedAt
     })),
     offline: rows.offline,
     // A worker with no run kept and none readable now ran unseen: agent time is a floor.

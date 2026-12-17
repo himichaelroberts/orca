@@ -1,5 +1,5 @@
 // An item's timeline as its host reads it (status moves and ETAs from the event log, linked workers'
-// runs, and when the host was asleep), and the stats its view shows, computed for a given `now` so
+// runs, the owning bot's own turns that wrote to it, and when the host was asleep), and the stats its view shows, computed for a given `now` so
 // an open item's numbers tick without another read.
 import { isOpenBotItemStatus, type BotItemStatus } from './bot-items'
 import type { BotItemEta } from './bot-item-eta'
@@ -31,6 +31,16 @@ export type BotItemWorkerRun = {
   settledAt: number | null
 }
 
+/** A turn of one of the bot's own chats that wrote to the item (added, set, commented, linked or
+ *  closed it), from the turn's start to its end. */
+export type BotItemBotTurn = {
+  chatId: string
+  turnId: string
+  startedAt: number
+  /** Null while the turn runs. */
+  endedAt: number | null
+}
+
 /** A span the host was asleep: nothing ran, so it counts toward no duration. */
 export type BotItemOfflineGap = { from: number; to: number }
 
@@ -39,6 +49,8 @@ export type BotItemTimeline = {
   statuses: BotItemTimelineStatus[]
   etas: BotItemTimelineEta[]
   workers: BotItemWorkerRun[]
+  /** Absent from hosts that keep no bot turns: agent time is then workers' alone. */
+  botTurns?: BotItemBotTurn[]
   offline: BotItemOfflineGap[]
   /** A linked worker's records are gone and it was never recorded on the item: agent time is a floor. */
   workersIncomplete: boolean
@@ -56,6 +68,14 @@ export type BotItemWorkerSpan = {
   dispatchId: string
   agent: string | null
   title: string | null
+  from: number
+  to: number
+  running: boolean
+}
+
+export type BotItemBotTurnSpan = {
+  chatId: string
+  turnId: string
   from: number
   to: number
   running: boolean
@@ -90,9 +110,10 @@ export type BotItemStats = {
   totals: Partial<Record<OpenStatus, BotItemStatusTotal>>
   segments: BotItemTimelineSegment[]
   workers: BotItemWorkerSpan[]
-  /** The union of linked workers' runs: parallel workers count once. */
+  botTurns: BotItemBotTurnSpan[]
+  /** The union of linked workers' runs and the bot's own turns: time any of them ran counts once. */
   agentMs: number
-  /** In progress with no linked worker running. */
+  /** In progress with no linked worker or bot turn running. */
   idleMs: number
   offlineMs: number
   /** A move's `from` was not the status before it: some history is missing. */
@@ -198,7 +219,20 @@ export function botItemStats(timeline: BotItemTimeline, now: number): BotItemSta
         ]
       : []
   })
-  const ran = merged(workers)
+  const botTurns: BotItemBotTurnSpan[] = (timeline.botTurns ?? []).flatMap((turn) => {
+    const span = intersect({ from: turn.startedAt, to: turn.endedAt ?? end }, life)
+    return span
+      ? [
+          {
+            chatId: turn.chatId,
+            turnId: turn.turnId,
+            ...span,
+            running: !closed && turn.endedAt === null
+          }
+        ]
+      : []
+  })
+  const ran = merged([...workers, ...botTurns])
   const agentMs = ran.reduce((sum, span) => sum + active(span), 0)
   const inProgress = segments.filter((segment) => segment.status === 'working')
   // In progress time within a window, asleep time out.
@@ -225,6 +259,7 @@ export function botItemStats(timeline: BotItemTimeline, now: number): BotItemSta
     totals,
     segments,
     workers,
+    botTurns,
     agentMs,
     idleMs,
     offlineMs,

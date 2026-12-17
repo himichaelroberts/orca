@@ -58,6 +58,10 @@ export const BOT_ITEMS_OPS = [
   'forgetBot',
   'timeline',
   'recordWorkerRuns',
+  'recordBotTurn',
+  'hasBotTurnsToEnd',
+  'endBotTurn',
+  'closeLostBotTurns',
   'recordOfflineGap'
 ] as const satisfies readonly (keyof BotItemsStore)[]
 

@@ -20,7 +20,12 @@ import { BotItemNeedsYouCounts } from './bot-item-needs-you-counts'
 import type { BotItemListQuery } from './bot-items-reads'
 import {
   BOT_ITEM_TIMELINE_TABLES_SQL,
+  closeLostBotItemTurn,
+  endBotItemTurns,
+  hasBotItemTurnsToEnd,
   insertHostOfflineGap,
+  upsertBotItemTurn,
+  type BotItemBotTurnRecord,
   readBotItemTimelineRows,
   upsertBotItemWorkerRuns,
   type BotItemTimelineRows,
@@ -104,6 +109,33 @@ export class BotItemsStore extends BotItemsOwner {
   recordWorkerRuns(runs: readonly BotItemWorkerRunRecord[]): void {
     if (!this.readOnly && runs.length > 0) {
       this.transaction(() => upsertBotItemWorkerRuns(this.db, runs))
+    }
+  }
+
+  /** A bot turn wrote to the item; a gone item keeps nothing. */
+  recordBotTurn(turn: Omit<BotItemBotTurnRecord, 'endedAt'>): void {
+    if (!this.readOnly && this.get(turn.itemUid)) {
+      this.transaction(() => upsertBotItemTurn(this.db, turn))
+    }
+  }
+
+  hasBotTurnsToEnd(sessionId: string, turnId: string): boolean {
+    return !this.readOnly && hasBotItemTurnsToEnd(this.db, sessionId, turnId)
+  }
+
+  /** A bot session's turn ended: its rows end with it. */
+  endBotTurn(end: { sessionId: string; turnId: string; startedAt: number; endedAt: number }): void {
+    if (!this.readOnly) {
+      this.transaction(() => endBotItemTurns(this.db, end))
+    }
+  }
+
+  /** Open turns no longer running whose end was never heard. */
+  closeLostBotTurns(
+    turns: readonly Pick<BotItemBotTurnRecord, 'itemUid' | 'sessionId' | 'turnId'>[]
+  ): void {
+    if (!this.readOnly && turns.length > 0) {
+      this.transaction(() => turns.forEach((turn) => closeLostBotItemTurn(this.db, turn)))
     }
   }
 

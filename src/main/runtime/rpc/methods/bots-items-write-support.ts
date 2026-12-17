@@ -25,6 +25,11 @@ import { sessionCallerOf } from '../../orchestration/addressing/orchestration-ca
 import type { RpcContext } from '../core'
 import { itemsWriter, type BotItemWriter } from './bots-items-caller'
 import { botItemsForClient } from './bots-items-waiting-compat'
+import { noteBotItemTurn, readHostRunningBotTurn } from '../../../bots/bot-item-bot-turns'
+import { withTimeout } from '../../../../shared/concurrency/promise-timeout-fallback'
+
+// A slow journal never holds a write's answer back: past this, the turn goes unkept until its next write.
+const BOT_TURN_NOTE_TIMEOUT_MS = 1_500
 
 export type BotItemWriteResult = {
   item: BotItem
@@ -81,6 +86,16 @@ export async function writeResult(
   const record = await store.get(outcome.uid)
   if (!record) {
     throw new BotItemError('not_found', 'The item is gone.')
+  }
+  if (outcome.eventId !== null) {
+    // Before `changed`: the item's Stats re-read on it and see this turn.
+    const turn = noteBotItemTurn(store, readHostRunningBotTurn, {
+      itemUid: record.uid,
+      chatId: writer.actor.chatId,
+      sessionId: writer.sessionId,
+      at: Date.now()
+    }).catch((error: unknown) => console.warn('[bots] could not keep an item bot turn', error))
+    await withTimeout(turn, BOT_TURN_NOTE_TIMEOUT_MS, undefined)
   }
   runtime.botItems.numbers.saw(record.number)
   runtime.botItems.changed([record])
