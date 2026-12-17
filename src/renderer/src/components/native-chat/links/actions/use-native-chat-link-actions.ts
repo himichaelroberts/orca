@@ -9,16 +9,15 @@ import { useAppStore } from '../../../../store/index'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { resolveNativeChatHttpLinkRouting } from './native-chat-link-target-actions'
 import { handleNativeChatWebLink } from './native-chat-web-link-actions'
-import { parsePullRequestDeepLink } from '../../../../../../shared/github/pull-request-deep-link'
 import {
-  LOCAL_EXECUTION_HOST_ID,
-  toRuntimeExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import { getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
+  parsePullRequestDeepLink,
+  pullRequestDeepLinkFromGitHubUrl
+} from '../../../../../../shared/github/pull-request-deep-link'
+import { showUnresolvedPullRequestToast } from '@/lib/work-items/github/pull-request-deep-link-open'
 import {
-  openPullRequestDeepLink,
-  showUnresolvedPullRequestToast
-} from '@/lib/work-items/github/pull-request-deep-link-open'
+  nativeChatOpenPullRequestAction,
+  openNativeChatPullRequest
+} from './native-chat-pull-request-open'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
 import {
   useNativeChatExplicitFileOpener,
@@ -86,12 +85,7 @@ export function useNativeChatLinkClick(
       const rowHref = pullRequest ? event.currentTarget.getAttribute('href') : null
       if (pullRequest) {
         // An explicit Orca link: handled here, never handed to the OS, which may route it to another Orca.
-        const opened = openPullRequestDeepLink(useAppStore.getState(), pullRequest, {
-          repoId: getRepoIdFromWorktreeId(context.worktreeId),
-          hostId: context.runtimeEnvironmentId
-            ? toRuntimeExecutionHostId(context.runtimeEnvironmentId)
-            : LOCAL_EXECUTION_HOST_ID
-        })
+        const opened = openNativeChatPullRequest(pullRequest, context)
         if (opened || !rowHref || !/^https?:/i.test(rowHref)) {
           event.preventDefault()
           if (!opened) {
@@ -112,12 +106,17 @@ export function useNativeChatLinkClick(
       const state = useAppStore.getState()
       const plainClickBehavior = nativeChatPlainLinkClickBehavior(state.settings)
       const anchor = event.currentTarget
+      // A github.com PR link still opens as a web link; its menu adds Orca's PR page as an option.
+      const webPullRequest = pullRequestDeepLinkFromGitHubUrl(route.url)
       handleNativeChatWebLink(event, route.url, {
         worktreeId: context.worktreeId,
         sourceTabId: context.sourceTabId,
         ...resolveNativeChatHttpLinkRouting(state, context.worktreeId, route.url),
         actionsEnabled: plainClickBehavior === 'actions',
         plainClickBehavior,
+        leadingSecondaryActions: webPullRequest
+          ? [nativeChatOpenPullRequestAction(webPullRequest, context)]
+          : undefined,
         restoreFocus: () =>
           (anchor.isConnected ? anchor : rootRef.current)?.focus({ preventScroll: true }),
         request

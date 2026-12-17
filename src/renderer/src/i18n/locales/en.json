@@ -34890,6 +34890,8 @@
   "pullRequestLink": {
     "unresolved": "Orca can't open {{name}}",
     "unresolvedDescription": "No project here or on a paired server has a GitHub remote for {{repo}}.",
-    "openOnGitHub": "Open on GitHub"
+    "openOnGitHub": "Open on GitHub",
+    "openInOrca": "Open in Orca",
+    "chipName": "PR #{{number}}"
   }
 }

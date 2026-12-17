@@ -54,6 +54,7 @@ export function NativeChatLinkPeek({
           key={`${source.kind}:${source.kind === 'repo' ? source.repo.id : source.authorityKey}:${href}`}
           source={source}
           link={github.link}
+          href={href}
           otherRepoFallback={githubFallback ?? (github.ownRepo ? undefined : webBody)}
           failedFallback={githubFailedFallback}
         />
