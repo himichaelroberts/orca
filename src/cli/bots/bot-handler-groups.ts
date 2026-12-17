@@ -93,6 +93,11 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
     load: async () => (await import('./bot-google-setup.js')).BOT_GOOGLE_SETUP_HANDLERS
   },
   {
+    name: 'bot-transplant',
+    keys: ['bot transplant export'],
+    load: async () => (await import('./bot-transplant.js')).BOT_TRANSPLANT_HANDLERS
+  },
+  {
     name: 'bot-composio',
     keys: ['bot composio setup', 'bot composio events'],
     load: async () => (await import('./bot-composio.js')).BOT_COMPOSIO_HANDLERS

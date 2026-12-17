@@ -6,7 +6,7 @@ import { relativePathInsideRoot } from '../../../../shared/file-access/cross-pla
 import {
   claudeProjectBucketNameBelowScope,
   mayBeHashedClaudeProjectBucketName
-} from '../../../ai-vault/scanners/claude/claude-project-dir-encoding'
+} from '../../../../shared/claude/claude-project-dir-encoding'
 import { CLAUDE_CWD_BUCKET_LAYOUT } from '../../../ai-vault/scope/session-cwd-bucket-layouts'
 import {
   cachedProjectDirCwd,
