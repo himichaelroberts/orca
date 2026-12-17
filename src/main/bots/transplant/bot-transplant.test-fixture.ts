@@ -8,6 +8,7 @@ import { ensureKeptWaitingAsks } from '../bot-item-waiting-ask-keep'
 import { migrateBotItems } from '../bot-items-schema'
 import { readOpenChatBotItems } from '../bot-items-open-chat-read'
 import { BotItemsStore } from '../bot-items-store'
+import { ensureBotItemTimelineTables } from '../bot-item-timeline-tables'
 import { BotWorkStore } from '../bot-work-store'
 
 export const BOT = 'bot-1'
@@ -85,6 +86,7 @@ export function sourceProfile(root: string) {
   const itemsDb = new SyncDatabase(join(userData, 'bot-items.sqlite'))
   migrateBotItems(itemsDb)
   ensureKeptWaitingAsks(itemsDb)
+  ensureBotItemTimelineTables(itemsDb)
   // A used profile has the open-chat index; reading it makes the table and its triggers.
   readOpenChatBotItems(itemsDb, true, 'none', ['none'], 1)
   const items = new BotItemsStore(itemsDb, false)
@@ -103,6 +105,34 @@ export function sourceProfile(root: string) {
       1_800_000_000_000
     )
   }
+  for (const { uid, owner_bot_id: owner } of itemsDb
+    .prepare('SELECT uid, owner_bot_id FROM items')
+    .all()) {
+    const itemUid = String(uid)
+    items.recordBotTurn({
+      itemUid,
+      chatId: 'chat-1',
+      sessionId: 'chat-1',
+      turnId: `turn-${owner}`,
+      startedAt: 1
+    })
+    items.recordWorkerRuns([
+      {
+        itemUid,
+        ref: `d-${owner}`,
+        dispatchId: `d-${owner}`,
+        startedAt: 2,
+        settledAt: 3,
+        fromChat: 'chat-1'
+      }
+    ])
+  }
+  items.recordChatNames([
+    { chatId: 'chat-1', title: 'Sounder Designer', home: false },
+    { chatId: 'elsewhere', title: 'Not ours', home: false }
+  ])
+  items.recordOfflineGap(1_799_000_000_000, 1_799_000_000_500)
+  items.recordOfflineGap(1_800_000_000_100, 1_800_000_000_900)
   items.dispose()
   BotWorkStore.open(join(userData, 'bot-work.sqlite')).dispose()
 
