@@ -56,6 +56,15 @@ export const BOT_ITEMS_OPS = [
   'prWatchSync',
   'prWatchForgetBot',
   'forgetBot',
+  'timeline',
+  'recordWorkerRuns',
+  'recordBotTurn',
+  'recordChatNames',
+  'chatNames',
+  'hasBotTurnsToEnd',
+  'endBotTurn',
+  'closeLostBotTurns',
+  'recordOfflineGap',
   'importTransplant'
 ] as const satisfies readonly (keyof BotItemsStore)[]
 

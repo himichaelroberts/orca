@@ -63,9 +63,17 @@ export async function readBotTransplantBundle(path: string): Promise<BotTranspla
     item_links: [],
     item_waiting_asks: [],
     open_chat_items: [],
-    bot_pr_watches: []
+    bot_pr_watches: [],
+    item_worker_runs: [],
+    item_bot_turns: [],
+    item_chat_names: [],
+    host_offline_gaps: []
   }
-  for (const table of BOT_TRANSPLANT_ITEM_TABLES) {
+  // A bundle from before a table was carried lists no file for it.
+  const listed = new Set(manifest.files.map((file) => file.path))
+  for (const table of BOT_TRANSPLANT_ITEM_TABLES.filter((name) =>
+    listed.has(`${P.botItems}/${name}.json`)
+  )) {
     items[table] = botTransplantRows(await json(`${P.botItems}/${table}.json`))
   }
   return {

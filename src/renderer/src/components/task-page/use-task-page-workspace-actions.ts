@@ -9,11 +9,9 @@ import { findGithubWorkItemWorkspaceAttachment } from '@/lib/work-items/github/g
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import {
-  getGitHubWorkItemWorkspaceSeed,
-  getGitLabWorkItemWorkspaceSeed
-} from './task-page-source-context'
+import { getGitLabWorkItemWorkspaceSeed } from './task-page-source-context'
 import { getTaskPageRepoSourceContext } from '../../lib/work-items/task-repo-source-context'
+import { openGitHubWorkItemComposer } from '@/lib/work-items/github/github-work-item-composer'
 type TaskPageWorkspaceActionsInput = Pick<TaskPageSearchActionsModel, 'repos' | 'openModal'>
 
 export function useTaskPageWorkspaceActions<Model extends TaskPageWorkspaceActionsInput>(
@@ -21,29 +19,7 @@ export function useTaskPageWorkspaceActions<Model extends TaskPageWorkspaceActio
 ) {
   const { repos, openModal } = model
   const openComposerForItem = useCallback(
-    (item: GitHubWorkItem): void => {
-      const linkedWorkItem: LinkedWorkItemSummary = {
-        provider: 'github',
-        type: item.type,
-        number: item.number,
-        title: item.title,
-        url: item.url,
-        ...(item.repoId
-          ? {
-              repoId: item.repoId
-            }
-          : {})
-      }
-      openModal('new-workspace-composer', {
-        linkedWorkItem,
-        initialGitHubWorkItem: item,
-        taskSourceContext: getTaskPageRepoSourceContext(getWorkItemRepo(repos, item), 'github'),
-        prefilledName: getGitHubWorkItemWorkspaceSeed(item),
-        initialRepoId: item.repoId,
-        enableIssueAutomation: item.type === 'issue',
-        telemetrySource: 'sidebar'
-      })
-    },
+    (item: GitHubWorkItem): void => openGitHubWorkItemComposer({ repos, openModal }, item),
     [openModal, repos]
   )
   const handleUseWorkItem = useCallback(

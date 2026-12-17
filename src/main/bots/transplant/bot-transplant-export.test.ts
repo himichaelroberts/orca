@@ -8,7 +8,7 @@ import {
   BotTransplantManifestSchema
 } from '../../../shared/bots/transplant/bot-transplant-bundle'
 import { exportBotTransplantBundle } from '../../../cli/bots/transplant/bot-transplant-export'
-import { sourceProfile, tree } from './bot-transplant.test-fixture'
+import { BOT, sourceProfile, tree } from './bot-transplant.test-fixture'
 
 const roots: string[] = []
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })))
@@ -47,6 +47,15 @@ it('copies only the chosen bot, leaves the source untouched and lists every bund
     tabbed: true,
     nativeId: 'claude-1'
   })
+  const bundleRows = (table: string): Record<string, unknown>[] =>
+    JSON.parse(readFileSync(join(out, 'bot-items', `${table}.json`), 'utf8'))
+  // Only the bot's items' time-breakdown rows, the chat names they cite, and sleeps since its first item.
+  expect(bundleRows('item_bot_turns').map((row) => row.turn_id)).toEqual([`turn-${BOT}`])
+  expect(bundleRows('item_worker_runs')).toMatchObject([
+    { dispatch_id: `d-${BOT}`, from_chat: 'chat-1' }
+  ])
+  expect(bundleRows('item_chat_names').map((row) => row.chat_id)).toEqual(['chat-1'])
+  expect(bundleRows('host_offline_gaps').map((row) => row.started_at)).toEqual([1_800_000_000_100])
   expect(manifest.symlinks).toEqual([{ path: 'home/skills-link', target: join(home, 'skills') }])
   const files = tree(out)
   delete files[BOT_TRANSPLANT_MANIFEST]

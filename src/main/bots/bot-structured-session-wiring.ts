@@ -17,7 +17,10 @@ import {
 } from '../mcp-servers/session-mcp-launch'
 import { sessionHostMcpDelivered } from '../mcp-servers/session-host-mcp-delivery'
 import { createBotTurnContext } from './bot-turn-context'
-import type { TurnEndedVerdict } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
+import type {
+  StructuredAgentSessionTurnContext,
+  TurnEndedVerdict
+} from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
 import type { BotChatJournal } from './bot-turn-rows'
 import type { BotRecentChatsSection } from './bot-recent-chats'
 import { botSessionAgent } from './bot-preamble'
@@ -68,6 +71,8 @@ export function botStructuredSessionWiring(deps: {
   lookAround: Pick<BotLookAroundStore, 'botOfLook' | 'botOfTidyUp' | 'lookTurnIsQuiet'>
   /** A turn ended: one that worked on another bot's request and left it unanswered tells that bot. */
   requestTurnEnded?: (sessionId: string, turnId: string, ended?: TurnEndedVerdict) => void
+  /** A turn ended: items it wrote to end the turn they kept, where its journal row ends it. */
+  itemTurnEnded?: StructuredAgentSessionTurnContext['turnEnded']
   /** A turn's reply is final, before work it started finishes: a group member's goes to its room. */
   turnReplied: (sessionId: string, turnId: string) => void
   /** The bots the host holds when this is installed; none when it has no store yet. */
@@ -308,6 +313,7 @@ export function botStructuredSessionWiring(deps: {
       turnEnded: (sessionId, turnId, readItems, writeNote, ended) => {
         deps.work.turnEnded(sessionId)
         deps.requestTurnEnded?.(sessionId, turnId, ended)
+        deps.itemTurnEnded?.(sessionId, turnId, readItems)
         turnContext.turnEnded?.(sessionId, turnId, readItems, writeNote)
       },
       turnReplied: deps.turnReplied
