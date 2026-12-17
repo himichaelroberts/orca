@@ -13,7 +13,7 @@ import {
 } from '../../../../../../shared/github/review-inbox/review-inbox-types'
 import {
   EMPTY_REVIEW_INBOX,
-  getReviewInbox
+  ensureReviewInbox
 } from '../../../../../github/review-inbox/review-inbox-service'
 
 export const GITHUB_REVIEW_INBOX_METHODS = [
@@ -23,7 +23,7 @@ export const GITHUB_REVIEW_INBOX_METHODS = [
     share: 'not-shared',
     params: ReviewInboxList,
     handler: async (): Promise<ReviewInboxSnapshot> =>
-      (await getReviewInbox()?.snapshot()) ?? EMPTY_REVIEW_INBOX
+      (await (await ensureReviewInbox())?.snapshot()) ?? EMPTY_REVIEW_INBOX
   }),
   defineMethod({
     name: 'github.reviewInbox.refresh',
@@ -31,7 +31,7 @@ export const GITHUB_REVIEW_INBOX_METHODS = [
     share: 'not-shared',
     params: ReviewInboxRefresh,
     handler: async (): Promise<ReviewInboxSnapshot> => {
-      const inbox = getReviewInbox()
+      const inbox = await ensureReviewInbox()
       if (!inbox) {
         return EMPTY_REVIEW_INBOX
       }
@@ -45,7 +45,7 @@ export const GITHUB_REVIEW_INBOX_METHODS = [
     share: 'not-shared',
     params: ReviewInboxMarkParams,
     handler: async (params): Promise<ReviewInboxSnapshot> => {
-      const inbox = getReviewInbox()
+      const inbox = await ensureReviewInbox()
       if (!inbox) {
         return EMPTY_REVIEW_INBOX
       }

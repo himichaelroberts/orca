@@ -12,9 +12,10 @@ import type { ReviewInboxSource } from './review-inbox-source'
 import { BotsDbWorkerClient } from '../../bots/db-worker/bots-db-worker-client'
 import { reviewInboxStoreFile } from './review-inbox-ops'
 
-// Startup is busy; the first look at GitHub can wait.
-const FIRST_POLL_DELAY_MS = 15_000
+// The first read can come as the window opens, while startup is busy; the first look at GitHub can wait.
+const FIRST_POLL_DELAY_MS = 5_000
 
+let allowed = false
 let reconciler: ReviewInboxReconciler | null = null
 let db: BotsDbWorkerClient | null = null
 let stopResume: (() => void) | null = null
@@ -37,7 +38,20 @@ async function sourceForThisRun(): Promise<{ source: ReviewInboxSource; delay: n
   return { source: createReviewInboxFixtureSource(fixture), delay: 0 }
 }
 
-export async function startReviewInbox(): Promise<void> {
+/** After the first window, in the desktop app only: reads may start the inbox from then on. */
+export function allowReviewInbox(): void {
+  allowed = true
+}
+
+/** Started by the first read, so only a computer whose Activity rail shows reviews ever polls GitHub. */
+export async function ensureReviewInbox(): Promise<ReviewInboxReconciler | null> {
+  if (allowed && !reconciler) {
+    await startReviewInbox()
+  }
+  return reconciler
+}
+
+async function startReviewInbox(): Promise<void> {
   if (reconciler) {
     return
   }
@@ -58,16 +72,13 @@ export async function startReviewInbox(): Promise<void> {
 }
 
 export function stopReviewInbox(): void {
+  allowed = false
   stopResume?.()
   stopResume = null
   reconciler?.stop()
   reconciler = null
   db?.dispose()
   db = null
-}
-
-export function getReviewInbox(): ReviewInboxReconciler | null {
-  return reconciler
 }
 
 /** A trigger delivery, a wake or a click: poll soon. Never throws. */

@@ -274,19 +274,19 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
   })
   // Offer a restart once the bundle on disk stops matching this process, before a lazy chunk fails.
   startInstalledBundleReplacedWatch(WORKTREE_TRASH_SWEEP_FALLBACK_MS)
-  startReviewInboxAfterFirstWindow(WORKTREE_TRASH_SWEEP_FALLBACK_MS)
+  allowReviewInboxAfterFirstWindow(WORKTREE_TRASH_SWEEP_FALLBACK_MS)
 }
 
-/** GitHub review requests for the Activity inbox, polled with this computer's gh logins. */
-function startReviewInboxAfterFirstWindow(fallbackMs: number): void {
+/** GitHub review requests for the Activity inbox, polled with this computer's gh logins once Activity reads them. */
+function allowReviewInboxAfterFirstWindow(fallbackMs: number): void {
   if (state.isServeMode) {
     return
   }
   runAfterFirstWindowShown(() => {
     void import('../github/review-inbox/review-inbox-service')
-      .then(({ startReviewInbox, stopReviewInbox }) => {
+      .then(({ allowReviewInbox, stopReviewInbox }) => {
         app.once('will-quit', stopReviewInbox)
-        return startReviewInbox()
+        allowReviewInbox()
       })
       .catch((error: unknown) => console.warn('[review-inbox] Could not start:', error))
   }, fallbackMs)
