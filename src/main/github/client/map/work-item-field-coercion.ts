@@ -1,4 +1,5 @@
 import type {
+  GitHubRequestedReviewer,
   PRMergeableState,
   PRReviewDecision
 } from '../../../../shared/github/pull-requests/pull-request-types'
@@ -126,6 +127,88 @@ export function usersFromUnknown(
     }
   }
   return users
+}
+
+function nonEmptyString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+/**
+ * A team from any of GitHub's shapes: GraphQL `{ slug, organization { login } }`, gh's JSON
+ * `{ slug: 'org/slug' }`, or REST's `requested_teams` entry `{ slug }` (org: the repo's owner).
+ */
+function teamFromUnknown(
+  raw: Record<string, unknown>,
+  defaultOrg: string | null
+): GitHubRequestedReviewer | null {
+  const rawSlug = nonEmptyString(raw.slug)
+  if (!rawSlug) {
+    return null
+  }
+  const [qualifiedOrg, qualifiedSlug] = rawSlug.includes('/')
+    ? rawSlug.split('/', 2)
+    : ['', rawSlug]
+  const organization = raw.organization
+  const orgLogin =
+    typeof organization === 'object' && organization !== null && 'login' in organization
+      ? organization.login
+      : undefined
+  const org =
+    qualifiedOrg ||
+    nonEmptyString(orgLogin) ||
+    nonEmptyString(raw.org) ||
+    (defaultOrg?.trim() ?? '')
+  const slug = qualifiedSlug?.trim() ?? ''
+  if (!org || !slug) {
+    return null
+  }
+  return {
+    kind: 'team',
+    org,
+    slug,
+    login: `${org}/${slug}`,
+    name: typeof raw.name === 'string' ? raw.name : null,
+    avatarUrl: ''
+  }
+}
+
+function requestedReviewerFromUnknown(
+  value: unknown,
+  defaultOrg: string | null
+): GitHubRequestedReviewer | null {
+  if (typeof value !== 'object' || value === null) {
+    return userFromUnknown(value)
+  }
+  const raw = value as Record<string, unknown>
+  if (raw.__typename === 'Team' || (raw.login === undefined && raw.slug !== undefined)) {
+    return teamFromUnknown(raw, defaultOrg)
+  }
+  return userFromUnknown(raw)
+}
+
+/**
+ * Requested reviewers, people and teams, from a list of reviewers or of `{ requestedReviewer }`
+ * nodes. `defaultOrg` names the org of a REST team entry, which carries only its slug.
+ */
+export function requestedReviewersFromUnknown(
+  value: unknown,
+  defaultOrg: string | null = null
+): GitHubRequestedReviewer[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+  const reviewers: GitHubRequestedReviewer[] = []
+  for (const entry of value) {
+    const nested =
+      typeof entry === 'object' && entry !== null && 'requestedReviewer' in entry
+        ? entry.requestedReviewer
+        : entry
+    const reviewer = requestedReviewerFromUnknown(nested, defaultOrg)
+    if (reviewer) {
+      reviewers.push(reviewer)
+    }
+  }
+  return reviewers
 }
 
 export function latestReviewsFromUnknown(

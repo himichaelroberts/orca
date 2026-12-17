@@ -109,6 +109,14 @@ export type GitHubAssignableUser = {
   avatarUrl: string
 }
 
+/**
+ * A PR's requested reviewer: a person (or bot), or a team. A team's `login` is `org/slug`, the form
+ * `gh pr edit --add-reviewer` takes and GitHub shows, so code that only reads `login` still works.
+ */
+export type GitHubRequestedReviewer =
+  | (GitHubAssignableUser & { kind?: 'user' })
+  | (GitHubAssignableUser & { kind: 'team'; org: string; slug: string })
+
 export type ProviderCheckSummary = {
   state: 'success' | 'failure' | 'pending' | 'neutral' | 'none'
   total: number

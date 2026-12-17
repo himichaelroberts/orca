@@ -18,7 +18,7 @@ import { detectRepositoryMergeMetadata } from './../detect/repository-merge-meta
 import { getCachedGitHubPRStackSummary } from './../lookup/pr-stack-summary-cache'
 import {
   WORK_ITEM_PR_DETAIL_JSON_FIELDS,
-  usersFromUnknown,
+  requestedReviewersFromUnknown,
   latestReviewsFromUnknown,
   type MainWorkItem
 } from './../map/work-item-field-coercion'
@@ -106,7 +106,7 @@ export async function fetchPullRequestReviewFields(
     const item = JSON.parse(stdout) as Record<string, unknown>
     return {
       ...(item.reviewRequests !== undefined
-        ? { reviewRequests: usersFromUnknown(item.reviewRequests) }
+        ? { reviewRequests: requestedReviewersFromUnknown(item.reviewRequests) }
         : {}),
       ...(item.latestReviews !== undefined
         ? { latestReviews: latestReviewsFromUnknown(item.latestReviews) }

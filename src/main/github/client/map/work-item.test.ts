@@ -3,7 +3,7 @@ import {
   matchesGitHubWorkItemTarget,
   resolveGitHubWorkItemTarget
 } from '../../../../shared/github/work-items/work-item-target'
-import { mapIssueWorkItem } from './work-item'
+import { mapIssueWorkItem, mapPullRequestWorkItem } from './work-item'
 
 const issue = {
   number: 5,
@@ -25,5 +25,47 @@ describe('mapIssueWorkItem', () => {
       undefined
     )
     expect(mapIssueWorkItem(issue, { owner: 'o', repo: 'r' }).apiHost).toBe(undefined)
+  })
+})
+
+describe('mapPullRequestWorkItem reviewers', () => {
+  const team = { kind: 'team', org: 'acme', slug: 'platform', login: 'acme/platform' }
+  const pr = { number: 9, title: 't', state: 'OPEN', url: 'https://github.com/acme/web/pull/9' }
+  const repo = { owner: 'acme', repo: 'web' }
+
+  it('keeps team requests from every shape GitHub sends', () => {
+    const shapes = [
+      // GraphQL search and preview nodes
+      {
+        reviewRequests: [
+          { requestedReviewer: { __typename: 'User', login: 'dana', avatarUrl: 'a' } },
+          {
+            requestedReviewer: {
+              __typename: 'Team',
+              slug: 'platform',
+              name: 'Platform',
+              organization: { login: 'acme' }
+            }
+          }
+        ]
+      },
+      // gh pr view --json reviewRequests
+      {
+        reviewRequests: [
+          { __typename: 'User', login: 'dana' },
+          { __typename: 'Team', name: 'Platform', slug: 'acme/platform' }
+        ]
+      },
+      // REST pulls: teams carry only their slug; the org is the repo's owner
+      {
+        requested_reviewers: [{ login: 'dana' }],
+        requested_teams: [{ slug: 'platform', name: 'Platform' }]
+      }
+    ]
+    for (const shape of shapes) {
+      const reviewers = mapPullRequestWorkItem({ ...pr, ...shape }, repo).reviewRequests ?? []
+      expect(reviewers.map((reviewer) => reviewer.login)).toEqual(['dana', 'acme/platform'])
+      expect(reviewers[1]).toMatchObject(team)
+    }
   })
 })
