@@ -33,7 +33,9 @@ async function readInstructions(path: string): Promise<FileRead> {
   try {
     entry = await lstat(path)
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'absent' : 'failed'
+    return error instanceof Error && 'code' in error && error.code === 'ENOENT'
+      ? 'absent'
+      : 'failed'
   }
   if (!entry.isFile() || entry.size > MAX_INSTRUCTIONS_BYTES) {
     return 'refused'

@@ -18,7 +18,7 @@ async function project(id: string, name: string, instructions?: string): Promise
     await mkdir(join(path, '.agents'), { recursive: true })
     await writeFile(join(path, '.agents', 'INSTRUCTIONS.md'), instructions)
   }
-  return { id, path, displayName: name } as Repo
+  return { id, path, displayName: name, badgeColor: '#737373', addedAt: 1 }
 }
 
 describe('preamble order', () => {
@@ -84,10 +84,13 @@ describe('readBotSharedBundles', () => {
     const earlier = await project('earlier', 'Rules', 'Be brief.')
     const skillsOnly = await project('skills', 'Skills only')
     const empty = await project('empty', 'Empty', '  \n')
-    const remote = { ...(await project('remote', 'Remote', 'x')), executionHostId: 'ssh:box' }
+    const remote: Repo = {
+      ...(await project('remote', 'Remote', 'x')),
+      executionHostId: 'ssh:box'
+    }
     const read = await readBotSharedBundles(
       { skillProjects: ['earlier', 'skills', 'later', 'empty', 'remote', 'gone'] },
-      [later, earlier, skillsOnly, empty, remote as Repo]
+      [later, earlier, skillsOnly, empty, remote]
     )
     expect(read.failed).toBe(false)
     expect(read.bundles.map((b) => [b.repoId, b.name, b.text])).toEqual([

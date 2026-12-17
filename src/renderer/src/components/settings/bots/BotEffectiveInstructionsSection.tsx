@@ -37,27 +37,29 @@ function useEffectiveInstructions(bot: BotRef): Read {
 
 function SectionRow({ section }: { section: BotInstructionSection }): React.JSX.Element {
   return (
-    <Collapsible data-inset-row="">
-      <CollapsibleTrigger variant="row" className="px-3">
-        <span className="flex shrink-0 items-center gap-2">
-          <ChevronRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" />
-          <span>{section.label}</span>
-        </span>
-        {section.path ? (
-          <span
-            className="min-w-0 flex-1 truncate text-right font-mono text-2xs font-normal text-muted-foreground"
-            title={section.path}
-          >
-            {section.path}
+    <div data-inset-row="" className="px-3">
+      <Collapsible>
+        <CollapsibleTrigger variant="row">
+          <span className="flex shrink-0 items-center gap-2">
+            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" />
+            <span>{section.label}</span>
           </span>
-        ) : null}
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <pre className="mx-3 mb-2.5 scrollbar-sleek max-h-80 overflow-auto rounded-md bg-foreground/[0.045] p-2 font-mono text-2xs leading-[17px] whitespace-pre-wrap dark:bg-background/50">
-          {section.text}
-        </pre>
-      </CollapsibleContent>
-    </Collapsible>
+          {section.path ? (
+            <span
+              className="min-w-0 flex-1 truncate text-right font-mono text-2xs font-normal text-muted-foreground"
+              title={section.path}
+            >
+              {section.path}
+            </span>
+          ) : null}
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <pre className="mb-2.5 scrollbar-sleek max-h-80 overflow-auto rounded-md bg-foreground/[0.045] p-2 font-mono text-2xs leading-[17px] whitespace-pre-wrap dark:bg-background/50">
+            {section.text}
+          </pre>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
   )
 }
 
@@ -120,8 +122,8 @@ export function BotEffectiveInstructionsSection({ bot }: { bot: BotRef }): React
         </SettingsInsetGroup>
       ) : null}
       <SettingsInsetGroup title={t('settings.bots.instructions.sections', 'Sections')}>
-        {sections.map((section, index) => (
-          <SectionRow key={`${section.source}-${index}`} section={section} />
+        {sections.map((section) => (
+          <SectionRow key={`${section.source}\n${section.label}`} section={section} />
         ))}
       </SettingsInsetGroup>
     </div>
