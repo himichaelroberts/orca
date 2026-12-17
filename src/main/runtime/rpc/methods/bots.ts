@@ -32,6 +32,7 @@ import { BOT_CHATS_METHODS, botChatsSummary, readBotChatsNow } from './bots-chat
 import { BOT_ASKS_METHOD } from './bots-asks'
 import { BOT_CHAT_TREE_METHODS } from './bots-chat-tree'
 import { BOT_MEMORY_METHODS } from './bots-memory'
+import { BOT_INSTRUCTIONS_METHODS } from './bots-instructions'
 import { BOT_KICKOFF_METHODS } from './bots-kickoff'
 import { newHomeChatOf } from './bots-caller-home'
 import { createChatOrcaSessionIdResolver } from '../../orchestration/addressing/session-lineage/canonical-orca-session-id'
@@ -184,6 +185,7 @@ export const BOT_METHODS = [
   BOT_ASKS_METHOD,
   ...BOT_CHAT_TREE_METHODS,
   ...BOT_MEMORY_METHODS,
+  ...BOT_INSTRUCTIONS_METHODS,
   defineMethod({
     name: 'bots.update',
     permission: 'workspace',

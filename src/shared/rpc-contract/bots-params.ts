@@ -82,6 +82,15 @@ export const BotMemoryForget = lazyZodSchema(() =>
   })
 )
 
+/** A bot's effective instructions; from a bot's own chat with no botId, that bot's. */
+export const BotInstructionsRead = lazyZodSchema(() => BotChatReset)
+
+/** Link or unlink a project for a bot's skills and shared instructions, by repo selector (id, name
+ *  or path, as `--repo` takes); from a bot's own chat with no botId, that bot's. */
+export const BotSkillProjectLink = lazyZodSchema(() =>
+  BotChatReset.extend({ project: requiredString('Missing --project') })
+)
+
 /** From Settings: a new fact, or `fact` (its words as they are) reworded to `text`. */
 export const BotMemoryEdit = lazyZodSchema(() =>
   BotChat.extend({

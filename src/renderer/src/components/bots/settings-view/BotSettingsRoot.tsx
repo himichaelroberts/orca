@@ -9,6 +9,7 @@ import {
   Laptop,
   Moon,
   Plug,
+  ScrollText,
   Server,
   Share2,
   Shield,
@@ -152,6 +153,12 @@ function SoulAndMemoryGroup({
         value={memoryValue(topicFiles)}
         page="memory"
         onOpen={() => open('memory')}
+      />
+      <SettingsInsetRow
+        icon={<ScrollText />}
+        title={t('settings.bots.instructions.title', 'Effective instructions')}
+        page="instructions"
+        onOpen={() => open('instructions')}
       />
     </SettingsInsetGroup>
   )

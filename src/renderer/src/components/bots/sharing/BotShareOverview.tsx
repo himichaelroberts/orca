@@ -176,9 +176,19 @@ export function BotShareOverview({ ctx }: { ctx: BotShareContext }): React.JSX.E
     available.soulLines === 1
       ? t('bots.share.oneLine', '1 line')
       : t('bots.share.lines', '{{count}} lines', { count: available.soulLines })
+  const linksProjects = (ctx.bot.skillProjects ?? []).length > 0
   return (
     <>
-      <SettingsInsetGroup>
+      <SettingsInsetGroup
+        foot={
+          linksProjects
+            ? t(
+                'bots.share.linkedProjectsCopied',
+                'Skills from linked projects are copied into the share and don’t stay in sync. Linked projects’ shared instructions (.agents/INSTRUCTIONS.md) aren’t included; whoever gets the bot links their own.'
+              )
+            : undefined
+        }
+      >
         <PartRow
           icon={<Smile />}
           title={t('bots.share.soul', 'Soul')}

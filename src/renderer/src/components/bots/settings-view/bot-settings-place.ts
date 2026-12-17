@@ -15,6 +15,7 @@ export type BotSettingsPage =
   | 'who-can-ask'
   | 'tools'
   | 'skills'
+  | 'instructions'
   | 'sharing'
 
 export type BotSettingsHost = 'panel' | 'page'
@@ -74,6 +75,8 @@ export function botSettingsPageTitle(page: BotSettingsPage): string {
       return translate('settings.bots.tools.title', 'Tools')
     case 'skills':
       return translate('settings.bots.skills.title', 'Skills')
+    case 'instructions':
+      return translate('settings.bots.instructions.title', 'Effective instructions')
     case 'sharing':
       return translate('bots.settingsView.sharing', 'Sharing')
   }

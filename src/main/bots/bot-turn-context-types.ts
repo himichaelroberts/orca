@@ -2,6 +2,7 @@ import type { StructuredAgentSessionTurnContext } from '../native-chat/agent-ses
 import type { AgentJournalTurnOpenerRows } from '../../shared/agent-session/journal/agent-session-journal-turn-opener'
 import type { BotHomeFiles } from './bot-preamble'
 import type { BotLaunchedRules } from './bot-turn-rules-update'
+import type { BotSharedBundle } from '../../shared/bots/bot-shared-instructions'
 
 export type BotTurnContext = StructuredAgentSessionTurnContext & {
   /** The session's agent started; `delivered` when its instructions carried these files, `resumed`
@@ -14,6 +15,12 @@ export type BotTurnContext = StructuredAgentSessionTurnContext & {
     delivered: boolean,
     rules: BotLaunchedRules,
     resumed: boolean
+  ) => void
+  /** The launch's linked instruction bundles; `delivered` when its instructions carried them. */
+  sharedLaunched: (
+    sessionId: string,
+    bundles: readonly BotSharedBundle[],
+    delivered: boolean
   ) => void
   /** The launch's linked-skills section; `delivered` when its instructions carried it. */
   linkedSkillsLaunched: (sessionId: string, section: string | null, delivered: boolean) => void

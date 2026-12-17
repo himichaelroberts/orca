@@ -2270,7 +2270,23 @@
       },
       "noDiscordBots": "No bots on Discord yet",
       "noTelegramBots": "No bots on Telegram yet",
-      "noLarkBots": "No bots on Feishu / Lark yet"
+      "noLarkBots": "No bots on Feishu / Lark yet",
+      "instructions": {
+        "title": "Effective instructions",
+        "loading": "Reading instructions…",
+        "failed": "Couldn’t read the instructions from the bot’s computer.",
+        "about": "What a new chat is told, in order. Each linked project’s {{file}} comes before SOUL.md; SOUL.md wins over a shared bundle and a later bundle over an earlier one. Running chats get edits on their next turn.",
+        "conflicts": "Possible conflicts",
+        "linked": "Linked projects",
+        "sections": "Sections",
+        "sameHeading": "Shared: {{bundle}} › “{{heading}}”: SOUL.md repeats the heading “{{soulHeading}}”. SOUL.md wins; drop one copy so they can’t drift.",
+        "similarText": "Shared: {{bundle}} › “{{heading}}”: SOUL.md’s “{{soulHeading}}” says nearly the same thing. SOUL.md wins; drop one copy so they can’t drift.",
+        "statusLoaded": "{{name}}: loaded",
+        "statusNone": "{{name}}: no {{file}}",
+        "statusRemote": "{{name}}: on another computer; bots load only local projects",
+        "statusMissing": "{{name}}: no longer a project in Orca",
+        "statusUnreadable": "{{name}}: {{file}} could not be read (a link, too large, or unreadable)"
+      }
     },
     "windowMaterial": {
       "description": "What shows behind translucent terminals. Requires restart.",
@@ -32668,7 +32684,8 @@
         "ownWorkspace": "You get your own chats, terminals and browser tabs on {{owner}}’s computer, using {{owner}}’s accounts.",
         "everyoneSeesChats": "Everyone with access sees all of {{name}}’s chats.",
         "pausesThere": "It pauses while that computer is off."
-      }
+      },
+      "linkedProjectsCopied": "Skills from linked projects are copied into the share and don’t stay in sync. Linked projects’ shared instructions (.agents/INSTRUCTIONS.md) aren’t included; whoever gets the bot links their own."
     },
     "apps": {
       "close": "Close",
