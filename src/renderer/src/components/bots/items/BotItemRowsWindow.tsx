@@ -13,12 +13,12 @@ import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemsDocumentHidden, type BotItemsViewport } from './bot-items-viewport'
 import {
   DEFAULT_ROW_SIZES,
-  mixedGeometry,
   NO_ROW_SIZES_KNOWN,
   readMissingRowSizes,
   readRowSizeEnvironment,
-  uniformGeometry
+  rowsGeometry
 } from './bot-item-rows-geometry'
+import { useExpandedRows } from './use-bot-item-expanded-rows'
 import { focusFellToNothing } from '../use-needs-you-focus'
 import {
   bandOf,
@@ -57,6 +57,7 @@ export function BotItemRowsWindow({
   viewport,
   label,
   renderRow,
+  expanded,
   backUid,
   onBackFocused,
   disabled = false
@@ -70,6 +71,8 @@ export function BotItemRowsWindow({
   label: string
   /** `tabbable`: the row is in the Tab order. */
   renderRow: (item: BotItem, tabbable: boolean) => React.ReactNode
+  /** Rows drawn unfolded, by uid: always drawn, each as tall as it is measured. */
+  expanded?: ReadonlySet<string>
   /** Back's row: drawn until it has focus, then `onBackFocused`. */
   backUid: string | null
   onBackFocused: () => void
@@ -93,17 +96,13 @@ export function BotItemRowsWindow({
     [items, placed]
   )
   const [sizes, setSizes] = useState(DEFAULT_ROW_SIZES)
+  const unfolded = useExpandedRows(items, expanded)
+  const { expandedIndexes, extraOf } = unfolded
   const sizesKnown = useRef(NO_ROW_SIZES_KNOWN)
   const sizesEnvironment = useRef<string | null>(null)
   const geometry = useMemo(
-    () =>
-      tallKey.includes('1')
-        ? mixedGeometry(
-            [...tallKey].map((flag) => flag === '1'),
-            sizes
-          )
-        : uniformGeometry(count, sizes),
-    [count, tallKey, sizes]
+    () => rowsGeometry(tallKey, count, sizes, extraOf),
+    [count, tallKey, sizes, extraOf]
   )
   const indexOf = useMemo(() => indexOfPicks(items), [items])
   // This group's height changing (rows becoming one or two lines with the count unchanged) moves the
@@ -173,9 +172,10 @@ export function BotItemRowsWindow({
         : { sizes, known: sizesKnown.current }
     const read = found.sizes
     sizesKnown.current = found.known
+    const extrasChange = element ? unfolded.measure(element, read) : null
     const rangeUnchanged = sameWindowRange(windowRange, items, next.start, next.end)
     // An unchanged range over the same rows (most scroll frames) updates nothing.
-    if (read === sizes && rangeUnchanged) {
+    if (read === sizes && rangeUnchanged && !extrasChange) {
       return null
     }
     // New heights re-position the rows, which measures again.
@@ -183,6 +183,7 @@ export function BotItemRowsWindow({
       if (read !== sizes) {
         setSizes(read)
       }
+      extrasChange?.()
       if (!rangeUnchanged) {
         setRange({ ...next, band: bandOf(items, next.start, next.end) })
       }
@@ -213,7 +214,7 @@ export function BotItemRowsWindow({
     if (!all && !botItemsDocumentHidden()) {
       measure()
     }
-  }, [all, count, geometry, measure])
+  }, [all, count, geometry, measure, expandedIndexes, unfolded.content])
   // A short group's band follows its rows (at most 50, no layout read), so crossing 50 carries them.
   useLayoutEffect(() => {
     if (all) {
@@ -320,10 +321,10 @@ export function BotItemRowsWindow({
   const rowsTakeFocus = disabled && !all
   const pinned = useMemo(
     () =>
-      [tabStop, focusedIndex, targetIndex, backIndex].filter(
+      [tabStop, focusedIndex, targetIndex, backIndex, ...expandedIndexes].filter(
         (index) => index >= 0 && index < count && (index < range.start || index >= range.end)
       ),
-    [tabStop, focusedIndex, targetIndex, backIndex, count, range]
+    [tabStop, focusedIndex, targetIndex, backIndex, expandedIndexes, count, range]
   )
   const drawn = useMemo(() => {
     const indexes = new Set([...pinned, ...carried])
@@ -407,6 +408,7 @@ export function BotItemRowsWindow({
                 data-bot-item-index={index}
                 data-bot-item-row={item.uid}
                 data-bot-item-tall={tallKey[index] === '1' ? '' : undefined}
+                data-bot-item-expanded={expanded?.has(item.uid) ? '' : undefined}
                 tabIndex={rowsTakeFocus ? (index === tabStop ? 0 : -1) : undefined}
                 className="pb-0.5"
                 ref={

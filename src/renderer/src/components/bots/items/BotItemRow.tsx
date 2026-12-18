@@ -18,6 +18,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { botItemQuestionLine } from '../../../../../shared/bots/bot-item-ask'
 import { structuralValuesEqual } from '../../../../../shared/collections/structural-value-equality'
 import { BotRowHoverCard } from '../BotPanelRow'
+import { BotItemDisclosure, BotItemExpandedPanel } from './BotItemExpandedPanel'
 import { BotItemNumberColumn } from './BotItemNumberColumn'
 import { BotItemRowFace } from './BotItemRowFace'
 import { BotItemStatusIcon } from './BotItemStatusIcon'
@@ -49,6 +50,9 @@ type BotItemRowProps = {
   tabbable?: boolean
   /** Announced as a list item itself; false when its window's slot is the item. */
   listItem?: boolean
+  /** Unfolded below its line, its pull request first; absent where rows don't expand. */
+  expanded?: boolean
+  onExpand?: (item: BotItem, expanded: boolean) => void
 }
 
 type ItemFieldEqual = (a: BotItem, b: BotItem, now: number) => boolean
@@ -116,7 +120,11 @@ function sameRowProps(prev: BotItemRowProps, next: BotItemRowProps): boolean {
   return (
     keys.length === Object.keys(before).length &&
     keys.every((key) =>
-      key === 'item' ? sameItem(prev.item, next.item, next.now) : Object.is(before[key], after[key])
+      key === 'item'
+        ? sameItem(prev.item, next.item, next.now) &&
+          // Its expanded panel shows its links' PRs, which a fresh read can change.
+          (!next.expanded || structuralValuesEqual(prev.item.links, next.item.links))
+        : Object.is(before[key], after[key])
     )
   )
 }
@@ -138,7 +146,9 @@ function BotItemRowView({
   place = null,
   person = null,
   tabbable = true,
-  listItem = true
+  listItem = true,
+  expanded = false,
+  onExpand
 }: BotItemRowProps): React.JSX.Element {
   const intlLocale = useIntlLocale()
   const t = useTranslate()
@@ -156,6 +166,7 @@ function BotItemRowView({
       : null
   const hasHoverCard = Boolean(question || waitingCard || wait)
   const questionId = useId()
+  const panelId = useId()
   const checkbox = selecting || selected
   const { rowRef, triggerRef, ...menu } = useMenuPointerExitClose<
     HTMLDivElement,
@@ -163,184 +174,201 @@ function BotItemRowView({
   >()
   return (
     <div
-      ref={rowRef}
       role={listItem ? 'listitem' : undefined}
       data-bot-item={item.number}
-      className={cn(
-        'group/item relative flex min-w-0 items-start gap-2 rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent has-[[aria-expanded=true]]:bg-accent has-[[data-state=open]]:bg-accent',
-        selected && 'bg-accent'
-      )}
+      data-bot-item-expanded={expanded ? '' : undefined}
+      className={cn('min-w-0 rounded-sm', expanded && 'bg-accent/40')}
     >
-      <span className="group/check flex h-5 w-4 shrink-0 items-center justify-center">
-        <span className={cn('flex', checkbox ? 'hidden' : 'group-hover/check:hidden')}>
-          <BotItemStatusIcon status={item.status} stale={stale || snoozed} />
-        </span>
-        <Checkbox
-          tabIndex={tabbable ? undefined : -1}
-          aria-label={t('bots.items.row.select', 'Select {{title}}', { title: item.title })}
-          checked={selected}
-          className={cn('size-3.5', !checkbox && 'hidden group-hover/check:flex')}
-          onClick={(event) => {
-            event.preventDefault()
-            onSelect(item, !selected, event.shiftKey)
-          }}
-        />
-      </span>
-      {face ? <BotItemRowFace bot={face} /> : null}
-      <BotRowHoverCard
-        card={
-          question ? (
-            <BotItemQuestionCard title={item.title} question={question} />
-          ) : waitingCard ? (
-            <>
-              <p className="font-medium text-foreground">{waitingCard.heading}</p>
-              {waitingCard.note ? (
-                <p className="mt-1 text-muted-foreground">{waitingCard.note}</p>
-              ) : null}
-            </>
-          ) : wait ? (
-            <>
-              <p className="font-medium text-foreground">{item.title}</p>
-              <p className="mt-1 text-muted-foreground">{wait.text}</p>
-            </>
-          ) : null
-        }
+      <div
+        ref={rowRef}
+        className={cn(
+          // The disclosure's aria-expanded is not a menu held open: only menus pin the row's actions.
+          'group/item relative flex min-w-0 items-start gap-2 rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent has-[[aria-haspopup][aria-expanded=true]]:bg-accent has-[[data-state=open]]:bg-accent',
+          selected && 'bg-accent'
+        )}
       >
-        <button
-          type="button"
-          data-bot-item-open=""
-          tabIndex={tabbable ? undefined : -1}
-          title={hasHoverCard ? undefined : item.title}
-          aria-describedby={hasHoverCard ? questionId : undefined}
-          className="min-w-0 flex-1 cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          onClick={() => onAction(item, { kind: 'open' })}
-        >
-          <span className="flex min-w-0 items-start">
-            <BotItemNumberColumn number={item.number} />
-            <span className="min-w-0 flex-1">
-              <span className="flex min-w-0 items-center gap-2">
-                <span
-                  className={cn(
-                    'min-w-0 flex-1 truncate text-[13px] leading-5',
-                    closed ? 'text-muted-foreground' : 'text-foreground'
-                  )}
-                >
-                  {item.title}
-                </span>
-                {/* Only open rows have hover actions, so only they give the age up to them. */}
-                <span
-                  className={cn(
-                    'flex shrink-0 items-center gap-2',
-                    !closed &&
-                      'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-expanded=true]]/item:invisible'
-                  )}
-                >
-                  {unseen ? (
-                    <span aria-hidden className="size-1.5 rounded-full bg-foreground" />
-                  ) : null}
-                  {person ? (
-                    <span className="max-w-28 truncate text-xs text-muted-foreground">
-                      {person}
-                    </span>
-                  ) : null}
-                  {snoozed && item.snoozedUntil !== null ? (
-                    <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                      {t('bots.items.snooze.rowUntil', 'until {{when}}', {
-                        when: formatBotItemSnoozeTime(item.snoozedUntil, now)
-                      })}
-                    </span>
-                  ) : (
-                    <span className="text-xs tabular-nums text-muted-foreground @max-[284px]:hidden">
-                      {formatUiShortTimeAgo(botItemActivityAt(item, now), intlLocale, now)}
-                    </span>
-                  )}
-                </span>
-              </span>
-              {/* A group's list names the chat a row is from on a quiet second line. */}
-              {place ? (
-                <span className="block truncate text-xs leading-4 text-muted-foreground">
-                  {place}
-                </span>
-              ) : null}
-            </span>
+        {onExpand ? (
+          <BotItemDisclosure
+            expanded={expanded}
+            panelId={panelId}
+            tabbable={tabbable}
+            onToggle={() => onExpand(item, !expanded)}
+          />
+        ) : null}
+        <span className="group/check flex h-5 w-4 shrink-0 items-center justify-center">
+          <span className={cn('flex', checkbox ? 'hidden' : 'group-hover/check:hidden')}>
+            <BotItemStatusIcon status={item.status} stale={stale || snoozed} />
           </span>
-        </button>
-      </BotRowHoverCard>
-      {hasHoverCard ? (
-        <span id={questionId} hidden>
-          {question
-            ? question.text
-            : waitingCard
-              ? waitingCard.note
-                ? `${waitingCard.heading}. ${waitingCard.note}`
-                : waitingCard.heading
-              : wait?.text}
+          <Checkbox
+            tabIndex={tabbable ? undefined : -1}
+            aria-label={t('bots.items.row.select', 'Select {{title}}', { title: item.title })}
+            checked={selected}
+            className={cn('size-3.5', !checkbox && 'hidden group-hover/check:flex')}
+            onClick={(event) => {
+              event.preventDefault()
+              onSelect(item, !selected, event.shiftKey)
+            }}
+          />
         </span>
-      ) : null}
-      {closed ? null : (
-        // Keep actions in the tab order so focus can move from the title to an action.
-        <span
-          className={cn(
-            BOT_ITEM_ROW_ACTION_OVERLAY,
-            'pointer-events-none flex gap-0.5 opacity-0 group-has-[:focus-visible]/item:pointer-events-auto group-has-[:focus-visible]/item:opacity-100 group-hover/item:pointer-events-auto group-hover/item:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100'
-          )}
+        {face ? <BotItemRowFace bot={face} /> : null}
+        <BotRowHoverCard
+          card={
+            question ? (
+              <BotItemQuestionCard title={item.title} question={question} />
+            ) : waitingCard ? (
+              <>
+                <p className="font-medium text-foreground">{waitingCard.heading}</p>
+                {waitingCard.note ? (
+                  <p className="mt-1 text-muted-foreground">{waitingCard.note}</p>
+                ) : null}
+              </>
+            ) : wait ? (
+              <>
+                <p className="font-medium text-foreground">{item.title}</p>
+                <p className="mt-1 text-muted-foreground">{wait.text}</p>
+              </>
+            ) : null
+          }
         >
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost-on-accent"
-                size="icon-xs"
-                aria-label={doneLabel}
-                tabIndex={tabbable ? undefined : -1}
-                onClick={() => onAction(item, { kind: 'done' })}
-              >
-                <Check className="size-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={4}>
-              {doneLabel}
-            </TooltipContent>
-          </Tooltip>
-          <DropdownMenu open={menu.open} onOpenChange={menu.onOpenChange}>
+          <button
+            type="button"
+            data-bot-item-open=""
+            tabIndex={tabbable ? undefined : -1}
+            title={hasHoverCard ? undefined : item.title}
+            aria-describedby={hasHoverCard ? questionId : undefined}
+            className="min-w-0 flex-1 cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            onClick={() => onAction(item, { kind: 'open' })}
+          >
+            <span className="flex min-w-0 items-start">
+              <BotItemNumberColumn number={item.number} />
+              <span className="min-w-0 flex-1">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={cn(
+                      'min-w-0 flex-1 truncate text-[13px] leading-5',
+                      closed ? 'text-muted-foreground' : 'text-foreground'
+                    )}
+                  >
+                    {item.title}
+                  </span>
+                  {/* Only open rows have hover actions, so only they give the age up to them. */}
+                  <span
+                    className={cn(
+                      'flex shrink-0 items-center gap-2',
+                      !closed &&
+                        'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-haspopup][aria-expanded=true]]/item:invisible'
+                    )}
+                  >
+                    {unseen ? (
+                      <span aria-hidden className="size-1.5 rounded-full bg-foreground" />
+                    ) : null}
+                    {person ? (
+                      <span className="max-w-28 truncate text-xs text-muted-foreground">
+                        {person}
+                      </span>
+                    ) : null}
+                    {snoozed && item.snoozedUntil !== null ? (
+                      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                        {t('bots.items.snooze.rowUntil', 'until {{when}}', {
+                          when: formatBotItemSnoozeTime(item.snoozedUntil, now)
+                        })}
+                      </span>
+                    ) : (
+                      <span className="text-xs tabular-nums text-muted-foreground @max-[284px]:hidden">
+                        {formatUiShortTimeAgo(botItemActivityAt(item, now), intlLocale, now)}
+                      </span>
+                    )}
+                  </span>
+                </span>
+                {/* A group's list names the chat a row is from on a quiet second line. */}
+                {place ? (
+                  <span className="block truncate text-xs leading-4 text-muted-foreground">
+                    {place}
+                  </span>
+                ) : null}
+              </span>
+            </span>
+          </button>
+        </BotRowHoverCard>
+        {hasHoverCard ? (
+          <span id={questionId} hidden>
+            {question
+              ? question.text
+              : waitingCard
+                ? waitingCard.note
+                  ? `${waitingCard.heading}. ${waitingCard.note}`
+                  : waitingCard.heading
+                : wait?.text}
+          </span>
+        ) : null}
+        {closed ? null : (
+          // Keep actions in the tab order so focus can move from the title to an action.
+          <span
+            className={cn(
+              BOT_ITEM_ROW_ACTION_OVERLAY,
+              'pointer-events-none flex gap-0.5 opacity-0 group-has-[:focus-visible]/item:pointer-events-auto group-has-[:focus-visible]/item:opacity-100 group-hover/item:pointer-events-auto group-hover/item:opacity-100 has-[[aria-haspopup][aria-expanded=true]]:pointer-events-auto has-[[aria-haspopup][aria-expanded=true]]:opacity-100'
+            )}
+          >
             <Tooltip>
               <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild ref={triggerRef} {...menu.triggerProps}>
-                  <Button
-                    variant="ghost-on-accent"
-                    size="icon-xs"
-                    aria-label={snoozeLabel}
-                    tabIndex={tabbable ? undefined : -1}
-                  >
-                    <Clock className="size-3.5" />
-                  </Button>
-                </DropdownMenuTrigger>
+                <Button
+                  variant="ghost-on-accent"
+                  size="icon-xs"
+                  aria-label={doneLabel}
+                  tabIndex={tabbable ? undefined : -1}
+                  onClick={() => onAction(item, { kind: 'done' })}
+                >
+                  <Check className="size-3.5" />
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
-                {snoozeLabel}
+                {doneLabel}
               </TooltipContent>
             </Tooltip>
-            <DropdownMenuContent align="end" {...menu.contentProps}>
-              <BotItemSnoozeMenuItems items={[item]} snoozing={snoozing} inSubmenu={false} />
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost-on-accent"
-                size="icon-xs"
-                aria-label={cancelLabel}
-                tabIndex={tabbable ? undefined : -1}
-                onClick={() => onAction(item, { kind: 'cancel' })}
-              >
-                <X className="size-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={4}>
-              {cancelLabel}
-            </TooltipContent>
-          </Tooltip>
-        </span>
-      )}
+            <DropdownMenu open={menu.open} onOpenChange={menu.onOpenChange}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild ref={triggerRef} {...menu.triggerProps}>
+                    <Button
+                      variant="ghost-on-accent"
+                      size="icon-xs"
+                      aria-label={snoozeLabel}
+                      tabIndex={tabbable ? undefined : -1}
+                    >
+                      <Clock className="size-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={4}>
+                  {snoozeLabel}
+                </TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end" {...menu.contentProps}>
+                <BotItemSnoozeMenuItems items={[item]} snoozing={snoozing} inSubmenu={false} />
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost-on-accent"
+                  size="icon-xs"
+                  aria-label={cancelLabel}
+                  tabIndex={tabbable ? undefined : -1}
+                  onClick={() => onAction(item, { kind: 'cancel' })}
+                >
+                  <X className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={4}>
+                {cancelLabel}
+              </TooltipContent>
+            </Tooltip>
+          </span>
+        )}
+      </div>
+      {expanded ? (
+        <BotItemExpandedPanel id={panelId} item={item} now={now} tabbable={tabbable} />
+      ) : null}
     </div>
   )
 }
