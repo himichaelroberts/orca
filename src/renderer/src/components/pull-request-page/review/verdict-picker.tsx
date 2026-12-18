@@ -7,16 +7,19 @@ import {
   type PRReviewEvent
 } from '../../../../../shared/github/pull-requests/review-submit'
 
-/** Comment, Approve or Request changes; on your own PR only Comment is offered. */
+/** Comment, Approve or Request changes; on your own PR only Comment, and on a draft never Approve. */
 export function VerdictPicker({
   value,
   onChange,
   ownPullRequest,
+  draft,
   idPrefix
 }: {
   value: PRReviewEvent
   onChange: (value: PRReviewEvent) => void
   ownPullRequest: boolean
+  /** Request changes stays: GitHub permits it on drafts. Approve waits for ready. */
+  draft: boolean
   idPrefix: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -58,7 +61,8 @@ export function VerdictPicker({
       aria-label={t('auto.components.PullRequestPage.submitReview.verdict', 'Review verdict')}
     >
       {verdicts.map((verdict) => {
-        const disabled = verdict.value !== 'COMMENT' && ownPullRequest
+        const disabled =
+          (verdict.value !== 'COMMENT' && ownPullRequest) || (verdict.value === 'APPROVE' && draft)
         const id = `${idPrefix}-${verdict.value}`
         return (
           <label

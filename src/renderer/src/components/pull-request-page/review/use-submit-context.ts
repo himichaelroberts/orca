@@ -69,7 +69,8 @@ export function useReviewSubmitContext(args: {
               login: result.login,
               author: result.author,
               headSha: result.headSha,
-              state: result.state
+              state: result.state,
+              draft: result.draft
             }
           })
         } else {

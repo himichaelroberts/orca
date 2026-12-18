@@ -99,6 +99,11 @@ export function SubmitReviewDialog(props: SubmitReviewDialogProps): React.JSX.El
 
   const context = contextState.status === 'ready' ? contextState.context : null
   const ownPullRequest = isOwnPullRequest(context)
+  const draft = context?.draft ?? false
+  // Why: a verdict picked before GitHub answered falls back to Comment once it is not offered.
+  if ((event !== 'COMMENT' && ownPullRequest) || (event === 'APPROVE' && draft)) {
+    setEvent('COMMENT')
+  }
   const blocker: PRReviewSubmitBlocker | null = context
     ? prReviewSubmitBlocker({ event, body, reviewedHeadSha, context })
     : null
@@ -130,6 +135,10 @@ export function SubmitReviewDialog(props: SubmitReviewDialogProps): React.JSX.El
     'pull-request-closed': t(
       'auto.components.PullRequestPage.submitReview.closed',
       'This pull request is closed.'
+    ),
+    'draft-approval': t(
+      'auto.components.PullRequestPage.submitReview.draftApproval',
+      'Approval waits until the pull request is marked ready for review.'
     )
   }
 
@@ -182,7 +191,10 @@ export function SubmitReviewDialog(props: SubmitReviewDialogProps): React.JSX.El
 
   const shownProblem =
     submitError ??
-    (blocker && blocker !== 'body-required' && blocker !== 'own-pull-request'
+    (blocker &&
+    blocker !== 'body-required' &&
+    blocker !== 'own-pull-request' &&
+    blocker !== 'draft-approval'
       ? blockerText[blocker]
       : null)
 
@@ -260,11 +272,12 @@ export function SubmitReviewDialog(props: SubmitReviewDialogProps): React.JSX.El
           value={event}
           onChange={setEvent}
           ownPullRequest={ownPullRequest}
+          draft={draft}
           idPrefix={bodyId}
         />
-        {ownPullRequest ? (
+        {ownPullRequest || draft ? (
           <p className="-mt-2 px-2 text-xs text-muted-foreground">
-            {blockerText['own-pull-request']}
+            {blockerText[ownPullRequest ? 'own-pull-request' : 'draft-approval']}
           </p>
         ) : null}
 

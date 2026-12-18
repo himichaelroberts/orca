@@ -15,6 +15,8 @@ export type PRReviewSubmitContext = {
   author: string | null
   headSha: string
   state: 'open' | 'closed'
+  /** GitHub allows any verdict on a draft; Orca withholds Approve until it is marked ready. */
+  draft: boolean
 }
 
 export type PRReviewSubmitBlocker =
@@ -23,6 +25,7 @@ export type PRReviewSubmitBlocker =
   | 'head-moved'
   | 'head-unknown'
   | 'pull-request-closed'
+  | 'draft-approval'
 
 export type PRReviewSubmitContextResult = ({ ok: true } & PRReviewSubmitContext) | CodeHostFailure
 
@@ -36,7 +39,8 @@ const BLOCKER_COPY: Record<PRReviewSubmitBlocker, string> = {
   'own-pull-request': 'You cannot approve or request changes on your own pull request.',
   'head-moved': 'New commits since you loaded this diff. Reload to review the latest commits.',
   'head-unknown': 'Could not confirm the pull request head. Reload and try again.',
-  'pull-request-closed': 'This pull request is closed.'
+  'pull-request-closed': 'This pull request is closed.',
+  'draft-approval': 'Approval waits until the pull request is marked ready for review.'
 }
 
 export function prReviewSubmitBlockerText(blocker: PRReviewSubmitBlocker): string {
@@ -62,6 +66,9 @@ export function prReviewSubmitBlocker(args: {
   }
   if (args.context.state !== 'open') {
     return 'pull-request-closed'
+  }
+  if (args.event === 'APPROVE' && args.context.draft) {
+    return 'draft-approval'
   }
   if (args.event !== 'COMMENT' && sameLogin(args.context.login, args.context.author)) {
     return 'own-pull-request'

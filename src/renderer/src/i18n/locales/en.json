@@ -5393,7 +5393,8 @@
           "approveHint": "Approve these changes for merging.",
           "requestChanges": "Request changes",
           "requestChangesHint": "Feedback that must be addressed before merging.",
-          "verdict": "Review verdict"
+          "verdict": "Review verdict",
+          "draftApproval": "Approval waits until the pull request is marked ready for review."
         }
       },
       "QuickOpen": {
