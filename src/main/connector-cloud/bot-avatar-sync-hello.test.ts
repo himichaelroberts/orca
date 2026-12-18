@@ -135,7 +135,8 @@ it('retries a 404 avatar upload immediately when PUT /hello succeeds through ins
     botAccessWatch: null,
     connectorGitHubInstallations: null,
     botWork: {},
-    botItems: { numbers: { known: async () => null } },
+    botItems: { numbers: { known: async () => null }, existingStore: async () => null },
+    botItemWrites: { on: () => () => {} },
     setConnectorCloud: (next: ConnectorCloud | null) => {
       holder.cloud = next
     },
