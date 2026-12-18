@@ -83,3 +83,17 @@ arming a wait.
 
   Phrases are case-insensitive substrings, not patterns: at most 50 per list, 200 characters
   each.
+
+- **Reading it whole.** `orca bot pr status <owner/repo#n>` (`bots.pr.status`) answers whether
+  reviews leave anything open. It makes three REST reads (head, reviews, inline and PR comments)
+  and one GraphQL read (`reviewDecision`, `mergeStateStatus`, the first 100 review threads), and
+  lists:
+  - each person's latest review beside their last approval. A later COMMENTED review, even an
+    empty one, does not revoke an approval, and it is shown next to it;
+  - everything people posted after the earliest standing approval: reviews with a body, inline
+    comments and PR comments. Bot posts are left out by the same rules as above;
+  - every unresolved thread, with who started it and who spoke last.
+
+  When any of that is open, the last line says it isn't ready on reviews, whatever
+  `reviewDecision` says. Checks stay with `gh pr checks`. The route prompt, the default
+  `watch-pr` prompt and the bot preamble's PR wait prompt all tell the agent to read it this way.
