@@ -192,9 +192,9 @@ export function createConnectorCloud({
                 key:
                   call.event.webhook === undefined ? reviewKeyOfTriggerEvent(call.event) : undefined
               }),
-            observe: (call, ruleEvent, outcome) =>
+            observe: (call, ruleEvent, outcome, run) =>
               recordPrDeliveryObservation(
-                observeTriggerDelivery(call, ruleEvent, outcome, Date.now())
+                observeTriggerDelivery(call, ruleEvent, outcome, Date.now(), run)
               )
           },
           delivery

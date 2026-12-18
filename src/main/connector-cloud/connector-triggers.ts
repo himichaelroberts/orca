@@ -156,7 +156,12 @@ export async function runTriggerDelivery(
     run: (automationId: string, event: AutomationRunEvent) => Promise<unknown>
     githubHint?: (delivery: TriggerDelivery) => void
     /** What became of the delivery, for local diagnostics; never changes it. */
-    observe?: (delivery: TriggerDelivery, ruleEvent: string | undefined, outcome: string) => void
+    observe?: (
+      delivery: TriggerDelivery,
+      ruleEvent: string | undefined,
+      outcome: string,
+      run?: unknown
+    ) => void
   },
   delivery: TriggerDelivery
 ): Promise<boolean> {
@@ -168,9 +173,9 @@ export async function runTriggerDelivery(
     }
   }
   const event = triggerRunEvent(deps.automations, deps.bots, delivery)
-  const observe = (outcome: string) => {
+  const observe = (outcome: string, run?: unknown) => {
     try {
-      deps.observe?.(delivery, ruleEventOf(deps.automations, delivery), outcome)
+      deps.observe?.(delivery, ruleEventOf(deps.automations, delivery), outcome, run)
     } catch {
       // Diagnostics only.
     }
@@ -185,7 +190,7 @@ export async function runTriggerDelivery(
   }
   try {
     const run = await deps.run(delivery.automationId, event)
-    observe(run ? 'run' : 'no_run')
+    observe(run ? 'run' : 'no_run', run)
     return Boolean(run)
   } catch (error) {
     observe(`failed:${error instanceof Error ? error.message.slice(0, 80) : 'unknown'}`)
