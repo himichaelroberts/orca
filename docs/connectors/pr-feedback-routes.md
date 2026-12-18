@@ -45,3 +45,38 @@ arming a wait.
   owner-account wakes on that PR for 6 hours and says so on its item. Anyone else's comments still
   wake the agent, and its next attributed post resumes owner wakes. Posts made with raw `gh` are
   not seen; this pause is their backstop.
+
+- **Review bots.** An object from a bot (GitHub `Bot` type, a `[bot]` login, a
+  `prBotAuthorOverrides` login, or a profiled login) skips attribution and is classified by
+  content. Review state can't decide it, because review bots post findings and verdicts as
+  `COMMENTED`. In order:
+  1. The same inline finding (path, posted line, and body with links, commit ids and HTML
+     comments removed) posted again by the same bot on the same commit → `noise`.
+  2. A body containing one of the profile's `wake` phrases → wake.
+  3. An empty review (a reply's envelope), or a bot `APPROVED` review → `noise`.
+  4. A body containing one of the profile's `quiet` phrases → `noise` (completion or
+     acknowledgement).
+  5. An inline comment, including a bot reply in a thread the agent started → wake.
+  6. Any other post from a profiled bot → wake. An unprofiled bot's review body or PR comment →
+     `noise`; its findings arrive inline.
+
+  An inline finding the same bot posted before on an older commit wakes with
+  `finding: persists` ("the fix did not hold"). It wakes with `finding: reintroduced` when the bot
+  made a full review run (a review matching `runs`) on a commit in between without posting it.
+  Line drift makes it a new finding, which still wakes.
+
+  `cursor[bot]` is built in. Bugbot run summaries (`<!-- BUGBOT_REVIEW -->`) are quiet and count
+  as runs. Everything else from that login wakes: inline findings, and any Cursor automation's
+  COMMENTED verdict, such as an approver's "needs human". Other bots, or extra phrases, go in
+  settings as `prBotProfiles`. Each entry replaces the built-in one for its login:
+
+  ```json
+  "prBotProfiles": [
+    { "login": "cursor[bot]", "quiet": ["<!-- BUGBOT_REVIEW -->", "Verdict: approve"],
+      "runs": ["<!-- BUGBOT_REVIEW -->"] },
+    { "login": "example-reviewer[bot]", "wake": ["needs changes"], "quiet": ["no issues found"] }
+  ]
+  ```
+
+  Phrases are case-insensitive substrings, not patterns: at most 50 per list, 200 characters
+  each.
