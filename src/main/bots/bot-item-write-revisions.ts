@@ -57,6 +57,7 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   prIntentsPendingBefore: 'none',
   prFeedbackLoop: 'none',
   prFeedbackSaveLoop: 'none',
+  prFeedbackBotPost: 'none',
   prWatchByPr: 'none',
   timeline: 'none',
   // Writes to tables no item mark reads.

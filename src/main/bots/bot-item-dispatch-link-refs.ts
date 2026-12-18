@@ -53,6 +53,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   prIntentsPendingBefore: 'neutral',
   prFeedbackLoop: 'neutral',
   prFeedbackSaveLoop: 'neutral',
+  prFeedbackBotPost: 'neutral',
   prWatchByPr: 'neutral',
   prWatchArm: 'neutral',
   prWatchUpdate: 'neutral',

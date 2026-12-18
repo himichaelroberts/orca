@@ -8,11 +8,9 @@ import type { Bot } from '../../../shared/bot-types'
 import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-file'
 import type { RuntimeAutomationCreateInput } from '../../runtime/integrations/automations/runtime-automation-run-context'
 import type { BotItemsRemote } from '../bot-items-ops'
-import {
-  PrFeedbackAdmission,
-  type PrFeedbackLedger,
-  type PrFeedbackScreen
-} from './pr-feedback-admission'
+import { PrFeedbackAdmission, type PrFeedbackLedger } from './pr-feedback-admission'
+import { botScreen, type PrBotScreenDeps } from './pr-feedback-bot-screen'
+import type { PrFeedbackScreen } from './pr-feedback-screen'
 import { attributionScreen, reconcilePendingIntents } from './pr-feedback-attribution'
 import { prRouteOf } from './pr-feedback-routes'
 import { prFeedbackGitHub, type GitHubJsonRead } from './pr-feedback-github'
@@ -30,6 +28,7 @@ export type PrFeedbackRuntime = {
 export type PrFeedbackStore = {
   listAutomations: () => Automation[]
   listAutomationRuns: (automationId: string) => readonly AutomationRun[]
+  getSettings: PrBotScreenDeps['settings']
 }
 
 /** `gh api`, paginated reads slurped into one array of pages. */
@@ -79,20 +78,23 @@ export function installPrFeedback(
   const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms).unref?.())
   const screen =
     options.screen ??
-    attributionScreen({
-      store: items,
-      github,
-      ownerLogin: owner,
-      paused: (botId, subject, until) =>
-        commentOnItem(
-          botId,
-          subject,
-          `Comments from your GitHub account on ${subject} no longer wake me until ${new Date(until).toISOString()}: twice in a row one answered my last wake and Orca couldn't tell it from my own post. Comments from anyone else still wake me; my next post through \`orca bot pr\` resumes them.`,
-          'pr_feedback_paused'
-        ),
-      now: Date.now,
-      wait
-    })
+    botScreen(
+      { store: items, settings: () => store.getSettings() },
+      attributionScreen({
+        store: items,
+        github,
+        ownerLogin: owner,
+        paused: (botId, subject, until) =>
+          commentOnItem(
+            botId,
+            subject,
+            `Comments from your GitHub account on ${subject} no longer wake me until ${new Date(until).toISOString()}: twice in a row one answered my last wake and Orca couldn't tell it from my own post. Comments from anyone else still wake me; my next post through \`orca bot pr\` resumes them.`,
+            'pr_feedback_paused'
+          ),
+        now: Date.now,
+        wait
+      })
+    )
   const admission = new PrFeedbackAdmission({
     ledger,
     github,

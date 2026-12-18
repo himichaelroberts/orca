@@ -1,7 +1,7 @@
 // Tells the agent's own posts from its owner's on the one GitHub account they share. A receipt names
 // the agent's post; a pending intent holds the event until it settles; anything else is the owner's,
 // and wakes the agent, unless unattributed posts keep answering each other.
-import type { PrFeedbackCandidate, PrFeedbackScreen } from './pr-feedback-admission'
+import type { PrFeedbackCandidate, PrFeedbackScreen } from './pr-feedback-screen'
 import type { PrFeedbackGitHub, PrFeedbackObject } from './pr-feedback-github'
 import type { PrFeedbackLoop, PrIntent } from './pr-feedback-intent-types'
 import {

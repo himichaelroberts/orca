@@ -47,3 +47,37 @@ export const issueCommentPayload = (id: number, at: string, login = 'reviewer-a'
 })
 
 export const prPayload = (head = HEAD) => ({ head: { sha: head }, state: 'open', merged: false })
+
+/** Review-bot posts in the shapes Cursor's GitHub App writes them, with synthesized text. */
+export const BUGBOT = 'cursor[bot]'
+const bugbotFooter = (commit: string) =>
+  `\n\n<div><a href="https://cursor.com/open?link=${'x'.repeat(48)}">Fix in Cursor</a></div>\n\n<sup>Reviewed by [Cursor Bugbot](https://cursor.com/bugbot) for commit ${commit}.</sup>`
+
+export const bugbotRunReview = (id: number, at: string, commit: string, found = 1) => ({
+  ...reviewPayload(id, at, BUGBOT, commit),
+  body: `<!-- BUGBOT_REVIEW -->\nCursor Bugbot has reviewed your changes and found ${found} potential issue.${bugbotFooter(commit)}`
+})
+
+export const bugbotFinding = (
+  id: number,
+  reviewId: number,
+  at: string,
+  commit: string,
+  options: { title?: string; line?: number } = {}
+) => ({
+  ...inlinePayload(id, reviewId, at, { login: BUGBOT, commit }),
+  line: options.line ?? 40,
+  original_line: options.line ?? 40,
+  body: `### ${options.title ?? 'Cache key ignores the tenant'}\n\n**Medium Severity**\n\n<!-- DESCRIPTION START -->\nTwo tenants with the same widget id read each other's cached rows.\n<!-- DESCRIPTION END -->\n<!-- BUGBOT_BUG_ID: ${id}-uuid -->${bugbotFooter(commit)}`
+})
+
+/** A Cursor automation's decision, posted as a COMMENTED review by the same login. */
+export const automationVerdictReview = (
+  id: number,
+  at: string,
+  commit: string,
+  verdict: string
+) => ({
+  ...reviewPayload(id, at, BUGBOT, commit),
+  body: `Example review automation decision: ${verdict}.\n\n<sub>Sent by an example review automation</sub>`
+})

@@ -8,6 +8,10 @@ export type PrFeedbackObject = {
   reviewId?: string
   inReplyTo?: string
   eventCommit?: string
+  /** The commit it was posted on; an inline comment's `commit_id` follows later pushes. */
+  postedOn?: string
+  /** The line it was posted at, before later pushes moved it. */
+  postedLine?: number
   authorLogin?: string
   authorType?: 'User' | 'Bot'
   /** A review's state as GitHub spells it (COMMENTED, APPROVED…). */
@@ -51,6 +55,8 @@ export function parsePrFeedbackObject(kind: PrFeedbackKind, raw: unknown): PrFee
     kind === 'review_comment' ? idText(field(raw, 'pull_request_review_id')) : undefined
   const inReplyTo = idText(field(raw, 'in_reply_to_id'))
   const eventCommit = text(field(raw, 'commit_id'))
+  const postedOn = text(field(raw, 'original_commit_id')) ?? eventCommit
+  const postedLine = field(raw, 'original_line') ?? field(raw, 'line')
   const authorLogin = text(field(user, 'login'))
   const state = kind === 'review' ? text(field(raw, 'state')) : undefined
   const path = text(field(raw, 'path'))
@@ -61,6 +67,8 @@ export function parsePrFeedbackObject(kind: PrFeedbackKind, raw: unknown): PrFee
     ...(reviewId ? { reviewId } : {}),
     ...(inReplyTo ? { inReplyTo } : {}),
     ...(eventCommit ? { eventCommit } : {}),
+    ...(postedOn ? { postedOn } : {}),
+    ...(typeof postedLine === 'number' ? { postedLine } : {}),
     ...(authorLogin ? { authorLogin } : {}),
     ...(userType === 'Bot' || userType === 'User' ? { authorType: userType } : {}),
     ...(state ? { state } : {}),

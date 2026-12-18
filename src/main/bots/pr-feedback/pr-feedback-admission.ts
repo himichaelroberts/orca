@@ -10,6 +10,7 @@ import {
   type PrFeedbackKind
 } from '../../../shared/pr-feedback/pr-feedback-facts'
 import type { PrFeedbackGitHub, PrFeedbackObject, PrHead } from './pr-feedback-github'
+import { screenedFacts, screenedOutcome, type PrFeedbackScreen } from './pr-feedback-screen'
 import { prRouteOf } from './pr-feedback-routes'
 import type { PrFeedbackObjectInput, PrFeedbackOutcome } from './pr-feedback-tables'
 
@@ -28,28 +29,6 @@ export type PrFeedbackLedger = {
     outcome: PrFeedbackOutcome
   ): Promise<void>
 }
-
-/** What a route knows about an object before it may wake the bot. */
-export type PrFeedbackCandidate = {
-  botId: string
-  subject: string
-  automationId: string
-  event: AutomationRunEvent
-  object: PrFeedbackObject | null
-  head: PrHead | null
-}
-
-/** Whose an object turned out to be once its hold ended. */
-export type PrFeedbackHeld = { held: Promise<Exclude<PrFeedbackOutcome, 'held'>> }
-
-/** Keeps an object from the bot (self, noise, a paused self-loop), lets it wake it, or holds it
- *  until it is known whether the agent posted it. */
-export type PrFeedbackScreen = (
-  candidate: PrFeedbackCandidate
-) =>
-  | PrFeedbackOutcome
-  | PrFeedbackHeld
-  | Promise<Exclude<PrFeedbackOutcome, 'held'> | PrFeedbackHeld>
 
 export type PrFeedbackAdmissionDeps = {
   ledger: () => Promise<PrFeedbackLedger | null>
@@ -86,6 +65,7 @@ function factsOf(
 
 export class PrFeedbackAdmission {
   private readonly holds = new Map<string, Promise<void>>()
+  private readonly catchingUp = new Map<string, Promise<unknown>>()
 
   constructor(private readonly deps: PrFeedbackAdmissionDeps) {}
 
@@ -104,7 +84,15 @@ export class PrFeedbackAdmission {
       }),
       this.deps.github.head(route.subject).catch(() => null)
     ])
-    return await this.admit(route, automationId, event.event, objectId, event, object, head)
+    const run = await this.admit(route, automationId, event.event, objectId, event, object, head)
+    // Whatever the cloud didn't send (bot findings, for one) is read now, while something woke it.
+    if (automation && !this.catchingUp.has(automationId)) {
+      const read = this.catchUp(automation)
+        .catch((error: unknown) => this.deps.warn('[pr-feedback] could not catch up', error))
+        .finally(() => this.catchingUp.delete(automationId))
+      this.catchingUp.set(automationId, read)
+    }
+    return run
   }
 
   /**
@@ -200,11 +188,17 @@ export class PrFeedbackAdmission {
       object,
       head
     })
-    const resolved = typeof screened === 'string' ? screened : await screened.held
+    const resolved =
+      typeof screened === 'object' && 'held' in screened
+        ? await screened.held
+        : screenedOutcome(screened)
     const key = { ...route, kind: held.kind, objectId: held.objectId }
     await ledger.prFeedbackSettle(key, resolved === 'held' ? 'admitted' : resolved)
     if (resolved === 'admitted' || resolved === 'held') {
-      const facts = factsOf(held.kind, held.objectId, object, head)
+      const facts = {
+        ...factsOf(held.kind, held.objectId, object, head),
+        ...screenedFacts(screened)
+      }
       await this.deps.run(automation.id, {
         ...event,
         prFeedback: {
@@ -226,10 +220,10 @@ export class PrFeedbackAdmission {
     head: PrHead | null,
     extra: Pick<PrFeedbackFacts, 'caughtUp' | 'happenedAt'> = {}
   ): Promise<AutomationRun | null> {
-    const facts = { ...factsOf(kind, objectId, object, head), ...extra }
     const candidate = { ...route, automationId, event, object, head }
     const screened = await this.deps.screen(candidate)
-    const outcome = typeof screened === 'string' ? screened : 'held'
+    const outcome = screenedOutcome(screened)
+    const facts = { ...factsOf(kind, objectId, object, head), ...extra, ...screenedFacts(screened) }
     const ledger = await this.deps.ledger()
     const first = ledger
       ? await ledger.prFeedbackAdmit({
@@ -258,7 +252,7 @@ export class PrFeedbackAdmission {
         throw error
       }
     }
-    if (typeof screened !== 'string') {
+    if (typeof screened === 'object' && 'held' in screened) {
       // Settled off the delivery: a hold can outlast the time the cloud waits for an answer.
       void screened.held
         .then(async (resolved) => {
