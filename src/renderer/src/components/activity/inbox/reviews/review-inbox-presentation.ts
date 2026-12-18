@@ -7,6 +7,7 @@ import {
   parseReviewRequestKey,
   type ReviewRequestRow
 } from '../../../../../../shared/github/review-inbox/review-inbox-types'
+import type { ActivityReviewsDraftFilter } from '../../../../../../shared/agent-status/presentation/agents-view-thread-filters'
 
 export type ReviewCard = { row: ReviewRequestRow; view: ReviewCardView }
 
@@ -27,16 +28,28 @@ export function isOwnPullRequest(row: ReviewRequestRow): boolean {
   return !!author && author.toLowerCase() === row.account.toLowerCase()
 }
 
+/** The Drafts filter, by whether the PR is a draft now. */
+export function matchesReviewDraftFilter(
+  row: ReviewRequestRow,
+  filter: ActivityReviewsDraftFilter
+): boolean {
+  const draft = row.github.prState === 'draft'
+  return filter === 'all' || (filter === 'only' ? draft : !draft)
+}
+
 /**
- * The rows Reviews lists: never the account's own PRs, and team-only requests (manual or CODEOWNERS)
- * only when asked for. GitHub doesn't mark CODEOWNERS requests, so one naming you directly stays listed.
+ * The rows Reviews lists: never the account's own PRs, team-only requests (manual or CODEOWNERS) only when
+ * asked for, and drafts as the Drafts filter says. GitHub doesn't mark CODEOWNERS requests, so one naming
+ * you directly stays listed.
  */
 export function scopeReviewRows(
   rows: readonly ReviewRequestRow[],
-  showTeamRequests: boolean
-): { rows: ReviewRequestRow[]; hiddenTeamCount: number } {
+  showTeamRequests: boolean,
+  draftFilter: ActivityReviewsDraftFilter = 'all'
+): { rows: ReviewRequestRow[]; hiddenTeamCount: number; hiddenDraftCount: number } {
   const shown: ReviewRequestRow[] = []
   let hiddenTeamCount = 0
+  let hiddenDraftCount = 0
   for (const row of rows) {
     if (isOwnPullRequest(row)) {
       continue
@@ -45,9 +58,13 @@ export function scopeReviewRows(
       hiddenTeamCount += 1
       continue
     }
+    if (!matchesReviewDraftFilter(row, draftFilter)) {
+      hiddenDraftCount += 1
+      continue
+    }
     shown.push(row)
   }
-  return { rows: shown, hiddenTeamCount }
+  return { rows: shown, hiddenTeamCount, hiddenDraftCount }
 }
 
 /** Listed with the rest of Activity: still requested and not snoozed. */

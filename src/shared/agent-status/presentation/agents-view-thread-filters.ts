@@ -6,16 +6,22 @@ export const ACTIVITY_INBOX_STATUS_FILTER_VALUES = [
   'attention',
   'done',
   'failed',
-  'reviews'
+  'reviews',
+  'mine'
 ] as const
+
+/** Activity › Reviews: every request, none on a draft PR, or only those on one. */
+export const ACTIVITY_REVIEWS_DRAFT_FILTER_VALUES = ['all', 'hide', 'only'] as const
 
 export type ThreadReadFilter = (typeof THREAD_READ_FILTER_VALUES)[number]
 export type ActivityGroupBy = (typeof ACTIVITY_GROUP_BY_VALUES)[number]
 export type ActivityInboxStatusFilter = (typeof ACTIVITY_INBOX_STATUS_FILTER_VALUES)[number]
+export type ActivityReviewsDraftFilter = (typeof ACTIVITY_REVIEWS_DRAFT_FILTER_VALUES)[number]
 
 export const DEFAULT_AGENTS_READ_FILTER: ThreadReadFilter = 'all'
 export const DEFAULT_AGENTS_GROUP_BY: ActivityGroupBy = 'status'
 export const DEFAULT_ACTIVITY_INBOX_STATUS_FILTER: ActivityInboxStatusFilter = 'all'
+export const DEFAULT_ACTIVITY_REVIEWS_DRAFT_FILTER: ActivityReviewsDraftFilter = 'all'
 
 export function normalizeThreadReadFilter(value: unknown): ThreadReadFilter {
   return isMember(THREAD_READ_FILTER_VALUES, value) ? value : DEFAULT_AGENTS_READ_FILTER
@@ -29,6 +35,12 @@ export function normalizeActivityInboxStatusFilter(value: unknown): ActivityInbo
   return isMember(ACTIVITY_INBOX_STATUS_FILTER_VALUES, value)
     ? value
     : DEFAULT_ACTIVITY_INBOX_STATUS_FILTER
+}
+
+export function normalizeActivityReviewsDraftFilter(value: unknown): ActivityReviewsDraftFilter {
+  return isMember(ACTIVITY_REVIEWS_DRAFT_FILTER_VALUES, value)
+    ? value
+    : DEFAULT_ACTIVITY_REVIEWS_DRAFT_FILTER
 }
 
 function isMember<T extends string>(catalog: readonly T[], value: unknown): value is T {

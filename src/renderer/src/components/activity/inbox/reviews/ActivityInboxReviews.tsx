@@ -1,9 +1,21 @@
 // Activity › Reviews: GitHub review requests as a queue. Requested now, then snoozed, then the last day's
 // resolved tail. While coverage is degraded the last good list stays, greyed, under a banner; never "no reviews".
 import React, { useCallback, useMemo, useSyncExternalStore } from 'react'
-import { RefreshCw, Users } from 'lucide-react'
+import { ChevronDown, GitPullRequestDraft, RefreshCw, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Toggle } from '@/components/ui/toggle'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { Toggle, toggleVariants } from '@/components/ui/toggle'
+import {
+  ACTIVITY_REVIEWS_DRAFT_FILTER_VALUES,
+  normalizeActivityReviewsDraftFilter,
+  type ActivityReviewsDraftFilter
+} from '../../../../../../shared/agent-status/presentation/agents-view-thread-filters'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -28,7 +40,7 @@ const CARD_ACTIONS: ReviewCardActions = {
     markReviewRequest(card.row, { kind: card.view.state === 'seen' ? 'unread' : 'read' })
 }
 
-function GroupHeader({
+export function GroupHeader({
   title,
   aside,
   children
@@ -61,8 +73,18 @@ export function ActivityInboxReviews({
 }): React.JSX.Element {
   const t = useTranslate()
   const refreshing = useSyncExternalStore(subscribeReviewInboxRefreshing, readReviewInboxRefreshing)
-  const { snapshot, cards, now, litCount, hiddenTeamCount, showTeamRequests } = inbox
+  const {
+    snapshot,
+    cards,
+    now,
+    litCount,
+    hiddenTeamCount,
+    hiddenDraftCount,
+    showTeamRequests,
+    draftFilter
+  } = inbox
   const setShowTeamRequests = useAppStore((s) => s.setActivityReviewsShowTeamRequests)
+  const setDraftFilter = useAppStore((s) => s.setActivityReviewsDraftFilter)
   const shown = useMemo(
     () =>
       cards.filter(
@@ -100,6 +122,22 @@ export function ActivityInboxReviews({
           snoozed: snoozedCount
         })}
       >
+        <Button
+          type="button"
+          variant="ghost-muted"
+          size="icon-xs"
+          aria-label={t('activityInbox.review.checkNow', 'Check GitHub now')}
+          title={t('activityInbox.review.checkNow', 'Check GitHub now')}
+          disabled={refreshing}
+          onClick={retry}
+        >
+          <RefreshCw
+            className={refreshing ? 'size-3 animate-spin motion-reduce:animate-none' : 'size-3'}
+          />
+        </Button>
+      </GroupHeader>
+      {/* Filters sit under the header, so a narrow sidebar keeps the title readable. */}
+      <div className="flex flex-wrap items-center gap-1.5 px-1.5 pb-1.5">
         <Toggle
           variant="chip-filter"
           size="toolbar-compact"
@@ -126,35 +164,27 @@ export function ActivityInboxReviews({
             <span className="tabular-nums text-muted-foreground">{hiddenTeamCount}</span>
           ) : null}
         </Toggle>
-        <Button
-          type="button"
-          variant="ghost-muted"
-          size="icon-xs"
-          aria-label={t('activityInbox.review.checkNow', 'Check GitHub now')}
-          title={t('activityInbox.review.checkNow', 'Check GitHub now')}
-          disabled={refreshing}
-          onClick={retry}
-        >
-          <RefreshCw
-            className={refreshing ? 'size-3 animate-spin motion-reduce:animate-none' : 'size-3'}
-          />
-        </Button>
-      </GroupHeader>
+        <ReviewDraftFilterMenu filter={draftFilter} onChange={setDraftFilter} />
+      </div>
       {nothing ? (
         <p className="px-1.5 py-3 text-xs text-muted-foreground" data-review-empty>
           {stale
             ? null
             : snapshot.coverage.status === 'pending'
               ? t('activityInbox.review.pending', 'Checking GitHub for review requests…')
-              : cards.length > 0
-                ? t('activityInbox.review.noMatch', 'No review requests match.')
-                : hiddenTeamCount > 0
-                  ? t(
-                      'activityInbox.review.noneDirect',
-                      'No direct review requests. Turn on Teams to see {{count}} team requests.',
-                      { count: hiddenTeamCount }
-                    )
-                  : t('activityInbox.review.none', 'No review requests right now.')}
+              : cards.length === 0 && hiddenDraftCount > 0
+                ? draftFilter === 'only'
+                  ? t('activityInbox.review.noDrafts', 'No review requests on draft PRs.')
+                  : t('activityInbox.review.allDrafts', 'Every review request is on a draft PR.')
+                : cards.length > 0
+                  ? t('activityInbox.review.noMatch', 'No review requests match.')
+                  : hiddenTeamCount > 0
+                    ? t(
+                        'activityInbox.review.noneDirect',
+                        'No direct review requests. Turn on Teams to see {{count}} team requests.',
+                        { count: hiddenTeamCount }
+                      )
+                    : t('activityInbox.review.none', 'No review requests right now.')}
         </p>
       ) : null}
       <ul className="flex flex-col gap-1.5">{renderCards(groups.requested)}</ul>
@@ -183,5 +213,53 @@ export function ActivityInboxReviews({
         </>
       ) : null}
     </section>
+  )
+}
+
+function ReviewDraftFilterMenu({
+  filter,
+  onChange
+}: {
+  filter: ActivityReviewsDraftFilter
+  onChange: (filter: ActivityReviewsDraftFilter) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const labels: Record<ActivityReviewsDraftFilter, string> = {
+    all: t('activityInbox.review.draftsAll', 'All'),
+    hide: t('activityInbox.review.draftsHide', 'Hide drafts'),
+    only: t('activityInbox.review.draftsOnly', 'Drafts only')
+  }
+  const name = filter === 'all' ? t('activityInbox.review.drafts', 'Drafts') : labels[filter]
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          data-review-drafts-filter={filter}
+          // A menu trigger's data-state names open, not on, so pressed rides on data-pressed.
+          data-pressed={filter !== 'all'}
+          aria-label={t('activityInbox.review.draftsLabel', 'Drafts: {{choice}}', {
+            choice: labels[filter]
+          })}
+          className={toggleVariants({ variant: 'chip-filter', size: 'toolbar-compact' })}
+        >
+          <GitPullRequestDraft className="size-3" />
+          <span>{name}</span>
+          <ChevronDown className="size-3" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-36">
+        <DropdownMenuRadioGroup
+          value={filter}
+          onValueChange={(value) => onChange(normalizeActivityReviewsDraftFilter(value))}
+        >
+          {ACTIVITY_REVIEWS_DRAFT_FILTER_VALUES.map((value) => (
+            <DropdownMenuRadioItem key={value} value={value}>
+              {labels[value]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

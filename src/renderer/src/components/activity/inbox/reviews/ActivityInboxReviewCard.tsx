@@ -43,9 +43,18 @@ const STATE_CHIP: Record<ReviewCard['view']['state'], string> = {
   'pr-closed': 'border-border text-muted-foreground'
 }
 
-function Chip({ className, children }: { className: string; children: React.ReactNode }) {
+export function Chip({
+  className,
+  title,
+  children
+}: {
+  className: string
+  title?: string
+  children: React.ReactNode
+}): React.JSX.Element {
   return (
     <span
+      title={title}
       className={cn(
         'shrink-0 rounded-full border px-1.5 text-3xs leading-4 font-semibold',
         className
@@ -111,8 +120,14 @@ export function ActivityInboxReviewCard({
       <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
         <Chip className={STATE_CHIP[view.state]}>{reviewStateLabel(card, t, snoozeUntil)}</Chip>
         {view.draft ? (
-          <Chip className="border-dotted border-border text-muted-foreground">
-            {t('activityInbox.review.draft', 'Draft')}
+          <Chip
+            className="border-dotted border-border text-muted-foreground"
+            title={t(
+              'activityInbox.review.earlyLookHint',
+              'A draft PR: the author wants a quick sanity check before asking for approval.'
+            )}
+          >
+            {t('activityInbox.review.earlyLook', 'Early look')}
           </Chip>
         ) : null}
         <span className="min-w-0 truncate">{reviewRepoLabel(row)}</span>

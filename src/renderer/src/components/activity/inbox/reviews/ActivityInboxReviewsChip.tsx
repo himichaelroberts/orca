@@ -7,11 +7,13 @@ import { useTranslate } from '@/i18n/use-translate'
 export function ActivityInboxReviewsChip({
   count,
   active,
-  onActiveChange
+  onActiveChange,
+  className
 }: {
   count: number
   active: boolean
   onActiveChange: (on: boolean) => void
+  className?: string
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -20,6 +22,7 @@ export function ActivityInboxReviewsChip({
       size="toolbar-compact"
       pressed={active}
       onPressedChange={onActiveChange}
+      className={className}
       data-review-chip
       aria-label={t('activityInbox.review.chipLabel', 'Reviews, {{count}} need you', { count })}
     >

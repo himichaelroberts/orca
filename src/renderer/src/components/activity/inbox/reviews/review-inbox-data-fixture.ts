@@ -68,6 +68,11 @@ export const REVIEW_FIXTURE_ROWS = {
     requester: { login: 'review-helper[bot]', isBot: true },
     lastRequestedAt: FIXTURE_NOW - 5 * HOUR
   }),
+  newDraft: fixtureReviewRow('acme/web-console', 1219, 'Sketch the new invoice table', {
+    prState: 'draft',
+    requester: { login: 'dana-lee', isBot: false },
+    lastRequestedAt: FIXTURE_NOW - 90 * MIN
+  }),
   seen: fixtureReviewRow(
     'acme/payments-api',
     476,

@@ -32,6 +32,7 @@ import type {
 import type {
   ActivityGroupBy,
   ActivityInboxStatusFilter,
+  ActivityReviewsDraftFilter,
   ThreadReadFilter
 } from '../agent-status/presentation/agents-view-thread-filters'
 import type { WorkspaceStatusDefinition } from '../worktree/types'
@@ -140,6 +141,8 @@ export type PersistedUIState = {
   activityInboxStatusFilter?: ActivityInboxStatusFilter
   /** Activity › Reviews lists requests that reach you only through a team; off shows direct requests only. */
   activityReviewsShowTeamRequests?: boolean
+  /** Activity › Reviews: every request, none on a draft PR, or only drafts. Absent means 'all'. */
+  activityReviewsDraftFilter?: ActivityReviewsDraftFilter
   collapsedGroups: string[]
   uiZoomLevel: number
   editorFontZoomLevel: number

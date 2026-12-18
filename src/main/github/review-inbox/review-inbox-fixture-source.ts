@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises'
 import type { ReviewRequestKey } from '../../../shared/github/review-inbox/review-inbox-types'
 import {
   ReviewInboxSourceError,
+  type AuthoredConfirmResult,
+  type AuthoredPr,
+  type ConfirmResult,
   type ReviewConfirmResult,
   type ReviewInboxPr,
   type ReviewInboxSource,
@@ -16,6 +19,24 @@ export type ReviewInboxFixture = {
   hits: ReviewRequestKey[]
   teams?: ReviewInboxTeam[]
   prs: Record<string, ReviewInboxPr | 'denied'>
+  /** Open PRs the user authored; absent lists none. */
+  authored?: ReviewRequestKey[]
+  authoredPrs?: Record<string, AuthoredPr | 'denied'>
+}
+
+function confirmFrom<T>(
+  prs: Record<string, T | 'denied'>,
+  keys: readonly ReviewRequestKey[]
+): Map<ReviewRequestKey, ConfirmResult<T>> {
+  return new Map(
+    keys.map((key): [ReviewRequestKey, ConfirmResult<T>] => {
+      const pr = prs[key]
+      return [
+        key,
+        pr === 'denied' ? { kind: 'denied' } : pr ? { kind: 'ok', pr } : { kind: 'error' }
+      ]
+    })
+  )
 }
 
 export function createReviewInboxFixtureSource(path: string): ReviewInboxSource {
@@ -34,17 +55,13 @@ export function createReviewInboxFixtureSource(path: string): ReviewInboxSource 
     accounts: async () => [{ user: (await failing()).user, scopes: ['repo', 'read:org'] }],
     search: async () => (await failing()).hits,
     myTeams: async () => (await read()).teams ?? [],
-    confirm: async (_account, keys) => {
-      const { prs } = await read()
-      return new Map(
-        keys.map((key): [ReviewRequestKey, ReviewConfirmResult] => {
-          const pr = prs[key]
-          return [
-            key,
-            pr === 'denied' ? { kind: 'denied' } : pr ? { kind: 'ok', pr } : { kind: 'error' }
-          ]
-        })
-      )
-    }
+    confirm: async (_account, keys): Promise<Map<ReviewRequestKey, ReviewConfirmResult>> =>
+      confirmFrom((await read()).prs, keys),
+    searchAuthored: async () => (await failing()).authored ?? [],
+    confirmAuthored: async (
+      _account,
+      keys
+    ): Promise<Map<ReviewRequestKey, AuthoredConfirmResult>> =>
+      confirmFrom((await read()).authoredPrs ?? {}, keys)
   }
 }

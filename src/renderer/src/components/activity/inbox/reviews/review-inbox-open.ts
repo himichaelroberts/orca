@@ -9,7 +9,10 @@ import {
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { pullRequestDeepLinkGitHubUrl } from '../../../../../../shared/github/pull-request-deep-link'
 import { getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
-import { parseReviewRequestKey } from '../../../../../../shared/github/review-inbox/review-inbox-types'
+import {
+  parseReviewRequestKey,
+  type ReviewRequestKey
+} from '../../../../../../shared/github/review-inbox/review-inbox-types'
 import type { ReviewCard } from './review-inbox-presentation'
 
 function markRead(card: ReviewCard): void {
@@ -20,11 +23,24 @@ function markRead(card: ReviewCard): void {
 
 /** The PR page in this window; with no project for its repo, the toast offers GitHub instead (A5). */
 export function openReviewCardInOrca(card: ReviewCard): void {
-  const pr = parseReviewRequestKey(card.row.key)
+  if (parseReviewRequestKey(card.row.key)) {
+    markRead(card)
+    openPullRequestKeyInOrca(card.row.key)
+  }
+}
+
+export function openReviewCardOnGitHub(card: ReviewCard): void {
+  if (parseReviewRequestKey(card.row.key)) {
+    markRead(card)
+    openPullRequestKeyOnGitHub(card.row.key)
+  }
+}
+
+export function openPullRequestKeyInOrca(key: ReviewRequestKey): void {
+  const pr = parseReviewRequestKey(key)
   if (!pr) {
     return
   }
-  markRead(card)
   const link = { ...pr, tab: 'conversation' as const }
   const state = useAppStore.getState()
   const repoId = state.activeWorktreeId ? getRepoIdFromWorktreeId(state.activeWorktreeId) : null
@@ -34,11 +50,10 @@ export function openReviewCardInOrca(card: ReviewCard): void {
 }
 
 /** Built from the PR's key, never the stored URL, so only a github.com pull request page opens. */
-export function openReviewCardOnGitHub(card: ReviewCard): void {
-  const pr = parseReviewRequestKey(card.row.key)
+export function openPullRequestKeyOnGitHub(key: ReviewRequestKey): void {
+  const pr = parseReviewRequestKey(key)
   if (!pr) {
     return
   }
-  markRead(card)
   void openAppHttpLink(pullRequestDeepLinkGitHubUrl({ ...pr, tab: 'conversation' }))
 }

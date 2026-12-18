@@ -1,6 +1,7 @@
 import type { UISlice, UISliceSet } from './ui-slice-contract'
 import {
   DEFAULT_ACTIVITY_INBOX_STATUS_FILTER,
+  DEFAULT_ACTIVITY_REVIEWS_DRAFT_FILTER,
   DEFAULT_AGENTS_GROUP_BY,
   DEFAULT_AGENTS_READ_FILTER
 } from '../../../../../shared/agent-status/presentation/agents-view-thread-filters'
@@ -69,6 +70,11 @@ export function createAgentsViewPreferenceActions(set: UISliceSet): Partial<UISl
     setActivityReviewsShowTeamRequests: (v) => {
       set({ activityReviewsShowTeamRequests: v })
       window.api.ui.set({ activityReviewsShowTeamRequests: v }).catch(console.error)
+    },
+    activityReviewsDraftFilter: DEFAULT_ACTIVITY_REVIEWS_DRAFT_FILTER,
+    setActivityReviewsDraftFilter: (v) => {
+      set({ activityReviewsDraftFilter: v })
+      window.api.ui.set({ activityReviewsDraftFilter: v }).catch(console.error)
     }
   }
 }

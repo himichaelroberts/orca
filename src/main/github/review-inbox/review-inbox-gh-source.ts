@@ -1,4 +1,5 @@
-// The reconciler's reads through gh: one search, the account's teams, and PR confirms in batches of 50.
+// The reconciler's reads through gh: the review and authored searches, the account's teams, and PR
+// confirms in batches of 50.
 // Read-only: every call here is a GraphQL query or a GET.
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
@@ -12,15 +13,23 @@ import {
 } from '../../../shared/github/review-inbox/review-inbox-types'
 import {
   ReviewInboxSourceError,
-  type ReviewConfirmResult,
+  type AuthoredPr,
+  type ConfirmResult,
+  type ReviewInboxPr,
   type ReviewInboxAccount,
   type ReviewInboxSource,
   type ReviewInboxTeam
 } from './review-inbox-source'
 import { mapReviewInboxPr, PR_FRAGMENT } from './review-inbox-gh-pr'
+import {
+  AUTHORED_PR_FRAGMENT,
+  AUTHORED_PR_FRAGMENT_NAME,
+  mapAuthoredPr
+} from './review-inbox-gh-authored'
 
 const HOST = 'github.com'
 const SEARCH_QUERY = 'is:pr is:open review-requested:@me archived:false'
+const AUTHORED_QUERY = 'is:pr is:open author:@me archived:false'
 // 1,000 is GitHub search's own ceiling.
 const MAX_SEARCH_PAGES = 10
 const CONFIRM_BATCH = 50
@@ -102,7 +111,7 @@ async function accounts(): Promise<ReviewInboxAccount[]> {
   }))
 }
 
-async function search(account: ReviewInboxAccount): Promise<ReviewRequestKey[]> {
+async function searchKeys(account: ReviewInboxAccount, q: string): Promise<ReviewRequestKey[]> {
   const keys = new Set<ReviewRequestKey>()
   let after: string | null = null
   for (let page = 0; page < MAX_SEARCH_PAGES; page += 1) {
@@ -110,7 +119,7 @@ async function search(account: ReviewInboxAccount): Promise<ReviewRequestKey[]> 
       '-f',
       `query=${SEARCH}`,
       '-f',
-      `q=${SEARCH_QUERY}`,
+      `q=${q}`,
       ...(after ? ['-f', `after=${after}`] : [])
     ])
     const result = z
@@ -163,10 +172,33 @@ async function myTeams(account: ReviewInboxAccount): Promise<ReviewInboxTeam[] |
   }
 }
 
-async function confirmBatch(
+type ConfirmShape<T> = {
+  fragmentName: string
+  fragment: string
+  map: (raw: unknown) => ConfirmResult<T>
+  /** An error below the PR (a field the token can't read) fails the whole PR; else only the PR's own. */
+  nestedErrorsFail: boolean
+}
+
+const REVIEW_SHAPE: ConfirmShape<ReviewInboxPr> = {
+  fragmentName: 'ReviewInboxPr',
+  fragment: PR_FRAGMENT,
+  map: mapReviewInboxPr,
+  nestedErrorsFail: true
+}
+
+const AUTHORED_SHAPE: ConfirmShape<AuthoredPr> = {
+  fragmentName: AUTHORED_PR_FRAGMENT_NAME,
+  fragment: AUTHORED_PR_FRAGMENT,
+  map: mapAuthoredPr,
+  nestedErrorsFail: false
+}
+
+async function confirmBatch<T>(
   account: ReviewInboxAccount,
   keys: readonly ReviewRequestKey[],
-  results: Map<ReviewRequestKey, ReviewConfirmResult>
+  results: Map<ReviewRequestKey, ConfirmResult<T>>,
+  shape: ConfirmShape<T>
 ): Promise<void> {
   const variables: string[] = []
   const declarations: string[] = []
@@ -178,7 +210,7 @@ async function confirmBatch(
     }
     declarations.push(`$o${index}: String!, $r${index}: String!, $n${index}: Int!`)
     selections.push(
-      `p${index}: repository(owner: $o${index}, name: $r${index}) { pullRequest(number: $n${index}) { ...ReviewInboxPr } }`
+      `p${index}: repository(owner: $o${index}, name: $r${index}) { pullRequest(number: $n${index}) { ...${shape.fragmentName} } }`
     )
     variables.push(
       '-f',
@@ -192,7 +224,7 @@ async function confirmBatch(
   if (selections.length === 0) {
     return
   }
-  const query = `query(${declarations.join(', ')}) {\n${selections.join('\n')}\n}\n${PR_FRAGMENT}`
+  const query = `query(${declarations.join(', ')}) {\n${selections.join('\n')}\n}\n${shape.fragment}`
   let response: Awaited<ReturnType<typeof graphql>>
   try {
     response = await graphql(account, ['-f', `query=${query}`, ...variables])
@@ -202,7 +234,11 @@ async function confirmBatch(
   }
   keys.forEach((key, index) => {
     const alias = `p${index}`
-    const error = response.errors.find((entry) => entry.path?.[0] === alias)
+    // path is [alias] or [alias, 'pullRequest'] for the PR itself; anything deeper is one of its fields.
+    const error = response.errors.find(
+      (entry) =>
+        entry.path?.[0] === alias && (shape.nestedErrorsFail || (entry.path?.length ?? 0) <= 2)
+    )
     const repository = response.data?.[alias]
     const pullRequest =
       typeof repository === 'object' && repository !== null && 'pullRequest' in repository
@@ -218,20 +254,28 @@ async function confirmBatch(
     } else if (pullRequest === null) {
       results.set(key, { kind: 'denied' })
     } else {
-      results.set(key, mapReviewInboxPr(pullRequest))
+      results.set(key, shape.map(pullRequest))
     }
   })
 }
 
-async function confirm(
+async function confirmWith<T>(
   account: ReviewInboxAccount,
-  keys: readonly ReviewRequestKey[]
-): Promise<Map<ReviewRequestKey, ReviewConfirmResult>> {
-  const results = new Map<ReviewRequestKey, ReviewConfirmResult>()
+  keys: readonly ReviewRequestKey[],
+  shape: ConfirmShape<T>
+): Promise<Map<ReviewRequestKey, ConfirmResult<T>>> {
+  const results = new Map<ReviewRequestKey, ConfirmResult<T>>()
   for (let start = 0; start < keys.length; start += CONFIRM_BATCH) {
-    await confirmBatch(account, keys.slice(start, start + CONFIRM_BATCH), results)
+    await confirmBatch(account, keys.slice(start, start + CONFIRM_BATCH), results, shape)
   }
   return results
 }
 
-export const ghReviewInboxSource: ReviewInboxSource = { accounts, search, myTeams, confirm }
+export const ghReviewInboxSource: ReviewInboxSource = {
+  accounts,
+  search: (account) => searchKeys(account, SEARCH_QUERY),
+  myTeams,
+  confirm: (account, keys) => confirmWith(account, keys, REVIEW_SHAPE),
+  searchAuthored: (account) => searchKeys(account, AUTHORED_QUERY),
+  confirmAuthored: (account, keys) => confirmWith(account, keys, AUTHORED_SHAPE)
+}

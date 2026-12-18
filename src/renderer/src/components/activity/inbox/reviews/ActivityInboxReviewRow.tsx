@@ -49,7 +49,7 @@ export function ReviewEntryRow({
       line={row.title}
       contextIcon={<GitPullRequest className="size-3" aria-hidden />}
       context={who}
-      badge={card.view.draft ? t('activityInbox.review.draft', 'Draft') : undefined}
+      badge={card.view.draft ? t('activityInbox.review.earlyLook', 'Early look') : undefined}
       selected={selected}
       onOpen={() => {
         onOpened(entry)

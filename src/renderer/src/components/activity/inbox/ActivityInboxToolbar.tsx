@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { ActivityInboxReviewsChip } from './reviews/ActivityInboxReviewsChip'
+import { ActivityInboxMyPrsChip } from './my-prs/ActivityInboxMyPrsChip'
 import type { ActivityInboxStatusFilter } from './activity-inbox-filters'
 import { BulkIconButton, PresetItem, StatusFilterItem } from './ActivityInboxToolbarParts'
 
@@ -39,7 +40,8 @@ export function ActivityInboxToolbar({
   onPickAll,
   onPickPreset,
   onBulk,
-  reviewCount
+  reviewCount,
+  myPrsCount
 }: {
   pickedCount: number
   pickableCount: number
@@ -60,6 +62,8 @@ export function ActivityInboxToolbar({
   onBulk: (action: ActivityInboxBulkAction) => void
   /** Review requests that need you; set when there are reviews to show, which adds the Reviews chip. */
   reviewCount?: number
+  /** Your open PRs that need you; set when there are PRs to show, which adds the My PRs chip. */
+  myPrsCount?: number
 }): React.JSX.Element {
   const t = useTranslate()
   const [searchOpen, setSearchOpen] = useState(false)
@@ -92,11 +96,17 @@ export function ActivityInboxToolbar({
     attention: t('activityInbox.statusAttention', 'Needs you'),
     done: t('activityInbox.statusDone', 'Done'),
     failed: t('activityInbox.statusFailed', 'Failed'),
-    reviews: t('activityInbox.statusReviews', 'Reviews')
+    reviews: t('activityInbox.statusReviews', 'Reviews'),
+    mine: t('activityInbox.statusMine', 'My PRs')
   }
 
   // A named status filter takes the room: Unreads goes icon-only, as in a narrow sidebar, so the status reads in full.
   const statusLabelShown = onStatusFilterChange !== undefined && statusFilter !== 'all'
+  // Reviews and My PRs show as their pressed chip; the menu then stays plain rather than repeat it.
+  const chipShowsFilter =
+    (statusFilter === 'reviews' && reviewCount !== undefined) ||
+    (statusFilter === 'mine' && myPrsCount !== undefined)
+  const menuNamesFilter = statusFilter !== 'all' && !chipShowsFilter
   const unreadsLabel = t('activityInbox.unreads', 'Unreads')
 
   const handleSearchToggle = (nextOpen: boolean): void => {
@@ -225,6 +235,16 @@ export function ActivityInboxToolbar({
                 count={reviewCount}
                 active={statusFilter === 'reviews'}
                 onActiveChange={(on) => onStatusFilterChange(on ? 'reviews' : 'all')}
+                // A narrow band shows only the active one of Reviews and My PRs.
+                className={statusFilter === 'mine' ? '@max-[272px]:hidden' : undefined}
+              />
+            ) : null}
+
+            {onStatusFilterChange && myPrsCount !== undefined ? (
+              <ActivityInboxMyPrsChip
+                count={myPrsCount}
+                active={statusFilter === 'mine'}
+                onActiveChange={(on) => onStatusFilterChange(on ? 'mine' : 'all')}
               />
             ) : null}
 
@@ -235,10 +255,10 @@ export function ActivityInboxToolbar({
                     <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
-                        variant={statusFilter === 'all' ? 'outline' : 'default'}
+                        variant={menuNamesFilter ? 'default' : 'outline'}
                         size="xs"
                         // Only a long translated label may truncate; Unreads going icon-only leaves room for the English ones.
-                        className={statusFilter === 'all' ? undefined : 'min-w-0 shrink'}
+                        className={menuNamesFilter ? 'min-w-0 shrink' : undefined}
                         aria-label={
                           statusFilter === 'all'
                             ? t('activityInbox.filterByStatus', 'Filter by status')
@@ -249,11 +269,11 @@ export function ActivityInboxToolbar({
                       >
                         <ListFilter className="size-3" />
                         {/* A filter restored from last time names itself; the narrow sidebar keeps the icon only. */}
-                        {statusFilter === 'all' ? null : (
+                        {menuNamesFilter ? (
                           <span className="min-w-0 truncate @max-[232px]:sr-only">
                             {statusLabels[statusFilter]}
                           </span>
-                        )}
+                        ) : null}
                         <ChevronDown className="size-3" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -291,6 +311,11 @@ export function ActivityInboxToolbar({
                     label={statusLabels.reviews}
                     active={statusFilter === 'reviews'}
                     onSelect={() => onStatusFilterChange('reviews')}
+                  />
+                  <StatusFilterItem
+                    label={statusLabels.mine}
+                    active={statusFilter === 'mine'}
+                    onSelect={() => onStatusFilterChange('mine')}
                   />
                 </DropdownMenuContent>
               </DropdownMenu>
