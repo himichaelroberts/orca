@@ -138,6 +138,8 @@ export type PersistedUIState = {
   agentsGroupBy?: ActivityGroupBy
   /** Activity inbox status filter (rail on). Absent means 'all'. */
   activityInboxStatusFilter?: ActivityInboxStatusFilter
+  /** Activity › Reviews lists requests that reach you only through a team; off shows direct requests only. */
+  activityReviewsShowTeamRequests?: boolean
   collapsedGroups: string[]
   uiZoomLevel: number
   editorFontZoomLevel: number

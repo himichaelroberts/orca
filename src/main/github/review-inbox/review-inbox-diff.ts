@@ -132,6 +132,7 @@ function confirmedState(
   const lastRequestedAt = request?.at ?? previous?.github.lastRequestedAt ?? null
   const state: ReviewRequestGitHubState = {
     prState,
+    author: pr.author ?? null,
     requestedNow,
     requestedAs,
     requester: request?.actor ?? previous?.github.requester ?? null,

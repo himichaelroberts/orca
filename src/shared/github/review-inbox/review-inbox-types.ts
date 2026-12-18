@@ -17,6 +17,8 @@ export type ReviewRequestResolvedReason =
 
 export type ReviewRequestGitHubState = {
   prState: ReviewRequestPrState
+  /** The PR author's login; absent on rows stored before it was read. */
+  author?: string | null
   /** In requested_reviewers/teams for this account at the last successful check. */
   requestedNow: boolean
   /** May be both user and team. Kept from the last time the request was seen once it is gone. */

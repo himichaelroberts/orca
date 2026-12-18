@@ -124,6 +124,7 @@ export const UI_STATE_GLOBAL_FIELDS = [
   'agentsReadFilter',
   'agentsGroupBy',
   'activityInboxStatusFilter',
+  'activityReviewsShowTeamRequests',
   'uiZoomLevel',
   'editorFontZoomLevel',
   'worktreeCardProperties',
