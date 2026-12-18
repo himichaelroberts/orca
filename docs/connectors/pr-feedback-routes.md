@@ -28,7 +28,8 @@ arming a wait.
   `orca bot pr comment|reply|review` (`bots.pr.post`) commits an intent (`pr_feedback_intents`:
   bot, chat, PR, kind, `in_reply_to`, body SHA-256) before the `gh api` write, and a receipt
   (comment id and review id) after it. A failed or unanswered write stays pending; it is never
-  marked failed, because GitHub may have taken it. An owner-account event is:
+  marked failed, because GitHub may have taken it. Agents only comment: `bots.pr.post` refuses `APPROVE` and
+  `REQUEST_CHANGES` before anything is recorded, and a review is always sent as `COMMENT`. An owner-account event is:
   - the agent's (`self`) when a receipt names its id, or its review id for a reply's envelope;
   - **held** when a pending intent of the same kind and words was made in the last 10 minutes.
     It is settled off the delivery: the receipt arriving makes it `self`; otherwise, after
