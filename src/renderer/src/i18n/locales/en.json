@@ -7316,7 +7316,9 @@
             "claudeUseMultiKindTooltip_one": "Uses 1 of {{count}} reset",
             "claudeUseMultiKindTooltip_other": "Uses 1 of {{count}} resets",
             "claudeLimitResetsAvailable_one": "{{count}} reset available",
-            "claudeLimitResetsAvailable_other": "{{count}} resets available"
+            "claudeLimitResetsAvailable_other": "{{count}} resets available",
+            "claudeResetOpenUsageSettings": "Open usage settings",
+            "claudeResetClaimSteps": "To use one now: claude.ai › Settings › Usage › Reset for free, signed in as this account. At a limit, Use reset appears here."
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "Connect an account",

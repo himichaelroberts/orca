@@ -145,7 +145,8 @@ export function CodexResetCredits({
   renderAction,
   unsupportedRuntime,
   availableLabel,
-  actionTooltip
+  actionTooltip,
+  claimHint
 }: {
   resetCreditCount: number
   resetCreditExpiry: string | null
@@ -158,16 +159,20 @@ export function CodexResetCredits({
   unsupportedRuntime?: ResetCreditUnsupportedRuntime
   availableLabel?: string
   actionTooltip?: string
+  /** Shown in place of the action when credits exist but none can be redeemed here yet. */
+  claimHint?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const showAction = !unsupportedRuntime && canRedeemReset
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="min-w-0 text-2xs text-muted-foreground">
         {availableLabel ||
           formatResetCreditsAvailableLabel(resetCreditCount, unsupportedRuntime, t)}
         {resetCreditExpiry ? <div>{resetCreditExpiry}</div> : null}
+        {!showAction && !unsupportedRuntime ? claimHint : null}
       </div>
-      {!unsupportedRuntime && canRedeemReset ? (
+      {showAction ? (
         <CodexResetActionButton
           resetCreditCount={resetCreditCount}
           isRedeemingReset={isRedeemingReset}
