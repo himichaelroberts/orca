@@ -24,6 +24,11 @@ import { usePullRequestStateActions } from '../actions/pull-request-state-action
 import { PRStatusStrip } from '../actions/status-strip'
 import { PullRequestPageHeader } from './header'
 import { PullRequestPageTabs } from './tabs-shell'
+import { useShallow } from 'zustand/react/shallow'
+import { getGitHubRepoRoutingTarget } from '@/lib/work-items/github/github-source-runtime-context'
+import { resolvePullRequestRepo } from '@/components/github/github-work-item-identity'
+import { SubmitReviewDialog } from '../review/submit-dialog'
+import { desktopCanSubmitReview } from '../review/use-submit-context'
 
 export default function PullRequestPage(props: PullRequestPageProps): React.JSX.Element {
   const { workItem, sourceContext } = props
@@ -254,6 +259,29 @@ function PullRequestPageItem({
   const [fixChecksRequested, setFixChecksRequested] = useState(false)
   const [fixingChecks, setFixingChecks] = useState(false)
   const showStatusStrip = workItem.type === 'pr' && !error
+  const [submitReviewOpen, setSubmitReviewOpen] = useState(false)
+  // Why: pin the head first loaded so a background refetch can't silently move the review to unseen commits; only Reload re-pins.
+  const [reviewPin, setReviewPin] = useState<{ sha?: string; repin: boolean }>({ repin: true })
+  const liveHeadSha = details?.headSha
+  if (reviewPin.repin && liveHeadSha && liveHeadSha !== reviewPin.sha) {
+    setReviewPin({ sha: liveHeadSha, repin: false })
+  }
+  const reloadForReview = useCallback((): void => {
+    setReviewPin((pin) => ({ ...pin, repin: true }))
+    setSubmitReviewOpen(false)
+    invalidateCurrentDetailsCache()
+  }, [invalidateCurrentDetailsCache])
+  const reviewTarget = useAppStore(
+    useShallow((s) =>
+      getGitHubRepoRoutingTarget(s, statusItem.repoId ?? effectiveRepoId, sourceContext)
+    )
+  )
+  // Why: submit is desktop IPC only; a paired runtime or the web client would need an agent-reachable RPC.
+  const canSubmitReview =
+    workItem.type === 'pr' &&
+    !!repoPath &&
+    reviewTarget.kind !== 'environment' &&
+    desktopCanSubmitReview()
 
   const content = (
     <div className="flex h-full min-h-0 flex-col">
@@ -273,7 +301,21 @@ function PullRequestPageItem({
         stateActions={stateActions}
         onOpenOrUsePR={handleOpenOrUsePR}
         onUseWorkItem={handleUseWorkItem}
+        onSubmitReview={canSubmitReview ? () => setSubmitReviewOpen(true) : undefined}
       />
+      {canSubmitReview && repoPath ? (
+        <SubmitReviewDialog
+          open={submitReviewOpen}
+          onOpenChange={setSubmitReviewOpen}
+          item={statusItem}
+          reviewedHeadSha={reviewPin.sha}
+          repoPath={repoPath}
+          repoId={effectiveRepoId}
+          prRepo={resolvePullRequestRepo(statusItem, projectOrigin)}
+          onReload={reloadForReview}
+          onSubmitted={reloadForReview}
+        />
+      ) : null}
 
       {(canUseDetailsRepoContext || projectOrigin) && (
         <GHEditSection

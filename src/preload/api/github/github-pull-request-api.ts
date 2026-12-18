@@ -23,6 +23,11 @@ import type {
   GitHubViewer,
   PRInfo
 } from '../../../shared/github/pull-requests/pull-request-types'
+import type {
+  PRReviewEvent,
+  PRReviewSubmitContextResult,
+  PRReviewSubmitResult
+} from '../../../shared/github/pull-requests/review-submit'
 import type { GetRateLimitResult } from '../../../shared/github/api/rate-limit-types'
 import type { GitHubRepoSelectorArgs } from './github-work-item-api'
 
@@ -212,6 +217,23 @@ export type GithubPullRequestApi = {
       sourceContext?: TaskSourceContext | null
     }
   ) => Promise<GitHubCommentResult>
+  /** Desktop only: absent on web and mobile clients, which must not submit reviews. */
+  prReviewSubmitContext?: (args: {
+    repoPath: string
+    repoId?: string | null
+    prNumber: number
+    prRepo?: GitHubOwnerRepo | null
+  }) => Promise<PRReviewSubmitContextResult>
+  /** Desktop only, user gesture only; never routed through runtime RPC. */
+  submitPRReview?: (args: {
+    repoPath: string
+    repoId?: string | null
+    prNumber: number
+    prRepo?: GitHubOwnerRepo | null
+    event: PRReviewEvent
+    body: string
+    reviewedHeadSha: string
+  }) => Promise<PRReviewSubmitResult>
   checkOrcaStarred: () => Promise<boolean | null>
   starOrca: (source: AppStarSource) => Promise<boolean>
   /** Quota-exempt; cached for 30s unless force is true. */
