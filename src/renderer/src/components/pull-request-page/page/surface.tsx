@@ -260,6 +260,17 @@ function PullRequestPageItem({
   const [fixingChecks, setFixingChecks] = useState(false)
   const showStatusStrip = workItem.type === 'pr' && !error
   const [submitReviewOpen, setSubmitReviewOpen] = useState(false)
+  // Why: pin the head first loaded so a background refetch can't silently move the review to unseen commits; only Reload re-pins.
+  const [reviewPin, setReviewPin] = useState<{ sha?: string; repin: boolean }>({ repin: true })
+  const liveHeadSha = details?.headSha
+  if (reviewPin.repin && liveHeadSha && liveHeadSha !== reviewPin.sha) {
+    setReviewPin({ sha: liveHeadSha, repin: false })
+  }
+  const reloadForReview = useCallback((): void => {
+    setReviewPin((pin) => ({ ...pin, repin: true }))
+    setSubmitReviewOpen(false)
+    invalidateCurrentDetailsCache()
+  }, [invalidateCurrentDetailsCache])
   const reviewTarget = useAppStore(
     useShallow((s) =>
       getGitHubRepoRoutingTarget(s, statusItem.repoId ?? effectiveRepoId, sourceContext)
@@ -297,12 +308,12 @@ function PullRequestPageItem({
           open={submitReviewOpen}
           onOpenChange={setSubmitReviewOpen}
           item={statusItem}
-          reviewedHeadSha={details?.headSha}
+          reviewedHeadSha={reviewPin.sha}
           repoPath={repoPath}
           repoId={effectiveRepoId}
           prRepo={resolvePullRequestRepo(statusItem, projectOrigin)}
-          onReload={invalidateCurrentDetailsCache}
-          onSubmitted={invalidateCurrentDetailsCache}
+          onReload={reloadForReview}
+          onSubmitted={reloadForReview}
         />
       ) : null}
 

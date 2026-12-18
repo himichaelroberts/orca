@@ -56,7 +56,8 @@ it('only the desktop IPC path names the submit channel or posts a review', () =>
     return (
       /submitPRReview|prReviewSubmitContext/.test(text) ||
       /pulls\/[^'"`\n]*\/reviews['"`]/.test(text) ||
-      /['"]pr['"],\s*['"]review['"]/.test(text)
+      /['"]pr['"],\s*['"]review['"]/.test(text) ||
+      /addPullRequestReview|submitPullRequestReview|reviews\/[^'"`\n]*\/events/.test(text)
     )
   })
   expect(offenders).toEqual([])

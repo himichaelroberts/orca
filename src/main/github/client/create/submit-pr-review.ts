@@ -1,6 +1,7 @@
 import { ghExecFileAsync } from '../../../git/command-runner/hosted-cli/gh-exec-file'
 import { acquire, release } from '../../execution/github-operation-slots'
-import { classifyGhError } from '../../api/gh-error-classification'
+import { classifyPullRequestUpdateError } from '../../api/gh-error-classification'
+import { extractExecError } from '../../../git/command-runner/process-capture/exec-error'
 import type { LocalGitExecOptions } from '../../repositories/github-repository-identity'
 import { resolveGitHubRepoExecution } from '../../repositories/github-api-repository'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
@@ -28,11 +29,13 @@ type RepoArgs = {
 }
 
 function ghFailure(err: unknown): CodeHostFailure {
-  const stderr = (err instanceof Error ? err.message : String(err)).trim()
-  // Why: the classified copy is generic for 403/422; GitHub's own reason (e.g. own PR) is what the reviewer needs.
+  // Why: stderr only; execFile's message repeats the command line, review body included.
+  const raw = extractExecError(err).stderr.trim()
+  const stderr = raw.startsWith('Command failed') ? '' : raw
+  // The classified copy is generic for 403/422; GitHub's own reason (e.g. own PR) is what the reviewer needs.
   return {
-    ...classifiedFailure(classifyGhError(stderr)),
-    errorDetail: stderr.replace(/^gh:\s*/, '')
+    ...classifiedFailure(classifyPullRequestUpdateError(stderr)),
+    ...(stderr ? { errorDetail: stderr.replace(/^gh:\s*/, '') } : {})
   }
 }
 
