@@ -155,6 +155,8 @@ export async function runTriggerDelivery(
     webhook: (delivery: TriggerDelivery, event: AutomationRunEvent) => boolean | Promise<boolean>
     run: (automationId: string, event: AutomationRunEvent) => Promise<unknown>
     githubHint?: (delivery: TriggerDelivery) => void
+    /** What became of the delivery, for local diagnostics; never changes it. */
+    observe?: (delivery: TriggerDelivery, ruleEvent: string | undefined, outcome: string) => void
   },
   delivery: TriggerDelivery
 ): Promise<boolean> {
@@ -166,12 +168,37 @@ export async function runTriggerDelivery(
     }
   }
   const event = triggerRunEvent(deps.automations, deps.bots, delivery)
+  const observe = (outcome: string) => {
+    try {
+      deps.observe?.(delivery, ruleEventOf(deps.automations, delivery), outcome)
+    } catch {
+      // Diagnostics only.
+    }
+  }
   if (!event) {
+    observe('not_taken')
     return false
   }
   // Its ledger, not the run, confirms a call.
   if (event.source === 'webhook') {
     return deps.webhook(delivery, event)
   }
-  return Boolean(await deps.run(delivery.automationId, event))
+  try {
+    const run = await deps.run(delivery.automationId, event)
+    observe(run ? 'run' : 'no_run')
+    return Boolean(run)
+  } catch (error) {
+    observe(`failed:${error instanceof Error ? error.message.slice(0, 80) : 'unknown'}`)
+    throw error
+  }
+}
+
+function ruleEventOf(
+  automations: readonly Pick<Automation, 'id' | 'on'>[],
+  delivery: Pick<TriggerDelivery, 'automationId' | 'triggerId'>
+): string | undefined {
+  const rule = automations
+    .find((entry) => entry.id === delivery.automationId)
+    ?.on?.find((trigger) => trigger.id === delivery.triggerId)
+  return rule ? `${rule.source}.${rule.event}` : undefined
 }

@@ -33,6 +33,11 @@ import { botPlaceMigrationOnHello } from '../automations/bot-automation-ref-migr
 import { turnAutomations } from './connector-turn-automations'
 import { eventRun, takingAutomation } from '../automations/automation-trigger-runs'
 import { BotPrWaker } from '../bots/bot-pr-events'
+import {
+  observePrEvent,
+  observeTriggerDelivery,
+  recordPrDeliveryObservation
+} from './connector-pr-event-observation'
 import { cancelConnectorConnectsForAccountChange } from './connector-connect'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { handleThreadMute, type ThreadMuteDeps } from './connector-thread-mute'
@@ -186,7 +191,11 @@ export function createConnectorCloud({
                 reason: 'trigger',
                 key:
                   call.event.webhook === undefined ? reviewKeyOfTriggerEvent(call.event) : undefined
-              })
+              }),
+            observe: (call, ruleEvent, outcome) =>
+              recordPrDeliveryObservation(
+                observeTriggerDelivery(call, ruleEvent, outcome, Date.now())
+              )
           },
           delivery
         ),
@@ -202,7 +211,12 @@ export function createConnectorCloud({
           ? handleThreadMute(muteDeps, delivery, record, carriedBefore)
           : null,
       webhookNotice: async (delivery) => webhooks.notice(delivery),
-      prEvent: (delivery) => prWaker.handle(delivery.deliveryId, delivery.event),
+      prEvent: async (delivery) => {
+        recordPrDeliveryObservation(
+          observePrEvent(delivery.deliveryId, delivery.event, 'dropped_inert', Date.now())
+        )
+        await prWaker.handle(delivery.deliveryId, delivery.event)
+      },
       shareResolved: (delivery) => resolveBotShareInvite(runtime.bots, delivery),
       shareAccept: (delivery) =>
         acceptBotShare(
