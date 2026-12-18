@@ -88,6 +88,9 @@ const unavailable = makeTestBotItem(50, {
 })
 
 const NONE: number[] = []
+const NUMBER_COLUMN: React.CSSProperties & { '--bot-item-number-chars': number } = {
+  '--bot-item-number-chars': 3
+}
 
 function Rows({
   items,
@@ -100,7 +103,7 @@ function Rows({
     <div
       role="list"
       className="@container flex flex-col gap-0.5 bg-sidebar p-1"
-      style={{ '--bot-item-number-chars': 3 } as React.CSSProperties}
+      style={NUMBER_COLUMN}
     >
       {items.map((item) => (
         <BotItemRow

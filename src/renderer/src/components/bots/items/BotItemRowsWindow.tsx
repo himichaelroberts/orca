@@ -172,7 +172,7 @@ export function BotItemRowsWindow({
         : { sizes, known: sizesKnown.current }
     const read = found.sizes
     sizesKnown.current = found.known
-    const extrasChange = element ? unfolded.measure(element, read) : null
+    const extrasChange = element ? unfolded.measure(element, read, rect !== null) : null
     const rangeUnchanged = sameWindowRange(windowRange, items, next.start, next.end)
     // An unchanged range over the same rows (most scroll frames) updates nothing.
     if (read === sizes && rangeUnchanged && !extrasChange) {

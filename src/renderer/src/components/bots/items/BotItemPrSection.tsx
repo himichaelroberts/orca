@@ -174,18 +174,14 @@ function UnavailablePr({
   const icon = <GitPullRequest className="size-3.5 text-muted-foreground" />
   return (
     <div className="flex min-w-0 flex-col">
-      {entry.reason === 'not_read' ? (
-        <PrLink
-          url={entry.url}
-          icon={icon}
-          label={`${entry.repo}#${entry.number}`}
-          suffix={null}
-          tabIndex={tabIndex}
-        />
+      {entry.reason === 'not_read' && entry.url ? (
+        <PrLink url={entry.url} icon={icon} label={entry.label} suffix={null} tabIndex={tabIndex} />
       ) : (
         <span className="flex items-center gap-1.5 text-[13px] leading-5 text-foreground">
           {icon}
-          {t('bots.items.pr.serverTitle', 'Pull request on a server')}
+          {entry.reason === 'not_read'
+            ? entry.label
+            : t('bots.items.pr.serverTitle', 'Pull request on a server')}
         </span>
       )}
       <p className="pl-5 text-xs leading-4 text-muted-foreground">

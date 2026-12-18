@@ -1,7 +1,13 @@
 // An item's linked PRs as its expanded row leads with them: one entry per PR however it was linked (a
 // PR URL, a `pr:` ref or a linked worker's PR), from what the item's own host read. Review threads and
 // comments are not read yet, so an open PR is never presented as clean.
-import { botItemPrRefOfUrl, type BotItemLinkView, type BotItemPullRequest } from './bot-items'
+import {
+  botItemPrRefOfUrl,
+  botItemPrUrl,
+  parseBotItemPrRef,
+  type BotItemLinkView,
+  type BotItemPullRequest
+} from './bot-items'
 
 /** Past this a read is shown as stale: the host re-reads a linked PR no more often. */
 export const BOT_ITEM_PR_STALE_MS = 300_000
@@ -34,9 +40,9 @@ export type BotItemPrEntry =
       kind: 'unavailable'
       key: string
       reason: 'not_read'
-      repo: string
-      number: number
-      url: string
+      /** `owner/repo#n` as linked. */
+      label: string
+      url: string | null
     }
   | { kind: 'unavailable'; key: 'server'; reason: 'server' }
 
@@ -64,11 +70,6 @@ function reviewOf(review: string | null): BotItemPrReview {
       : review === 'REVIEW_REQUIRED'
         ? 'review_required'
         : null
-}
-
-function parts(ref: string): { repo: string; number: number } | null {
-  const match = /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(ref.trim())
-  return match ? { repo: match[1]!, number: Number(match[2]) } : null
 }
 
 const isOpen = (entry: BotItemPrEntry): boolean =>
@@ -122,7 +123,10 @@ export function botItemPrSummary(links: readonly BotItemLinkView[], now: number)
       entry: {
         kind: 'read',
         key,
-        repo: parts(botItemPrRefOfUrl(pr.url) ?? pr.ref)?.repo ?? pr.ref.split('#')[0] ?? pr.ref,
+        repo:
+          parseBotItemPrRef(botItemPrRefOfUrl(pr.url) ?? pr.ref)?.repo ??
+          pr.ref.split('#')[0] ??
+          pr.ref,
         number: pr.number,
         url: pr.url,
         title: pr.title || null,
@@ -130,23 +134,19 @@ export function botItemPrSummary(links: readonly BotItemLinkView[], now: number)
         checks: open ? checksOf(pr.checks) : null,
         review: open ? reviewOf(pr.review) : null,
         checkedAt: pr.checkedAt,
-        stale: pr.checkedAt === null || now - pr.checkedAt > BOT_ITEM_PR_STALE_MS,
+        // Merged and closed are final: only a PR that can still change goes stale.
+        stale: open && (pr.checkedAt === null || now - pr.checkedAt > BOT_ITEM_PR_STALE_MS),
         feedback: open ? 'not_checked' : null
       }
     })
   }
   for (const [key, { ref, at }] of unread) {
-    const parsed = parts(ref)
-    if (!reads.has(key) && parsed) {
+    if (!reads.has(key)) {
+      // A ref Orca can't parse still shows, as written, rather than reading as no PR.
+      const label = parseBotItemPrRef(ref) ? ref.trim() : ref
       ordered.push({
         at,
-        entry: {
-          kind: 'unavailable',
-          key,
-          reason: 'not_read',
-          ...parsed,
-          url: `https://github.com/${parsed.repo}/pull/${parsed.number}`
-        }
+        entry: { kind: 'unavailable', key, reason: 'not_read', label, url: botItemPrUrl(ref) }
       })
     }
   }
