@@ -14,6 +14,7 @@ import {
 } from './bot-pr-watch-tables'
 import type { BotPrWatchPatch } from './bot-pr-watch-triggers'
 import { PrFeedbackTables, type PrFeedbackObjectInput } from './pr-feedback/pr-feedback-tables'
+import { PrFeedbackIntents } from './pr-feedback/pr-feedback-intents'
 import { ownerCommentAttachmentBody } from './bot-item-comment-attachment-body'
 import { agentSessionAttachmentReferences } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { eventRecordOf } from './bot-items-rows'
@@ -58,6 +59,9 @@ export class BotItemsStore extends BotItemsOwner {
   private readonly prFeedback = new PrFeedbackTables(this.db, this.readOnly, (write) =>
     this.transaction(write)
   )
+  private readonly prIntents = new PrFeedbackIntents(this.db, this.readOnly, (write) =>
+    this.transaction(write)
+  )
 
   /** The file lives in the profile folder, which exists before any runtime reads it. */
   static open(path: string): BotItemsStore {
@@ -78,6 +82,7 @@ export class BotItemsStore extends BotItemsOwner {
         ON items(owner_bot_id, chat_id)`)
       ensureBotItemTimelineTables(db)
       PrFeedbackTables.ensure(db)
+      PrFeedbackIntents.ensure(db)
     }
     if (path !== ':memory:') {
       hardenSqliteDatabaseFiles(path)
@@ -175,6 +180,7 @@ export class BotItemsStore extends BotItemsOwner {
   prFeedbackAdmit = (input: PrFeedbackObjectInput) => this.prFeedback.admit(input)
   prFeedbackSettle = (...args: Parameters<PrFeedbackTables['settle']>) =>
     this.prFeedback.settle(...args)
+  prFeedbackHeld = () => this.prFeedback.heldObjects()
   prFeedbackForget = (...args: Parameters<PrFeedbackTables['forget']>) =>
     this.prFeedback.forget(...args)
   prFeedbackOutcome = (...args: Parameters<PrFeedbackTables['objectOutcome']>) =>
@@ -185,6 +191,19 @@ export class BotItemsStore extends BotItemsOwner {
     this.prFeedback.markRead(botId, subject, until)
   prFeedbackForgetRoute = (botId: string, subject: string) =>
     this.prFeedback.forgetRoute(botId, subject)
+  prIntentBegin = (...args: Parameters<PrFeedbackIntents['begin']>) => this.prIntents.begin(...args)
+  prIntentSettle = (...args: Parameters<PrFeedbackIntents['settle']>) =>
+    this.prIntents.settle(...args)
+  prIntentGet = (...args: Parameters<PrFeedbackIntents['get']>) => this.prIntents.get(...args)
+  prIntentReceiptFor = (...args: Parameters<PrFeedbackIntents['receiptFor']>) =>
+    this.prIntents.receiptFor(...args)
+  prIntentsOnSubject = (...args: Parameters<PrFeedbackIntents['onSubject']>) =>
+    this.prIntents.onSubject(...args)
+  prIntentsPendingBefore = (...args: Parameters<PrFeedbackIntents['pendingBefore']>) =>
+    this.prIntents.pendingBefore(...args)
+  prFeedbackLoop = (...args: Parameters<PrFeedbackIntents['loop']>) => this.prIntents.loop(...args)
+  prFeedbackSaveLoop = (...args: Parameters<PrFeedbackIntents['saveLoop']>) =>
+    this.prIntents.saveLoop(...args)
   prWatchByPr = (prSubject: string) => this.prWatches.byPr(prSubject)
   prWatchArm = (input: BotPrWatchArmInput) => this.prWatches.arm(input)
   prWatchUpdate = (botId: string, prSubject: string, patch: BotPrWatchPatch) =>

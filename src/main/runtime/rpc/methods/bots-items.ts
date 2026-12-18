@@ -34,6 +34,7 @@ import { itemsAccess, itemsReader, itemsWriter } from './bots-items-caller'
 import { assertItemsOfBot, ownerActor } from './bots-items-owner-person'
 import { BOT_ITEMS_OWNER_METHODS } from './bots-items-owner-methods'
 import { BOT_ITEMS_WRITE_METHODS } from './bots-items-write-methods'
+import { BOTS_PR_METHODS } from './bots-pr-post'
 import {
   botNamed,
   pageSize,
@@ -286,6 +287,7 @@ const OWNER_REASSIGN = defineMethod({
 
 export const BOT_ITEMS_METHODS = [
   ...BOT_ITEMS_WRITE_METHODS,
+  ...BOTS_PR_METHODS,
   REASSIGN,
   ...BOT_ITEMS_OWNER_METHODS,
   OWNER_REASSIGN,

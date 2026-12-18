@@ -24,3 +24,24 @@ arming a wait.
 - **Catch-up.** At start, each route reads reviews, inline comments and issue comments created
   since its last read (`pr_feedback_routes.read_until`), through the same admission. A new route's
   first read only marks where it starts.
+- **Attribution.** The agent posts as its owner, so login can't tell them apart.
+  `orca bot pr comment|reply` (`bots.pr.post`) commits an intent (`pr_feedback_intents`:
+  bot, chat, PR, kind, `in_reply_to`, body SHA-256) before the `gh api` write, and a receipt
+  (comment id and review id) after it. A failed or unanswered write stays pending; it is never
+  marked failed, because GitHub may have taken it. Agents never review: `bots.pr.post` refuses a
+  review, with any event, before anything is recorded, so approving and requesting changes stay with
+  people. An owner-account event is:
+  - the agent's (`self`) when a receipt names its id, or its review id for a reply's envelope;
+  - **held** when a pending intent of the same kind and words was made in the last 10 minutes.
+    It is settled off the delivery: the receipt arriving makes it `self`; otherwise, after
+    2 minutes, one REST read either finds the post or abandons the intent;
+  - otherwise the owner's own words, which **wake the agent**.
+
+  At start, pending intents older than 2 minutes are settled from GitHub, and held objects are
+  screened again.
+
+- **Self-loop pause.** An owner-account wake that follows the last one within 15 minutes, with no
+  attributed post in between, counts as a possible self-loop. The second in a row pauses
+  owner-account wakes on that PR for 6 hours and says so on its item. Anyone else's comments still
+  wake the agent, and its next attributed post resumes owner wakes. Posts made with raw `gh` are
+  not seen; this pause is their backstop.

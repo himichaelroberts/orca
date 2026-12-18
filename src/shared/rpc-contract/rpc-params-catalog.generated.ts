@@ -303,6 +303,7 @@ import {
   BotSkillProjectLink,
   BotTakeOverParams
 } from './bots-params'
+import { BotsPrPost } from './bots-pr-params'
 import {
   BotSharePartView,
   BotSharePrepare,
@@ -1577,6 +1578,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.offer.reservation': BotOfferKey,
   'bots.offer.reserve': BotRemoteOfferReserve,
   'bots.offer.settle': BotRemoteOfferReceipt,
+  'bots.pr.post': BotsPrPost,
   'bots.request.outcome': BotRequestOutcomeParams,
   'bots.roster': BotRoster,
   'bots.sendRunAgain': BotRunSendAgainParams,

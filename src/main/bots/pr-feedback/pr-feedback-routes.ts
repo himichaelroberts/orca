@@ -102,7 +102,7 @@ export const PR_ROUTE_PROMPT = (subject: string) =>
     '- the latest review from each human reviewer, and every comment or review a person left after that reviewer last approved: a later COMMENTED review does not revoke an approval, and an approval does not answer a later comment;',
     '- every unresolved review thread, and inline findings from review bots, even when checks are green;',
     '- reviewDecision and green checks alone never mean it is ready.',
-    'Then act on what needs doing, or say why nothing does. Replies you post through Orca never wake you again.'
+    `Then act on what needs doing, or say why nothing does. Post on the pull request only with \`orca bot pr comment|reply ${subject}\`, never \`gh\`, and never review, approve or request changes: that is your owner's call: Orca records those as yours, so they never wake you, while your owner's comments from the same GitHub account still do.`
   ].join('\n')
 
 /** A route's standing automation: review, inline and issue comments on one PR, run in its chat. */
