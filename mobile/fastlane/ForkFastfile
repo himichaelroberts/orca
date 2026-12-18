@@ -1,0 +1,36 @@
+# Fork-only lanes, imported by Fastfile. Run through mobile/fork/release-ios.sh, never CI.
+
+platform :ios do
+  desc "Fork: archive with Xcode automatic signing and upload to TestFlight for internal testers"
+  lane :fork_build_and_upload do
+    api_key = app_store_connect_api_key_from_env
+    team_id = ENV.fetch("APPLE_TEAM_ID")
+
+    # Xcode's signed-in account creates the distribution certificate and profile, so no manual
+    # signing assets or Admin API key are needed.
+    build_app(
+      workspace: WORKSPACE,
+      scheme: SCHEME,
+      configuration: "Release",
+      export_method: "app-store",
+      xcargs: "DEVELOPMENT_TEAM=#{team_id} CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates",
+      export_xcargs: "-allowProvisioningUpdates",
+      export_team_id: team_id,
+      export_options: {
+        teamID: team_id,
+        signingStyle: "automatic",
+      },
+      output_directory: BUILD_OUTPUT_DIRECTORY,
+      output_name: "Orca.ipa",
+      clean: true,
+    )
+
+    # Internal testers only: external groups would send every build to Beta App Review.
+    upload_to_testflight(
+      api_key: api_key,
+      app_identifier: BUNDLE_ID,
+      skip_waiting_for_build_processing: true,
+      distribute_external: false,
+    )
+  end
+end

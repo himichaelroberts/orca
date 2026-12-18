@@ -13,8 +13,9 @@ APP_CONFIG_PATH = File.join(MOBILE_ROOT, "app.json")
 WORKSPACE = File.join(MOBILE_ROOT, "ios", "Orca.xcworkspace")
 BUILD_OUTPUT_DIRECTORY = File.join(MOBILE_ROOT, "build")
 SCHEME = "Orca"
-BUNDLE_ID = "com.stably.orca.mobile"
-TESTFLIGHT_GROUPS = ["peeps"].freeze
+# Forks override identity from env (mobile/fork/ios-identity.env); unset, these are upstream's.
+BUNDLE_ID = ENV.fetch("IOS_BUNDLE_IDENTIFIER", "com.stably.orca.mobile")
+TESTFLIGHT_GROUPS = ENV.fetch("IOS_TESTFLIGHT_GROUPS", "peeps").split(",").map(&:strip).reject(&:empty?).freeze
 DEFAULT_TESTFLIGHT_CHANGELOG = "Latest Orca Mobile updates and fixes.".freeze
 TESTFLIGHT_PROCESSING_TIMEOUT_SECONDS = 20 * 60
 # Google's Play app signing key for dev.orca.app. Play and GitHub installs both carry it, so each updates the other.
@@ -283,6 +284,8 @@ platform :ios do
     )
   end
 end
+
+import(File.join(__dir__, "ForkFastfile"))
 
 platform :android do
   desc "Upload a release-signed AAB to Google Play's internal testing track"
