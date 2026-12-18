@@ -3,6 +3,7 @@ import type {
   AutomationRunWebhookCall
 } from '../../shared/automation-event-triggers'
 import { MAX_AUTOMATION_EVENT_TEXT_LENGTH } from '../../shared/automation-event-triggers'
+import { prFeedbackLines } from '../../shared/pr-feedback/pr-feedback-facts'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import { botMembersFrom, type BotMember } from '../../shared/bot-types'
@@ -113,6 +114,7 @@ export function automationRunPrompt(
     ...(event.source === 'slack' ? slackLines(event) : []),
     ...(event.webhook ? webhookLines(event.webhook) : []),
     ...googleLines(event),
+    ...(event.prFeedback ? prFeedbackLines(event.prFeedback) : []),
     ...(asker ? [ASKER_LINES[asker]] : [])
   ].join('\n')
   // Anyone in the place may start a run, so the text says whose it is.

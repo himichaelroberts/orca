@@ -1,3 +1,4 @@
+import { ChangeListeners } from './change-listeners'
 import {
   revokeDeletedBotShareDevices,
   type BotShareDevices
@@ -12,6 +13,8 @@ export abstract class OrcaRuntimeWithBotTeamShare extends OrcaRuntimeWithLinearC
   botShareDevices: BotShareDevices | null = null
 
   private readonly shareHostKeyListeners = new Set<() => void>()
+  /** Told after each committed bot item write; PR routes follow item links. */
+  readonly botItemWrites = new ChangeListeners()
 
   /** The RPC server loaded its pairing identity: held messages now have a key to be sealed to, which
    *  the connector's hello publishes (hostKey). */

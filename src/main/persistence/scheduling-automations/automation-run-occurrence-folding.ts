@@ -21,7 +21,9 @@ export function touchAutomation(state: PersistedState, automationId: string, now
   return true
 }
 
-/** Count a repeat event on a thread, PR or issue into its unfinished run instead of starting another. */
+/** Count a repeat event on a thread, PR or issue into its unfinished run instead of starting another.
+ *  PR feedback folds only into a run whose prompt hasn't gone to its chat yet: the turn reads the
+ *  PR when it starts, and one already sent would never see the new object. */
 export function foldAutomationEvent(
   operations: AutomationRunOperations,
   automationId: string,
@@ -33,7 +35,8 @@ export function foldAutomationEvent(
       run.trigger === 'event' &&
       event.subject !== undefined &&
       run.event?.subject === event.subject &&
-      !isFinalAutomationRunStatus(run.status)
+      !isFinalAutomationRunStatus(run.status) &&
+      !(event.prFeedback && run.status === 'dispatched' && !runHasEvent(run, event.key))
   )
   return active ? foldOccurrence(operations, active, event.occurredAt, event) : null
 }

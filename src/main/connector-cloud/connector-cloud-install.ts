@@ -33,6 +33,7 @@ import { botPlaceMigrationOnHello } from '../automations/bot-automation-ref-migr
 import { turnAutomations } from './connector-turn-automations'
 import { eventRun, takingAutomation } from '../automations/automation-trigger-runs'
 import { BotPrWaker } from '../bots/bot-pr-events'
+import { installPrFeedback } from '../bots/pr-feedback/pr-feedback-install'
 import {
   observePrEvent,
   observeTriggerDelivery,
@@ -138,6 +139,8 @@ export function createConnectorCloud({
   })
   // Batches held when Orca last quit go out when due.
   prWaker.resume()
+  const prFeedback = installPrFeedback(runtime, store)
+  void prFeedback.start()
   const muteDeps = threadMuteDeps(runtime, store)
   return new ConnectorCloud({
     userDataPath,
@@ -185,7 +188,7 @@ export function createConnectorCloud({
             automations: store.listAutomations(),
             bots: store.getBots?.() ?? [],
             webhook: (call, event) => webhooks.receive(call, event),
-            run: (id, event) => runtime.runAutomationForEvent(id, event),
+            run: (id, event) => prFeedback.deliver(id, event),
             githubHint: (call) =>
               hintReviewInbox({
                 reason: 'trigger',

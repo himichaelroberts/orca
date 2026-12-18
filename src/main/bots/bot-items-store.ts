@@ -13,6 +13,7 @@ import {
   type BotPrWatchSyncScope
 } from './bot-pr-watch-tables'
 import type { BotPrWatchPatch } from './bot-pr-watch-triggers'
+import { PrFeedbackTables, type PrFeedbackObjectInput } from './pr-feedback/pr-feedback-tables'
 import { ownerCommentAttachmentBody } from './bot-item-comment-attachment-body'
 import { agentSessionAttachmentReferences } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { eventRecordOf } from './bot-items-rows'
@@ -54,6 +55,9 @@ export class BotItemsStore extends BotItemsOwner {
   private readonly prWatches = new BotPrWatchTables(this.db, this.readOnly, (write) =>
     this.transaction(write)
   )
+  private readonly prFeedback = new PrFeedbackTables(this.db, this.readOnly, (write) =>
+    this.transaction(write)
+  )
 
   /** The file lives in the profile folder, which exists before any runtime reads it. */
   static open(path: string): BotItemsStore {
@@ -73,6 +77,7 @@ export class BotItemsStore extends BotItemsOwner {
         CREATE INDEX IF NOT EXISTS idx_items_owner_chat
         ON items(owner_bot_id, chat_id)`)
       ensureBotItemTimelineTables(db)
+      PrFeedbackTables.ensure(db)
     }
     if (path !== ':memory:') {
       hardenSqliteDatabaseFiles(path)
@@ -166,6 +171,20 @@ export class BotItemsStore extends BotItemsOwner {
     }
   }
 
+  prFeedbackRouteLinks = () => this.prFeedback.routeLinks()
+  prFeedbackAdmit = (input: PrFeedbackObjectInput) => this.prFeedback.admit(input)
+  prFeedbackSettle = (...args: Parameters<PrFeedbackTables['settle']>) =>
+    this.prFeedback.settle(...args)
+  prFeedbackForget = (...args: Parameters<PrFeedbackTables['forget']>) =>
+    this.prFeedback.forget(...args)
+  prFeedbackOutcome = (...args: Parameters<PrFeedbackTables['objectOutcome']>) =>
+    this.prFeedback.objectOutcome(...args)
+  prFeedbackReadUntil = (botId: string, subject: string) =>
+    this.prFeedback.readUntil(botId, subject)
+  prFeedbackMarkRead = (botId: string, subject: string, until: number) =>
+    this.prFeedback.markRead(botId, subject, until)
+  prFeedbackForgetRoute = (botId: string, subject: string) =>
+    this.prFeedback.forgetRoute(botId, subject)
   prWatchByPr = (prSubject: string) => this.prWatches.byPr(prSubject)
   prWatchArm = (input: BotPrWatchArmInput) => this.prWatches.arm(input)
   prWatchUpdate = (botId: string, prSubject: string, patch: BotPrWatchPatch) =>
