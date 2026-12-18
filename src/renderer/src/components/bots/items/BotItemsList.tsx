@@ -35,6 +35,7 @@ import { botItemGroupName } from '../../../../../shared/bots/bot-item-status-nam
 import { botItemsByBot, setBotItemsStatus } from './use-bot-items'
 import { useBotItemSnoozing, type BotItemSnoozing } from './BotItemSnooze'
 import { BotItemRowsWindow } from './BotItemRowsWindow'
+import { useBotItemsExpanded } from './use-bot-items-expanded'
 import { useBotItemGroupBack } from './use-bot-item-group-back'
 import {
   BOT_ITEMS_SCROLLER_ATTR,
@@ -84,6 +85,7 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
   const t = useTranslate()
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [anchor, setAnchor] = useState<string | null>(null)
+  const { expanded, expand } = useBotItemsExpanded()
   const ordered = useMemo(() => BOT_ITEM_GROUP_IDS.flatMap((id) => groups[id]), [groups])
   // Every row's number column fits the widest number, so titles start in one column at #100 too.
   const numberColumn = useMemo(
@@ -177,6 +179,8 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
           {...props}
           owner={owner}
           selected={selected}
+          expanded={expanded}
+          onExpand={expand}
           onSelect={select}
           onAction={act}
           snoozing={snoozing}
@@ -216,6 +220,8 @@ function BotItemGroup({
   now,
   focusUid,
   selected,
+  expanded,
+  onExpand,
   onSelect,
   onAction,
   snoozing,
@@ -230,6 +236,8 @@ function BotItemGroup({
   viewport: BotItemsViewport
   owner: ListOwner
   selected: ReadonlySet<string>
+  expanded: ReadonlySet<string>
+  onExpand: (item: BotItem, on: boolean) => void
   onSelect: (item: BotItem, on: boolean, range: boolean) => void
   onAction: (item: BotItem, action: BotItemRowAction) => void
   snoozing: BotItemSnoozing
@@ -291,6 +299,8 @@ function BotItemGroup({
       unseen={isBotItemUnseen(item, owner.seenOf(item))}
       selected={selected.has(item.uid)}
       selecting={selected.size > 0}
+      expanded={expanded.has(item.uid)}
+      onExpand={onExpand}
       now={now}
       onSelect={onSelect}
       onAction={onAction}
@@ -400,6 +410,7 @@ function BotItemGroup({
             viewport={viewport}
             label={botItemGroupName(id, t)}
             renderRow={row}
+            expanded={expanded}
             backUid={backItem?.uid ?? null}
             onBackFocused={backFocused}
             disabled={offline}

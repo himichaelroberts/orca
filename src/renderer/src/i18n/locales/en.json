@@ -33473,7 +33473,10 @@
         "waitingOnReminder": "Waiting on reminder",
         "waitingOnUntil": "Waiting on {{what}} · until {{when}}",
         "waitingOnReminderAt": "Waiting on reminder · {{when}}",
-        "waitingOnEvent": "Waiting on {{what}}"
+        "waitingOnEvent": "Waiting on {{what}}",
+        "details": "Details for {{title}}",
+        "collapse": "Hide details",
+        "expand": "Show details"
       },
       "selected": "{{count}} selected",
       "stale": {
@@ -33632,6 +33635,29 @@
           "reviewing": "Reviewing",
           "waiting": "Waiting"
         }
+      },
+      "pr": {
+        "draft": "Draft pull request",
+        "open": "Open pull request",
+        "none": "No pull request linked",
+        "unknown": "Pull request status unavailable",
+        "noneOpen": "No open pull request",
+        "more": "{{count}} more on the item",
+        "readUnknown": "read time unknown",
+        "readJustNow": "read just now",
+        "read": "read {{ago}} ago",
+        "feedbackNotChecked": "feedback not checked",
+        "feedbackNotCheckedTip": "Review threads and comments are not read yet, so this pull request is never shown as clean.",
+        "readStale": "{{read}}, stale",
+        "serverTitle": "Pull request on a server",
+        "notRead": "Unavailable: not read yet",
+        "server": "Unavailable: server-hosted work is not read here",
+        "checksPassing": "checks passing",
+        "checksFailing": "checks failing",
+        "checksPending": "checks pending",
+        "approved": "approved",
+        "changesRequested": "changes requested",
+        "reviewRequired": "review required"
       }
     },
     "search": {

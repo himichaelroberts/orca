@@ -23,11 +23,16 @@ export function uniformGeometry(count: number, { row }: RowSizes): Geometry {
   }
 }
 
-export function mixedGeometry(tall: readonly boolean[], sizes: RowSizes): Geometry {
+/** `extra`: what an expanded row adds below its line, by index. */
+export function mixedGeometry(
+  tall: readonly boolean[],
+  sizes: RowSizes,
+  extra: (index: number) => number = () => 0
+): Geometry {
   const offsets = [0]
-  for (const placed of tall) {
-    offsets.push(offsets.at(-1)! + (placed ? sizes.placed : sizes.row))
-  }
+  tall.forEach((placed, index) => {
+    offsets.push(offsets.at(-1)! + (placed ? sizes.placed : sizes.row) + extra(index))
+  })
   return {
     total: offsets.at(-1)!,
     offset: (index) => offsets[index] ?? 0,
@@ -46,6 +51,22 @@ export function mixedGeometry(tall: readonly boolean[], sizes: RowSizes): Geomet
       return Math.max(0, low)
     }
   }
+}
+
+/** Uniform rows unless some name their chat (`tallKey`) or are expanded (`extra`). */
+export function rowsGeometry(
+  tallKey: string,
+  count: number,
+  sizes: RowSizes,
+  extra: ((index: number) => number) | null
+): Geometry {
+  return tallKey.includes('1') || extra
+    ? mixedGeometry(
+        Array.from({ length: count }, (_, index) => tallKey[index] === '1'),
+        sizes,
+        extra ?? undefined
+      )
+    : uniformGeometry(count, sizes)
 }
 
 /** Which row kinds' heights have been read from a drawn row. */
@@ -85,11 +106,11 @@ export function readMissingRowSizes(
     (wanted && container.querySelector(selector)?.getBoundingClientRect().height) || 0
   const rowRead = heightOf(
     drawn.row && !known.row,
-    ':scope > [data-bot-item-row]:not([data-bot-item-tall])'
+    ':scope > [data-bot-item-row]:not([data-bot-item-tall]):not([data-bot-item-expanded])'
   )
   const placedRead = heightOf(
     drawn.placed && !known.placed,
-    ':scope > [data-bot-item-row][data-bot-item-tall]'
+    ':scope > [data-bot-item-row][data-bot-item-tall]:not([data-bot-item-expanded])'
   )
   if (!rowRead && !placedRead) {
     return { sizes: was, known }
@@ -100,4 +121,27 @@ export function readMissingRowSizes(
     sizes: row === was.row && placed === was.placed ? was : { row, placed },
     known: { row: known.row || rowRead > 0, placed: known.placed || placedRead > 0 }
   }
+}
+
+/** What each drawn expanded row adds to its line's height, by uid: its panel. */
+export function readExpandedExtras(
+  container: HTMLElement,
+  sizes: RowSizes
+): ReadonlyMap<string, number> {
+  const extras = new Map<string, number>()
+  for (const slot of container.querySelectorAll<HTMLElement>(
+    ':scope > [data-bot-item-row][data-bot-item-expanded]'
+  )) {
+    const base = slot.hasAttribute('data-bot-item-tall') ? sizes.placed : sizes.row
+    const extra = Math.max(0, Math.round(slot.getBoundingClientRect().height - base))
+    extras.set(slot.dataset.botItemRow!, extra)
+  }
+  return extras
+}
+
+export function sameExtras(
+  a: ReadonlyMap<string, number>,
+  b: ReadonlyMap<string, number>
+): boolean {
+  return a.size === b.size && [...a].every(([uid, extra]) => b.get(uid) === extra)
 }
