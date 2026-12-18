@@ -121,10 +121,6 @@ function formatDevInstanceLabel(branch, worktreeName) {
   return branch || worktreeName || null
 }
 
-function createDockTitle(branch, label) {
-  return `${FORK_BRAND_NAME}: ${branch || label || 'dev'}`
-}
-
 function seedDevInstanceIdentityEnv() {
   const branch =
     process.env.ORCA_DEV_BRANCH ||
@@ -133,7 +129,7 @@ function seedDevInstanceIdentityEnv() {
   const worktreeName = process.env.ORCA_DEV_WORKTREE_NAME || path.basename(repoRoot)
   const label = process.env.ORCA_DEV_INSTANCE_LABEL || formatDevInstanceLabel(branch, worktreeName)
   const identitySeed = process.env.ORCA_DEV_INSTANCE_KEY || repoRoot
-  const dockTitle = process.env.ORCA_DEV_DOCK_TITLE || createDockTitle(branch, label)
+  const dockTitle = process.env.ORCA_DEV_DOCK_TITLE || FORK_BRAND_NAME
 
   process.env.ORCA_DEV_REPO_ROOT = canonicalizeFilesystemPath(
     process.env.ORCA_DEV_REPO_ROOT || repoRoot
@@ -207,7 +203,7 @@ function prepareMacDevElectronApp() {
     electronVersion = JSON.parse(readFileSync(electronPackagePath, 'utf8')).version ?? null
   } catch {}
 
-  const title = process.env.ORCA_DEV_DOCK_TITLE || `${FORK_BRAND_NAME}: dev`
+  const title = process.env.ORCA_DEV_DOCK_TITLE || FORK_BRAND_NAME
   const identityKey = process.env.ORCA_DEV_INSTANCE_KEY || repoRoot
   // v11 stabilizes Info.plist/cdhash; ignored stale marker fields permit schema narrowing without another bump.
   const bundleLayoutVersion = 'stable-cdhash-dock-name-from-bundle-dir-v11'
@@ -218,7 +214,7 @@ function prepareMacDevElectronApp() {
     .digest('hex')
     .slice(0, 12)
   const distDir = path.join(repoRoot, 'out', 'electron-dev', hash)
-  // Dock uses .app directory display name outside code signature, preserving per-branch label without varying cdhash.
+  // Dock uses .app directory display name outside code signature, so ORCA_DEV_DOCK_TITLE overrides never vary cdhash.
   const appBundleName = `${sanitizeMacAppBundleName(title)}.app`
   const appPath = path.join(distDir, appBundleName)
   const markerPath = path.join(distDir, DEV_BUNDLE_MARKER_FILENAME)
@@ -313,7 +309,7 @@ function prepareMacDevElectronApp() {
     'Contents',
     'Info.plist'
   )
-  // Keep Info.plist values constant: branch-varying sealed bytes change cdhash and trigger Keychain prompts. Put branch label in .app directory name outside signature.
+  // Keep Info.plist values constant: branch-varying sealed bytes change cdhash and trigger Keychain prompts. Dock title lives in the .app directory name outside signature.
   for (const { key, value } of getDevBundlePlistPatches()) {
     setPlistValue(plistPath, key, value)
   }
