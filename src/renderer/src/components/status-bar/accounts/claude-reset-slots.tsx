@@ -10,6 +10,7 @@ import {
 } from './CodexResetCredits'
 import * as copy from './claude-reset-copy'
 import { useClaudeResetAction } from './use-claude-reset-action'
+import { ClaudeResetClaimHint } from './ClaudeResetClaimHint'
 import { canOfferReset } from '../usage/usage-row-actions'
 export type ClaudeResetSlotsArgs = {
   claude: ProviderRateLimits | null
@@ -135,6 +136,7 @@ export function useClaudeResetSlots(a: ClaudeResetSlotsArgs) {
         resetFailed={reset.resetFailed}
         disabled={reset.resetBlocked}
         onReset={reset.handleResetMenuSelect}
+        claimHint={<ClaudeResetClaimHint />}
         renderAction={(action) => (
           <DropdownMenuItem
             asChild
