@@ -41,6 +41,8 @@ export const BACKEND_INTEGRATION_IPC_INVOKE_CHANNELS = [
   'gh:setPRFileViewed',
   'gh:addPRReviewCommentReply',
   'gh:addPRReviewComment',
+  'gh:prReviewSubmitContext',
+  'gh:submitPRReview',
   'gh:updatePRTitle',
   'gh:mergePR',
   'gh:setPRAutoMerge',

@@ -8,6 +8,11 @@ import {
   addPRReviewCommentReply
 } from '../../github/client/create/add-pr-review-comment'
 import { setPRFileViewed } from '../../github/client/update/pr-file-viewed'
+import {
+  getPRReviewSubmitContext,
+  submitPRReview
+} from '../../github/client/create/submit-pr-review'
+import { isPRReviewEvent } from '../../../shared/github/pull-requests/review-submit'
 import type { Store } from '../../persistence/loading-store/store'
 import {
   assertRegisteredGitHubRepo,
@@ -186,4 +191,76 @@ export function registerGitHubPRReviewHandlers(store: Store, ipc: IpcHandleRegis
       return result
     }
   )
+
+  // Desktop-renderer IPC only, by design: never add these to runtime RPC, CLI, mobile or web routes.
+  ipc.handle(
+    'gh:prReviewSubmitContext',
+    async (
+      _event,
+      args: { repoPath: string; repoId?: string; prNumber: number; prRepo?: GitHubOwnerRepo | null }
+    ) => {
+      const repo = assertRegisteredGitHubRepo(args, store)
+      if (!isValidPRNumber(args.prNumber)) {
+        return { ok: false, error: 'Invalid PR number' }
+      }
+      return getPRReviewSubmitContext({
+        repoPath: repo.path,
+        prRepo: args.prRepo ?? null,
+        prNumber: args.prNumber,
+        connectionId: getGitHubRepoConnectionId(repo),
+        localGitOptions: getGitHubLocalGitOptionArgs(store, repo)[0]
+      })
+    }
+  )
+
+  ipc.handle(
+    'gh:submitPRReview',
+    async (
+      event,
+      args: {
+        repoPath: string
+        repoId?: string
+        prNumber: number
+        prRepo?: GitHubOwnerRepo | null
+        event: unknown
+        body: unknown
+        reviewedHeadSha: unknown
+      }
+    ) => {
+      const repo = assertRegisteredGitHubRepo(args, store)
+      if (!isValidPRNumber(args.prNumber)) {
+        return { ok: false, error: 'Invalid PR number' }
+      }
+      if (!isPRReviewEvent(args.event)) {
+        return { ok: false, error: 'Invalid review event' }
+      }
+      if (
+        typeof args.reviewedHeadSha !== 'string' ||
+        !/^[0-9a-f]{40}$/i.test(args.reviewedHeadSha)
+      ) {
+        return { ok: false, error: 'Missing PR head SHA' }
+      }
+      const result = await submitPRReview({
+        repoPath: repo.path,
+        prRepo: args.prRepo ?? null,
+        prNumber: args.prNumber,
+        event: args.event,
+        body: typeof args.body === 'string' ? args.body.trim() : '',
+        reviewedHeadSha: args.reviewedHeadSha,
+        connectionId: getGitHubRepoConnectionId(repo),
+        localGitOptions: getGitHubLocalGitOptionArgs(store, repo)[0]
+      })
+      if (result.ok) {
+        broadcastGitHubWorkItemMutation(
+          { repoPath: repo.path, repoId: repo.id, type: 'pr', number: args.prNumber },
+          event.sender.id
+        )
+      }
+      return result
+    }
+  )
+}
+
+function isValidPRNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1
 }

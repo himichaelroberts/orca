@@ -48,7 +48,8 @@ export function PullRequestPageHeader({
   Icon,
   stateActions,
   onOpenOrUsePR,
-  onUseWorkItem
+  onUseWorkItem,
+  onSubmitReview
 }: {
   workItem: GitHubWorkItem
   displayWorkItem: GitHubWorkItem | null
@@ -64,6 +65,8 @@ export function PullRequestPageHeader({
   stateActions: PullRequestStateActions
   onOpenOrUsePR: () => void
   onUseWorkItem: () => void
+  /** Set when this desktop can submit the review itself; otherwise Review opens GitHub. */
+  onSubmitReview?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -86,6 +89,7 @@ export function PullRequestPageHeader({
     'auto.components.PullRequestPage.reviewOnGitHub',
     'Review on GitHub'
   )
+  const submitReviewLabel = t('auto.components.PullRequestPage.submitReview.title', 'Submit review')
   const canClose = localState !== 'closed' && stateActions.canMutateState
 
   return (
@@ -122,7 +126,7 @@ export function PullRequestPageHeader({
         ) : null}
         <span className="shrink-0 font-mono">#{workItem.number}</span>
         <span className="min-w-0 flex-1" />
-        {/* Why: Orca cannot submit a review yet, so this opens the PR's review on GitHub. */}
+        {/* Why: where this desktop cannot submit (web, paired runtime, no local repo), Review opens GitHub instead. */}
         {canReview ? (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -130,8 +134,12 @@ export function PullRequestPageHeader({
                 type="button"
                 variant="outline"
                 size="toolbar"
-                onClick={(event) => openAppHttpLink(reviewUrl, { event, destination: 'system' })}
-                aria-label={reviewOnGitHubLabel}
+                onClick={(event) =>
+                  onSubmitReview
+                    ? onSubmitReview()
+                    : openAppHttpLink(reviewUrl, { event, destination: 'system' })
+                }
+                aria-label={onSubmitReview ? submitReviewLabel : reviewOnGitHubLabel}
               >
                 <MessageSquareText className="size-3.5" />
                 <span className="@max-lg:hidden">
@@ -140,7 +148,7 @@ export function PullRequestPageHeader({
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6}>
-              {reviewOnGitHubLabel}
+              {onSubmitReview ? submitReviewLabel : reviewOnGitHubLabel}
             </TooltipContent>
           </Tooltip>
         ) : null}

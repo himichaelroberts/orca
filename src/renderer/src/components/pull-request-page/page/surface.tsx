@@ -24,6 +24,11 @@ import { usePullRequestStateActions } from '../actions/pull-request-state-action
 import { PRStatusStrip } from '../actions/status-strip'
 import { PullRequestPageHeader } from './header'
 import { PullRequestPageTabs } from './tabs-shell'
+import { useShallow } from 'zustand/react/shallow'
+import { getGitHubRepoRoutingTarget } from '@/lib/work-items/github/github-source-runtime-context'
+import { resolvePullRequestRepo } from '@/components/github/github-work-item-identity'
+import { SubmitReviewDialog } from '../review/submit-dialog'
+import { desktopCanSubmitReview } from '../review/use-submit-context'
 
 export default function PullRequestPage(props: PullRequestPageProps): React.JSX.Element {
   const { workItem, sourceContext } = props
@@ -254,6 +259,18 @@ function PullRequestPageItem({
   const [fixChecksRequested, setFixChecksRequested] = useState(false)
   const [fixingChecks, setFixingChecks] = useState(false)
   const showStatusStrip = workItem.type === 'pr' && !error
+  const [submitReviewOpen, setSubmitReviewOpen] = useState(false)
+  const reviewTarget = useAppStore(
+    useShallow((s) =>
+      getGitHubRepoRoutingTarget(s, statusItem.repoId ?? effectiveRepoId, sourceContext)
+    )
+  )
+  // Why: submit is desktop IPC only; a paired runtime or the web client would need an agent-reachable RPC.
+  const canSubmitReview =
+    workItem.type === 'pr' &&
+    !!repoPath &&
+    reviewTarget.kind !== 'environment' &&
+    desktopCanSubmitReview()
 
   const content = (
     <div className="flex h-full min-h-0 flex-col">
@@ -273,7 +290,21 @@ function PullRequestPageItem({
         stateActions={stateActions}
         onOpenOrUsePR={handleOpenOrUsePR}
         onUseWorkItem={handleUseWorkItem}
+        onSubmitReview={canSubmitReview ? () => setSubmitReviewOpen(true) : undefined}
       />
+      {canSubmitReview && repoPath ? (
+        <SubmitReviewDialog
+          open={submitReviewOpen}
+          onOpenChange={setSubmitReviewOpen}
+          item={statusItem}
+          reviewedHeadSha={details?.headSha}
+          repoPath={repoPath}
+          repoId={effectiveRepoId}
+          prRepo={resolvePullRequestRepo(statusItem, projectOrigin)}
+          onReload={invalidateCurrentDetailsCache}
+          onSubmitted={invalidateCurrentDetailsCache}
+        />
+      ) : null}
 
       {(canUseDetailsRepoContext || projectOrigin) && (
         <GHEditSection

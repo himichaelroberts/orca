@@ -1,6 +1,11 @@
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
 import { ipcRenderer } from 'electron'
 import type { GitHubCommentResult } from '../../../shared/github/comments/comment-types'
+import type {
+  PRReviewEvent,
+  PRReviewSubmitContextResult,
+  PRReviewSubmitResult
+} from '../../../shared/github/pull-requests/review-submit'
 import type { GitHubAssignableUser } from '../../../shared/github/pull-requests/pull-request-types'
 import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../../../shared/github/repositories/repository-identity'
 import type { GetRateLimitResult } from '../../../shared/github/api/rate-limit-types'
@@ -131,6 +136,21 @@ export const ghMutationsAndProjectsApi = {
     startLine?: number
     body: string
   }): Promise<GitHubCommentResult> => ipcRenderer.invoke('gh:addPRReviewComment', args),
+  prReviewSubmitContext: (args: {
+    repoPath: string
+    repoId?: string | null
+    prNumber: number
+    prRepo?: GitHubOwnerRepo | null
+  }): Promise<PRReviewSubmitContextResult> => ipcRenderer.invoke('gh:prReviewSubmitContext', args),
+  submitPRReview: (args: {
+    repoPath: string
+    repoId?: string | null
+    prNumber: number
+    prRepo?: GitHubOwnerRepo | null
+    event: PRReviewEvent
+    body: string
+    reviewedHeadSha: string
+  }): Promise<PRReviewSubmitResult> => ipcRenderer.invoke('gh:submitPRReview', args),
   listLabels: (args: {
     ownerRepo?: GitHubOwnerRepo
     expectedGhAccount?: GhAccountBinding | null
