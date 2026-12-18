@@ -13,6 +13,8 @@ export type PrReviewThread = {
   lastBy?: string
   lastAt?: number
   replies: number
+  /** Its comments' REST ids, so an inline comment can be told to sit in a resolved thread. */
+  commentIds: string[]
 }
 
 export type PrReviewInput = {
@@ -25,13 +27,16 @@ export type PrReviewInput = {
   threads: readonly PrReviewThread[]
   threadsTruncated: boolean
   isBot: (object: PrFeedbackObject) => boolean
+  /** Ids Orca has a receipt for: the agent's own posts, never feedback to it. */
+  ownPosts: ReadonlySet<string>
 }
 
 export type PrReviewer = {
   login: string
   latest: PrFeedbackObject
-  /** Their last approval, still standing whatever they posted after it. */
+  /** Their last approval: a later COMMENTED review leaves it standing, a change request ends it. */
   approval: PrFeedbackObject | null
+  requestsChanges: boolean
 }
 
 export type PrReviewPicture = {
@@ -55,10 +60,14 @@ export function prReviewPicture(input: PrReviewInput): PrReviewPicture {
   )) {
     const login = review.authorLogin ?? ''
     const known = byReviewer.get(login.toLowerCase())
+    const verdict = review.state !== 'COMMENTED'
     byReviewer.set(login.toLowerCase(), {
       login,
       latest: review,
-      approval: review.state === 'APPROVED' ? review : (known?.approval ?? null)
+      approval: review.state === 'APPROVED' ? review : verdict ? null : (known?.approval ?? null),
+      requestsChanges: verdict
+        ? review.state === 'CHANGES_REQUESTED'
+        : (known?.requestsChanges ?? false)
     })
   }
   const reviewers = [...byReviewer.values()]
@@ -66,6 +75,9 @@ export function prReviewPicture(input: PrReviewInput): PrReviewPicture {
     .map((reviewer) => reviewer.approval?.createdAt)
     .filter((at): at is number => at !== undefined)
   const since = approvedAt.length > 0 ? Math.min(...approvedAt) : null
+  const settled = new Set(
+    input.threads.filter((thread) => thread.resolved).flatMap((thread) => thread.commentIds)
+  )
   return {
     reviewers,
     afterApproval:
@@ -73,7 +85,11 @@ export function prReviewPicture(input: PrReviewInput): PrReviewPicture {
         ? []
         : human.filter(
             (object) =>
-              object.createdAt > since && object.state !== 'APPROVED' && !isEnvelope(object)
+              object.createdAt > since &&
+              object.state !== 'APPROVED' &&
+              !isEnvelope(object) &&
+              !input.ownPosts.has(object.objectId) &&
+              !(object.kind === 'review_comment' && settled.has(object.objectId))
           ),
     unresolved: input.threads.filter((thread) => !thread.resolved)
   }
@@ -105,11 +121,21 @@ export function prReviewPictureLines(input: PrReviewInput, picture: PrReviewPict
   }
   const open = picture.unresolved.length
   const after = picture.afterApproval.length
+  const changes = picture.reviewers.filter((reviewer) => reviewer.requestsChanges)
+  const approved = picture.reviewers.some((reviewer) => reviewer.approval)
+  const blockers = [
+    ...(approved ? [] : ['no standing approval']),
+    ...(changes.length > 0
+      ? [`changes requested by ${changes.map((reviewer) => reviewer.login).join(', ')}`]
+      : []),
+    ...(open > 0 ? [`${open} unresolved thread${open === 1 ? '' : 's'}`] : []),
+    ...(after > 0 ? [`${after} post${after === 1 ? '' : 's'} after an approval to read`] : [])
+  ]
   return [
     `${input.subject} at ${short(head)}${input.head ? ` (${input.head.merged ? 'merged' : input.head.state})` : ''}; reviewDecision ${input.reviewDecision ?? 'none'}, merge state ${input.mergeState ?? 'unknown'}.`,
     'Reviewers, latest each (a later COMMENTED review does not revoke an approval; both stand):',
     ...(picture.reviewers.length > 0 ? picture.reviewers.map(reviewerLine) : ['- none']),
-    `Posted by people after an approval (${after}):`,
+    `Posted by people after an approval, other than your own posts and resolved threads (${after}):`,
     ...(after > 0 ? picture.afterApproval.map((object) => `- ${describe(object)}`) : ['- none']),
     `Unresolved review threads (${open}${input.threadsTruncated ? ', first 100 read' : ''}):`,
     ...(open > 0
@@ -118,8 +144,8 @@ export function prReviewPictureLines(input: PrReviewInput, picture: PrReviewPict
             `- ${thread.path ?? 'PR'}${thread.line ? `:${thread.line}` : ''}${thread.outdated ? ' (outdated)' : ''}, started by ${thread.startedBy ?? 'unknown'}, last ${thread.lastBy ?? 'unknown'}${thread.lastAt ? ` at ${when(thread.lastAt)}` : ''}, ${thread.replies} comment${thread.replies === 1 ? '' : 's'}${thread.url ? ` ${thread.url}` : ''}`
         )
       : ['- none']),
-    open > 0 || after > 0
-      ? `Not ready on reviews: ${open} unresolved thread${open === 1 ? '' : 's'} and ${after} post${after === 1 ? '' : 's'} after an approval to read first, whatever reviewDecision says.`
+    blockers.length > 0
+      ? `Not ready on reviews: ${blockers.join('; ')}. That holds whatever reviewDecision says.`
       : 'Nothing open in reviews. Checks are separate: read them with `gh pr checks`.'
   ]
 }
@@ -164,7 +190,11 @@ export function parsePrReviewGraph(raw: unknown): {
         ? { lastBy: textOf(field(last, 'author', 'login')) }
         : {}),
       ...(Number.isFinite(lastAt) ? { lastAt } : {}),
-      replies: typeof count === 'number' ? count : list.length
+      replies: typeof count === 'number' ? count : list.length,
+      commentIds: list
+        .map((comment: unknown) => field(comment, 'databaseId'))
+        .filter((id): id is number => typeof id === 'number')
+        .map(String)
     }
   })
   return {
@@ -188,7 +218,7 @@ export const PR_REVIEW_GRAPH_QUERY = `query($owner: String!, $name: String!, $nu
           path
           line
           originalLine
-          comments(first: 100) { totalCount nodes { author { login } createdAt url } }
+          comments(first: 100) { totalCount nodes { databaseId author { login } createdAt url } }
         }
       }
     }

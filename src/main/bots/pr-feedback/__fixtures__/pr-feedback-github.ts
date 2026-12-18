@@ -104,6 +104,7 @@ export const reviewGraphPayload = (
             comments: {
               totalCount: thread.by.length,
               nodes: thread.by.map((login, index) => ({
+                databaseId: thread.firstId + index,
                 author: { login },
                 createdAt: `2026-11-03T00:2${index}:00Z`,
                 url: `https://github.com/acme/widgets/pull/7#discussion_r${thread.firstId + index}`

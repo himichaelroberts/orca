@@ -80,9 +80,9 @@ const STATUS = defineMethod({
         args: [
           '-f',
           `query=${PR_REVIEW_GRAPH_QUERY}`,
-          '-F',
+          '-f',
           `owner=${pr.owner}`,
-          '-F',
+          '-f',
           `name=${pr.repo}`,
           '-F',
           `number=${pr.number}`
@@ -90,6 +90,13 @@ const STATUS = defineMethod({
       })
     ])
     const settings = context.runtime.requireStore().getSettings()
+    const store = await context.runtime.botItems.existingStore(false)
+    const receipts = await Promise.all(
+      objects.map(async (object) =>
+        (await store?.prIntentReceiptFor(object.objectId)) ? object.objectId : null
+      )
+    )
+    const ownPosts = new Set(receipts.filter((id): id is string => id !== null))
     const { reviewDecision, mergeState, threads, truncated } = parsePrReviewGraph(graph)
     const input = {
       subject,
@@ -99,7 +106,8 @@ const STATUS = defineMethod({
       objects,
       threads,
       threadsTruncated: truncated,
-      isBot: (object: Parameters<typeof isPrBotObject>[0]) => isPrBotObject(object, settings)
+      isBot: (object: Parameters<typeof isPrBotObject>[0]) => isPrBotObject(object, settings),
+      ownPosts
     }
     const picture = prReviewPicture(input)
     return { ...picture, lines: prReviewPictureLines(input, picture) }
