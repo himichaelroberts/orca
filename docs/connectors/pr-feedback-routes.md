@@ -21,7 +21,9 @@ arming a wait.
   once a turn has its prompt, new feedback starts one more run, queued behind that turn.
 - **Head facts.** One REST read of the object and the PR gives `eventCommit`, `headNow` and
   `stale`. A comment on an older head is still admitted; the wake says it is stale.
-- **Catch-up.** At start, each route reads reviews, inline comments and issue comments created
+- **Catch-up.** At start, and once more after each delivery to it (one read at a time per route,
+  so feedback the cloud never sent, such as a bot finding, is found while something woke it), each
+  route reads reviews, inline comments and issue comments created
   since its last read (`pr_feedback_routes.read_until`), through the same admission. A new route's
   first read only marks where it starts.
 - **Attribution.** The agent posts as its owner, so login can't tell them apart.

@@ -65,6 +65,7 @@ function factsOf(
 
 export class PrFeedbackAdmission {
   private readonly holds = new Map<string, Promise<void>>()
+  private readonly catchingUp = new Map<string, Promise<unknown>>()
 
   constructor(private readonly deps: PrFeedbackAdmissionDeps) {}
 
@@ -83,7 +84,15 @@ export class PrFeedbackAdmission {
       }),
       this.deps.github.head(route.subject).catch(() => null)
     ])
-    return await this.admit(route, automationId, event.event, objectId, event, object, head)
+    const run = await this.admit(route, automationId, event.event, objectId, event, object, head)
+    // Whatever the cloud didn't send (bot findings, for one) is read now, while something woke it.
+    if (automation && !this.catchingUp.has(automationId)) {
+      const read = this.catchUp(automation)
+        .catch((error: unknown) => this.deps.warn('[pr-feedback] could not catch up', error))
+        .finally(() => this.catchingUp.delete(automationId))
+      this.catchingUp.set(automationId, read)
+    }
+    return run
   }
 
   /**
