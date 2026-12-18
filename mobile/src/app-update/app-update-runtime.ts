@@ -8,7 +8,7 @@ import {
   saveAppUpdateCheck,
   saveDismissedAppUpdateVersion
 } from '../storage/app-update-preferences'
-import { appStoreUpdateSource } from './app-store-update-source'
+import { APP_STORE_BUNDLE_ID, appStoreUpdateSource } from './app-store-update-source'
 import { createAppUpdateChecker, type AppUpdateState } from './app-update-checker'
 import type { AppUpdateSource } from './app-update-source'
 import {
@@ -40,7 +40,10 @@ function resolveAppUpdateSource(): AppUpdateSource | null {
     )
   }
   if (Platform.OS === 'ios') {
-    return appStoreUpdateSource
+    // A fork's build has no App Store listing; stock Orca's would read as its update.
+    return Constants.expoConfig?.ios?.bundleIdentifier === APP_STORE_BUNDLE_ID
+      ? appStoreUpdateSource
+      : null
   }
   return null
 }
