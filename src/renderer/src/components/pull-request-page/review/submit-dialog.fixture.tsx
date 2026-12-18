@@ -21,6 +21,7 @@ function stub(
       author: 'sample-author',
       headSha: HEAD,
       state: 'open',
+      draft: false,
       ...context
     })
   window.api.gh.submitPRReview = () => submit
@@ -101,6 +102,18 @@ export const ownPullRequest = defineFixture({
   setup: () => stub({ author: 'Sample-Reviewer' }),
   render: () => <Dialog />,
   interact: () => settle()
+})
+
+/** A draft: Comment and Request changes are offered; Approve waits until it is marked ready. */
+export const draftPullRequest = defineFixture({
+  width: 720,
+  setup: () => stub({ draft: true }),
+  render: () => <Dialog />,
+  interact: async () => {
+    await settle()
+    await choose('REQUEST_CHANGES')
+    await typeBody('Holding off until the migration lands.')
+  }
 })
 
 /** GitHub's head moved since the diff loaded: submit is blocked until a reload. */

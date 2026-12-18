@@ -57,6 +57,7 @@
     "auto.components.PullRequestPage.submitReview.comment",
     "auto.components.PullRequestPage.submitReview.commentHint",
     "auto.components.PullRequestPage.submitReview.description",
+    "auto.components.PullRequestPage.submitReview.draftApproval",
     "auto.components.PullRequestPage.submitReview.headMoved",
     "auto.components.PullRequestPage.submitReview.headNow",
     "auto.components.PullRequestPage.submitReview.headUnknown",

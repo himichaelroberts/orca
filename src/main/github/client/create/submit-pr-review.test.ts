@@ -16,7 +16,7 @@ vi.mock('../../repositories/github-api-repository', () => ({
 const REVIEWED = 'c0ffee1234567890c0ffee1234567890c0ffee12'
 const MOVED = 'ba5eba11ba5eba11ba5eba11ba5eba11ba5eba11'
 
-function stubGitHub(head: string, author = 'sample-author'): string[][] {
+function stubGitHub(head: string, author = 'sample-author', draft = false): string[][] {
   const posts: string[][] = []
   vi.mocked(ghExecFileAsync).mockImplementation(async (args) => {
     if (args[1] === 'user') {
@@ -26,7 +26,7 @@ function stubGitHub(head: string, author = 'sample-author'): string[][] {
       posts.push(args)
       return { stdout: JSON.stringify({ id: 9001, commit_id: REVIEWED }), stderr: '' }
     }
-    return { stdout: JSON.stringify({ headSha: head, author, state: 'open' }), stderr: '' }
+    return { stdout: JSON.stringify({ headSha: head, author, state: 'open', draft }), stderr: '' }
   })
   return posts
 }
@@ -63,4 +63,15 @@ it('refuses approving your own pull request without posting', async () => {
   const result = await submitPRReview({ ...base, event: 'APPROVE' })
   expect(result).toMatchObject({ ok: false, blocker: 'own-pull-request' })
   expect(posts).toHaveLength(0)
+})
+
+it('on a draft, refuses Approve without posting but still sends Request changes', async () => {
+  const posts = stubGitHub(REVIEWED, 'sample-author', true)
+  expect(await submitPRReview({ ...base, event: 'APPROVE' })).toMatchObject({
+    ok: false,
+    blocker: 'draft-approval'
+  })
+  expect(posts).toHaveLength(0)
+  expect(await submitPRReview({ ...base, event: 'REQUEST_CHANGES' })).toMatchObject({ ok: true })
+  expect(posts[0]).toContain('event=REQUEST_CHANGES')
 })

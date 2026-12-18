@@ -60,7 +60,7 @@ async function readContext(
         'api',
         `repos/${owner}/${repo}/pulls/${String(prNumber)}`,
         '--jq',
-        '{headSha: .head.sha, author: .user.login, state: .state}'
+        '{headSha: .head.sha, author: .user.login, state: .state, draft: .draft}'
       ],
       ghOptions
     )
@@ -74,7 +74,9 @@ async function readContext(
     login,
     author: typeof data.author === 'string' && data.author ? data.author : null,
     headSha: data.headSha,
-    state: data.state === 'open' ? 'open' : 'closed'
+    state: data.state === 'open' ? 'open' : 'closed',
+    // Fail closed: an unreadable flag withholds Approve, never grants it.
+    draft: data.draft !== false
   }
 }
 
