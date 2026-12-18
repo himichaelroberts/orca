@@ -49,7 +49,16 @@ function installListeners(): void {
   })
 }
 
-function createPanel(role: CompanionPanelRole, url: string): Panel {
+export type CompanionPanelCreateOptions = {
+  /** Skips Electron's UIElement/Foreground flip; it can hide Orca's Dock icon (TEST-K0 check 2). */
+  skipTransformProcessType?: boolean
+}
+
+function createPanel(
+  role: CompanionPanelRole,
+  url: string,
+  options: CompanionPanelCreateOptions
+): Panel {
   const spec = COMPANION_PANEL_SPECS[role]
   const window = new BrowserWindow({
     // macOS NSPanel: non-activating, floats over full-screen Spaces.
@@ -85,7 +94,10 @@ function createPanel(role: CompanionPanelRole, url: string): Panel {
   window.on('closed', () => panels.delete(role))
 
   // Once, at creation: each call flips the process type and can flash the Dock icon.
-  window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  window.setVisibleOnAllWorkspaces(true, {
+    visibleOnFullScreen: true,
+    skipTransformProcessType: options.skipTransformProcessType ?? false
+  })
   window.setAlwaysOnTop(true, spec.level)
   window.setContentProtection(contentProtection)
   const panel: Panel = { window, displayId: null, level: spec.level }
@@ -98,21 +110,39 @@ export function getCompanionPanel(role: CompanionPanelRole): BrowserWindow | nul
   return livePanel(role)?.window ?? null
 }
 
-/** Shows without activating Orca; creates on first use and reuses after, so setup runs once. */
-export function showCompanionPanel(role: CompanionPanelRole, url: string): BrowserWindow | null {
+/** Creates hidden on first use and reuses after, so the Spaces setup runs once. */
+export function ensureCompanionPanel(
+  role: CompanionPanelRole,
+  url: string,
+  options: CompanionPanelCreateOptions = {}
+): BrowserWindow {
+  installListeners()
+  const panel = livePanel(role) ?? createPanel(role, url, options)
+  panels.set(role, panel)
+  return panel.window
+}
+
+/** Shows without activating Orca; never under a background launch. */
+export function showCompanionPanel(role: CompanionPanelRole): boolean {
+  const panel = livePanel(role)
+  if (!panel) {
+    return false
+  }
   if (isBackgroundLaunch()) {
     console.warn(`[companion] ${role} not shown: background launch must not reveal windows`)
-    return null
+    return false
   }
-  installListeners()
-  const panel = livePanel(role) ?? createPanel(role, url)
-  panels.set(role, panel)
   panel.window.showInactive()
-  return panel.window
+  return true
 }
 
 export function hideCompanionPanel(role: CompanionPanelRole): void {
   livePanel(role)?.window.hide()
+}
+
+export function destroyCompanionPanel(role: CompanionPanelRole): void {
+  livePanel(role)?.window.destroy()
+  panels.delete(role)
 }
 
 export function setCompanionPanelLevel(role: CompanionPanelRole, level: CompanionPanelLevel): void {

@@ -17,7 +17,7 @@ export type CompanionPanelSpec = {
 
 export const COMPANION_PANEL_SPECS: Record<CompanionPanelRole, CompanionPanelSpec> = {
   pet: {
-    size: { width: 160, height: 180 },
+    size: { width: 200, height: 200 },
     takesKeyboard: false,
     level: 'floating',
     anchor: 'bottomRight'

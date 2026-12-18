@@ -16,10 +16,10 @@ describe('companion panel spec', () => {
   it('anchors panels inside an offset display and clamps to undersized ones', () => {
     const left = { x: -1920, y: 25, width: 1920, height: 1055 }
     expect(companionPanelBounds(left, COMPANION_PANEL_SPECS.pet)).toEqual({
-      x: -184,
-      y: 876,
-      width: 160,
-      height: 180
+      x: -224,
+      y: 856,
+      width: 200,
+      height: 200
     })
     expect(companionPanelBounds(left, COMPANION_PANEL_SPECS.voiceBar)).toEqual({
       x: -1200,
