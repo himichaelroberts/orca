@@ -60,6 +60,9 @@ import { useActivityInboxKeyboard } from './use-activity-inbox-keyboard'
 import { useActivityInboxReviewEntries } from './reviews/use-activity-inbox-review-entries'
 import { ActivityInboxReviews } from './reviews/ActivityInboxReviews'
 import { ActivityInboxReviewBanner, reviewChipCount } from './reviews/ActivityInboxReviewBanner'
+import { ActivityInboxMyPrs } from './my-prs/ActivityInboxMyPrs'
+import { myPrsChipCount } from './my-prs/my-prs-presentation'
+import { useMyPullRequests } from './my-prs/use-my-pull-requests'
 import { useBotItemsByBot } from './use-bot-items-by-bot'
 import { useActivityInboxOrdering } from './use-activity-inbox-ordering'
 import { useActivityInboxPopover } from './use-activity-inbox-popover'
@@ -105,6 +108,7 @@ export default function ActivityInbox({
   )
   const [itemsByBot, onItems] = useBotItemsByBot()
   const { reviews, reviewEntries, unreadReviewRows } = useActivityInboxReviewEntries()
+  const mine = useMyPullRequests()
   // The rail's mark pruner stands down while this one prunes.
   useEffect(holdActivityInboxOpen, [])
 
@@ -350,6 +354,9 @@ export default function ActivityInbox({
   // With no rows at all, a saved filter is not what hides them: say caught up, not "no match".
   const filtersApplied = statusFilter !== 'all' || searchQuery.trim().length > 0
   const reviewCount = reviewChipCount(reviews)
+  const myPrsCount = myPrsChipCount(mine)
+  // Reviews and My PRs each take the list's place with their own section.
+  const sectionShown = statusFilter === 'reviews' || statusFilter === 'mine'
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {headerActions}
@@ -357,9 +364,13 @@ export default function ActivityInbox({
       {sources.bots.map(({ bot }) => (
         <ActivityInboxBotItemsReader key={botRefKey(bot)} bot={bot} onItems={onItems} />
       ))}
-      {hasRows || statusFilter !== 'all' || reviewCount !== undefined ? (
+      {hasRows ||
+      statusFilter !== 'all' ||
+      reviewCount !== undefined ||
+      myPrsCount !== undefined ? (
         <ActivityInboxToolbar
           reviewCount={reviewCount}
+          myPrsCount={myPrsCount}
           pickedCount={pickedEntries.length}
           pickableCount={pickableEntries.length}
           readCount={readCount}
@@ -388,10 +399,12 @@ export default function ActivityInbox({
             searchQuery={searchQuery}
             unreadsOnly={unreadsOnly}
           />
+        ) : statusFilter === 'mine' ? (
+          <ActivityInboxMyPrs mine={mine} now={reviews.now} searchQuery={searchQuery} />
         ) : (
           <ActivityInboxReviewBanner inbox={reviews} shownEntries={shownEntries} />
         )}
-        {statusFilter === 'reviews' ? null : shownEntries.length > 0 ? (
+        {sectionShown ? null : shownEntries.length > 0 ? (
           <ActivityInboxRowHandlersContext.Provider value={actions.rowHandlers}>
             <div
               ref={listRef}

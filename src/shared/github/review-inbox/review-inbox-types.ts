@@ -88,10 +88,40 @@ export type ReviewReconcileHint = {
   reason: 'trigger' | 'wake' | 'manual' | 'timer' | 'startup'
 }
 
+/** The newest commit's combined checks; none when it reports no checks. */
+export type AuthoredPrChecks = 'passing' | 'failing' | 'pending' | 'none'
+
+/** GitHub's review decision; none when it gives none (no required reviews on the branch). */
+export type AuthoredPrReview = 'approved' | 'changes-requested' | 'review-required' | 'none'
+
+/** An open PR the gh account authored. Held in memory by the host: no marks, nothing stored. */
+export type AuthoredPrRow = {
+  key: ReviewRequestKey
+  /** The gh login that authored it. */
+  account: string
+  title: string
+  url: string
+  isDraft: boolean
+  checks: AuthoredPrChecks
+  review: AuthoredPrReview
+  updatedAt: number
+  /** Last successful confirm; never presented as live. */
+  checkedAt: number
+  /** GitHub refused or no longer finds the PR (403/404): kept as it was, never removed. */
+  unverifiable?: true
+}
+
+export type AuthoredPrsSnapshot = {
+  rows: AuthoredPrRow[]
+  coverage: ReviewCoverage
+}
+
 export type ReviewInboxSnapshot = {
   /** Rows still requested, plus resolved rows from the last 24 hours. */
   rows: ReviewRequestRow[]
   coverage: ReviewCoverage
+  /** Open PRs the accounts authored, read in the same poll; absent from an older host. */
+  authored?: AuthoredPrsSnapshot
   /** Bumped by every change, so a reader can skip an unchanged snapshot. */
   revision: number
 }

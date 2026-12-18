@@ -5,6 +5,7 @@ import type { BrowserDevToolsDockLayout } from '../../../../../shared/browser/de
 import type {
   ActivityGroupBy,
   ActivityInboxStatusFilter,
+  ActivityReviewsDraftFilter,
   ThreadReadFilter
 } from '../../../../../shared/agent-status/presentation/agents-view-thread-filters'
 import type {
@@ -125,6 +126,9 @@ export type UISlicePreferences = {
   /** Activity › Reviews also lists requests that reach you only through a team. */
   activityReviewsShowTeamRequests: boolean
   setActivityReviewsShowTeamRequests: (v: boolean) => void
+  /** Activity › Reviews: every request, none on a draft PR, or only drafts; scopes the dot and chip like Teams. */
+  activityReviewsDraftFilter: ActivityReviewsDraftFilter
+  setActivityReviewsDraftFilter: (v: ActivityReviewsDraftFilter) => void
   collapsedGroups: Set<string>
   toggleCollapsedGroup: (key: string) => void
   setCollapsedGroups: (keys: Set<string>) => void

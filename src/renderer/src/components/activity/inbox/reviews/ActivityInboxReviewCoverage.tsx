@@ -10,12 +10,15 @@ export function ActivityInboxReviewCoverage({
   coverage,
   now,
   refreshing,
-  onRetry
+  onRetry,
+  scope = 'reviews'
 }: {
   coverage: ReviewCoverage
   now: number
   refreshing: boolean
   onRetry: () => void
+  /** Which list the banner sits over; My PRs reads in the same poll. */
+  scope?: 'reviews' | 'my-prs'
 }): React.JSX.Element | null {
   const t = useTranslate()
   const locale = useIntlLocale()
@@ -55,14 +58,19 @@ export function ActivityInboxReviewCoverage({
     <div
       role="status"
       data-review-coverage={coverage.reason}
+      data-coverage-scope={scope}
       className="mx-1.5 mb-1.5 flex items-start gap-2 rounded-md border border-status-warning-border bg-status-warning-background px-2.5 py-2 text-xs text-status-warning-foreground"
     >
       <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <span className="font-medium">
-          {paused
-            ? t('activityInbox.review.coveragePaused', 'Review coverage paused:')
-            : t('activityInbox.review.coverageDegraded', 'Review coverage degraded:')}
+          {scope === 'my-prs'
+            ? paused
+              ? t('activityInbox.myPrs.coveragePaused', 'My PRs paused:')
+              : t('activityInbox.myPrs.coverageDegraded', 'My PRs may be incomplete:')
+            : paused
+              ? t('activityInbox.review.coveragePaused', 'Review coverage paused:')
+              : t('activityInbox.review.coverageDegraded', 'Review coverage degraded:')}
         </span>{' '}
         {reason} {paused ? since : null}
       </div>

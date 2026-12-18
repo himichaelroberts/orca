@@ -1,7 +1,9 @@
 // Keeps the review inbox in step with GitHub: a poll every 5 minutes while Orca is open, at once on start,
 // wake and any hint, one at a time. Read-only toward GitHub; hints only move the next poll earlier.
+// The same pass reads the accounts' own open PRs for Activity › My PRs, kept in memory.
 import {
   parseReviewRequestKey,
+  type AuthoredPrRow,
   type ReviewCoverage,
   type ReviewCoverageReason,
   type ReviewInboxMark,
@@ -10,6 +12,7 @@ import {
   type ReviewRequestKey
 } from '../../../shared/github/review-inbox/review-inbox-types'
 import { diffReviewRows, reviewKeysToConfirm } from './review-inbox-diff'
+import { authoredKeysToConfirm, foldAuthoredPrs } from './review-inbox-authored'
 import {
   ReviewInboxSourceError,
   type ReviewInboxAccount,
@@ -62,11 +65,31 @@ function reasonOf(error: unknown): ReviewCoverageReason {
   return error instanceof ReviewInboxSourceError ? error.reason : 'search-error'
 }
 
+type CoverageState = { coverage: ReviewCoverage; lastGoodAt: number | null }
+
+function nextCoverage(
+  previous: CoverageState,
+  reason: ReviewCoverageReason | null,
+  at: number
+): CoverageState {
+  if (reason === null) {
+    return { coverage: { status: 'ok', lastPollAt: at }, lastGoodAt: at }
+  }
+  // A missing read:org or one unreadable PR still leaves a good list; only a failed search is stale.
+  const lastGoodAt =
+    reason === 'scope-missing-read-org' || reason === 'partial' ? at : previous.lastGoodAt
+  return {
+    coverage: { status: 'degraded', lastPollAt: at, lastGoodAt, reason },
+    lastGoodAt
+  }
+}
+
 export class ReviewInboxReconciler {
   private readonly now: () => number
   private readonly timers: Timers
-  private coverage: ReviewCoverage = { status: 'pending' }
-  private lastGoodAt: number | null = null
+  private reviews: CoverageState = { coverage: { status: 'pending' }, lastGoodAt: null }
+  private authored: CoverageState = { coverage: { status: 'pending' }, lastGoodAt: null }
+  private authoredRows = new Map<string, AuthoredPrRow[]>()
   private revision = 0
   private running: Promise<void> | null = null
   private rerun = false
@@ -124,7 +147,11 @@ export class ReviewInboxReconciler {
   async snapshot(): Promise<ReviewInboxSnapshot> {
     return {
       rows: await this.deps.store.listed(this.now()),
-      coverage: this.coverage,
+      coverage: this.reviews.coverage,
+      authored: {
+        rows: [...this.authoredRows.values()].flat(),
+        coverage: this.authored.coverage
+      },
       revision: this.revision
     }
   }
@@ -190,9 +217,10 @@ export class ReviewInboxReconciler {
     try {
       accounts = await this.deps.source.accounts()
     } catch (error) {
-      this.setCoverage(reasonOf(error), startedAt)
+      this.setCoverage(reasonOf(error), reasonOf(error), startedAt)
       return
     }
+    let authoredReason: ReviewCoverageReason | null = null
     for (const account of accounts) {
       try {
         reason = worse(reason, await this.pollAccount(account))
@@ -201,9 +229,54 @@ export class ReviewInboxReconciler {
         console.warn('[review-inbox] poll failed:', error)
         reason = worse(reason, 'partial')
       }
+      authoredReason = worse(authoredReason, await this.pollAuthored(account))
     }
+    this.dropAuthoredOutside(accounts)
     await this.deps.store.prune(startedAt).catch(() => {})
-    this.setCoverage(reason, startedAt)
+    this.setCoverage(reason, authoredReason, startedAt)
+  }
+
+  private async pollAuthored(account: ReviewInboxAccount): Promise<ReviewCoverageReason | null> {
+    const { source } = this.deps
+    const previous = this.authoredRows.get(account.user) ?? []
+    let reason: ReviewCoverageReason | null = null
+    let hits: Set<ReviewRequestKey> | null = null
+    try {
+      hits = new Set(await source.searchAuthored(account))
+    } catch (error) {
+      reason = reasonOf(error)
+    }
+    const keys = authoredKeysToConfirm(previous, hits)
+    let confirmed: Awaited<ReturnType<typeof source.confirmAuthored>> = new Map()
+    try {
+      confirmed = keys.length > 0 ? await source.confirmAuthored(account, keys) : new Map()
+    } catch {
+      reason = worse(reason, 'partial')
+    }
+    const { rows, partial } = foldAuthoredPrs(previous, {
+      account: account.user,
+      now: this.now(),
+      confirmed
+    })
+    this.authoredRows.set(account.user, rows)
+    // checkedAt moves on every poll; only what a card shows bumps the revision.
+    const shown = (list: readonly AuthoredPrRow[]): string =>
+      JSON.stringify(list.map(({ checkedAt: _checkedAt, ...rest }) => rest))
+    if (shown(rows) !== shown(previous)) {
+      this.changed()
+    }
+    return partial ? worse(reason, 'partial') : reason
+  }
+
+  /** An account gh is no longer logged in to lists nothing. */
+  private dropAuthoredOutside(accounts: readonly ReviewInboxAccount[]): void {
+    const users = new Set(accounts.map((account) => account.user))
+    for (const user of this.authoredRows.keys()) {
+      if (!users.has(user)) {
+        this.authoredRows.delete(user)
+        this.changed()
+      }
+    }
   }
 
   private async pollAccount(account: ReviewInboxAccount): Promise<ReviewCoverageReason | null> {
@@ -237,19 +310,20 @@ export class ReviewInboxReconciler {
     return partial ? worse(reason, 'partial') : reason
   }
 
-  private setCoverage(reason: ReviewCoverageReason | null, at: number): void {
-    const previous = this.coverage
-    if (reason === null) {
-      this.lastGoodAt = at
-      this.coverage = { status: 'ok', lastPollAt: at }
-    } else {
-      // A missing read:org or one unreadable PR still leaves a good list; only a failed search is stale.
-      if (reason === 'scope-missing-read-org' || reason === 'partial') {
-        this.lastGoodAt = at
-      }
-      this.coverage = { status: 'degraded', lastPollAt: at, lastGoodAt: this.lastGoodAt, reason }
-    }
-    if (JSON.stringify(previous) !== JSON.stringify(this.coverage)) {
+  private setCoverage(
+    reviews: ReviewCoverageReason | null,
+    authored: ReviewCoverageReason | null,
+    at: number
+  ): void {
+    const previous = JSON.stringify([this.reviews.coverage, this.authored.coverage])
+    this.reviews = nextCoverage(this.reviews, reviews, at)
+    // read:org only reaches team review requests; it never degrades the authored list.
+    this.authored = nextCoverage(
+      this.authored,
+      authored === 'scope-missing-read-org' ? null : authored,
+      at
+    )
+    if (JSON.stringify([this.reviews.coverage, this.authored.coverage]) !== previous) {
       this.changed()
     }
   }

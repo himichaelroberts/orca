@@ -51,7 +51,7 @@ export function matchesActivityInboxStatusFilter(
   if (entry.kind === 'review') {
     return filter === 'reviews' || (filter === 'attention' && !entry.read)
   }
-  if (filter === 'reviews') {
+  if (filter === 'reviews' || filter === 'mine') {
     return false
   }
   if (entry.kind === 'access' || entry.kind === 'item') {

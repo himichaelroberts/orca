@@ -1,5 +1,6 @@
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { useAppStore } from '@/store'
+import type { ActivityReviewsDraftFilter } from '../../../../../../shared/agent-status/presentation/agents-view-thread-filters'
 import type {
   ReviewCoverage,
   ReviewRequestRow
@@ -26,10 +27,16 @@ function Section({
   coverage: ReviewCoverage
 }): React.JSX.Element {
   const showTeamRequests = useAppStore((s) => s.activityReviewsShowTeamRequests)
+  const draftFilter = useAppStore((s) => s.activityReviewsDraftFilter)
   return (
     <div className="bg-background p-1.5">
       <ActivityInboxReviews
-        inbox={reviewInboxOf({ rows, coverage, revision: 1 }, FIXTURE_NOW, showTeamRequests)}
+        inbox={reviewInboxOf(
+          { rows, coverage, revision: 1 },
+          FIXTURE_NOW,
+          showTeamRequests,
+          draftFilter
+        )}
         searchQuery=""
         unreadsOnly={false}
       />
@@ -37,10 +44,15 @@ function Section({
   )
 }
 
-function section(rows: ReviewRequestRow[], coverage: ReviewCoverage, showTeamRequests = true) {
+function section(
+  rows: ReviewRequestRow[],
+  coverage: ReviewCoverage,
+  showTeamRequests = true,
+  activityReviewsDraftFilter: ActivityReviewsDraftFilter = 'all'
+) {
   return defineFixture({
     width: 420,
-    store: { activityReviewsShowTeamRequests: showTeamRequests },
+    store: { activityReviewsShowTeamRequests: showTeamRequests, activityReviewsDraftFilter },
     render: () => <Section rows={rows} coverage={coverage} />
   })
 }
@@ -75,3 +87,20 @@ export const authMissingEmpty = section([], {
 })
 
 export const noneOk = section([], OK)
+
+// Drafts: the two draft requests (one an app's, both labelled Early look) among the direct ones.
+const REQUESTED = [
+  REVIEW_FIXTURE_ROWS.newDraft,
+  REVIEW_FIXTURE_ROWS.newBotDraft,
+  REVIEW_FIXTURE_ROWS.reRequested,
+  REVIEW_FIXTURE_ROWS.seen
+]
+
+export const draftsAll = section(REQUESTED, OK, false, 'all')
+
+export const draftsHidden = section(REQUESTED, OK, false, 'hide')
+
+export const draftsOnly = section(REQUESTED, OK, false, 'only')
+
+/** Drafts only, with no draft requests: the empty state names the filter. */
+export const draftsOnlyNone = section(REQUESTED.slice(2), OK, false, 'only')

@@ -34812,7 +34812,36 @@
       "teamToggle": "Include team requests",
       "teamToggleOn": "Showing requests that reach you through a team",
       "teamToggleOff": "Direct requests only. {{count}} team requests hidden",
-      "noneDirect": "No direct review requests. Turn on Teams to see {{count}} team requests."
+      "noneDirect": "No direct review requests. Turn on Teams to see {{count}} team requests.",
+      "earlyLook": "Early look",
+      "earlyLookHint": "A draft PR: the author wants a quick sanity check before asking for approval.",
+      "drafts": "Drafts",
+      "draftsAll": "All",
+      "draftsHide": "Hide drafts",
+      "draftsOnly": "Drafts only",
+      "draftsLabel": "Drafts: {{choice}}",
+      "noDrafts": "No review requests on draft PRs.",
+      "allDrafts": "Every review request is on a draft PR."
+    },
+    "statusMine": "My PRs",
+    "myPrs": {
+      "open": "Open",
+      "header": "My PRs · open",
+      "headerCounts": "{{open}} open · {{attention}} need you",
+      "chipLabel": "My PRs, {{count}} need you",
+      "pending": "Checking GitHub for your pull requests…",
+      "noMatch": "No pull requests match.",
+      "none": "You have no open pull requests.",
+      "coveragePaused": "My PRs paused:",
+      "coverageDegraded": "My PRs may be incomplete:",
+      "checksPassing": "Checks passing",
+      "checksFailing": "Checks failing",
+      "checksPending": "Checks running",
+      "checksNone": "No checks",
+      "reviewApproved": "Approved",
+      "reviewChanges": "Changes requested",
+      "reviewRequired": "Review required",
+      "reviewNone": "No review decision"
     }
   },
   "orchestration": {

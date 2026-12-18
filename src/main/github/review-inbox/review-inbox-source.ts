@@ -1,5 +1,9 @@
 // What the reconciler reads from GitHub, behind one seam so tests and E2E can stand in for gh.
-import type { ReviewRequestKey } from '../../../shared/github/review-inbox/review-inbox-types'
+import type {
+  AuthoredPrChecks,
+  AuthoredPrReview,
+  ReviewRequestKey
+} from '../../../shared/github/review-inbox/review-inbox-types'
 
 export type ReviewInboxAccount = {
   user: string
@@ -35,11 +39,22 @@ export type ReviewInboxPr = {
   timeline: ReviewInboxTimelineEvent[]
 }
 
-export type ReviewConfirmResult =
-  | { kind: 'ok'; pr: ReviewInboxPr }
-  /** 403 or 404: the PR can't be read now. */
-  | { kind: 'denied' }
-  | { kind: 'error' }
+/** denied is a 403 or 404: the PR can't be read now. */
+export type ReviewConfirmResult = ConfirmResult<ReviewInboxPr>
+
+export type AuthoredPr = {
+  title: string
+  url: string
+  state: 'OPEN' | 'CLOSED' | 'MERGED'
+  isDraft: boolean
+  updatedAt: number
+  checks: AuthoredPrChecks
+  review: AuthoredPrReview
+}
+
+export type ConfirmResult<T> = { kind: 'ok'; pr: T } | { kind: 'denied' } | { kind: 'error' }
+
+export type AuthoredConfirmResult = ConfirmResult<AuthoredPr>
 
 export class ReviewInboxSourceError extends Error {
   constructor(
@@ -61,4 +76,10 @@ export type ReviewInboxSource = {
     account: ReviewInboxAccount,
     keys: readonly ReviewRequestKey[]
   ): Promise<Map<ReviewRequestKey, ReviewConfirmResult>>
+  /** Open PRs the account authored. */
+  searchAuthored(account: ReviewInboxAccount): Promise<ReviewRequestKey[]>
+  confirmAuthored(
+    account: ReviewInboxAccount,
+    keys: readonly ReviewRequestKey[]
+  ): Promise<Map<ReviewRequestKey, AuthoredConfirmResult>>
 }
