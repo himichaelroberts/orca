@@ -48,6 +48,7 @@ function checksOf(state: string | undefined): AuthoredPrChecks {
     case 'PENDING':
     case 'EXPECTED':
       return 'pending'
+    case undefined:
     default:
       return 'none'
   }
