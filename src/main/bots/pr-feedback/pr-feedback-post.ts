@@ -5,22 +5,20 @@ import type { PrFeedbackKind } from '../../../shared/pr-feedback/pr-feedback-fac
 import { splitSubject, type PrFeedbackGitHub, type PrFeedbackObject } from './pr-feedback-github'
 import { bodySha, type PrIntent, type PrPostKind } from './pr-feedback-intent-types'
 
-export type PrReviewEvent = 'COMMENT' | 'APPROVE' | 'REQUEST_CHANGES'
-
-/** Agents never approve or request changes on a pull request (item 437): only a person decides. */
+/** Reviews stay a person's act on the PR page (item 437, and the review-surface guard). */
 export const AGENT_REVIEW_REFUSAL =
-  'Agents can only comment on a pull request: approving and requesting changes are left to people. Post a COMMENT review, or tell your owner what you would decide.'
+  'Agents never submit pull request reviews: approving, requesting changes and reviewing are left to people. Post a comment or a thread reply, or tell your owner what you would decide.'
 
 export type PrPostInput = {
   botId: string
   chatId: string
   subject: string
-  kind: PrPostKind
+  // review and event are refused by name rather than dropped, so a caller hears why.
+  kind: PrPostKind | 'review'
   body: string
   /** reply: the review comment it answers. */
   inReplyTo?: string
-  /** review: only COMMENT is ever posted; anything else is refused. */
-  event?: PrReviewEvent
+  event?: string
 }
 
 export type PrIntentStore = {
@@ -39,7 +37,7 @@ export type GhJsonWrite = (args: string[]) => Promise<unknown>
 
 export type PrPostResult = { intentId: string; githubId: string; url: string | null }
 
-function writeArgs(input: PrPostInput): string[] {
+function writeArgs(input: PrPostInput & { kind: PrPostKind }): string[] {
   const pr = splitSubject(input.subject)
   if (!pr) {
     throw new Error(`Not a pull request: ${input.subject}. Name it as owner/repo#123.`)
@@ -54,18 +52,6 @@ function writeArgs(input: PrPostInput): string[] {
       '-X',
       'POST',
       `${base}/pulls/${pr.number}/comments/${input.inReplyTo}/replies`,
-      '-f',
-      `body=${input.body}`
-    ]
-  }
-  if (input.kind === 'review') {
-    return [
-      'api',
-      '-X',
-      'POST',
-      `${base}/pulls/${pr.number}/reviews`,
-      '-f',
-      'event=COMMENT',
       '-f',
       `body=${input.body}`
     ]
@@ -102,20 +88,21 @@ export async function postPrFeedback(
   },
   input: PrPostInput
 ): Promise<PrPostResult> {
-  if (input.event !== undefined && input.event !== 'COMMENT') {
+  const { kind } = input
+  if (kind === 'review' || input.event !== undefined) {
     throw new Error(AGENT_REVIEW_REFUSAL)
   }
   if (!input.body.trim()) {
     throw new Error('Say something: --text is empty.')
   }
-  const args = writeArgs(input)
+  const args = writeArgs({ ...input, kind })
   const intentId = (deps.newId ?? randomUUID)()
   await deps.intents.prIntentBegin({
     intentId,
     botId: input.botId,
     chatId: input.chatId,
     subject: input.subject,
-    kind: input.kind,
+    kind,
     inReplyTo: input.inReplyTo ?? null,
     bodySha: bodySha(input.body),
     createdAt: deps.now()
@@ -144,8 +131,7 @@ export async function postPrFeedback(
 /** The GitHub kind of object each post kind makes. */
 export const POSTED_KIND: Record<PrPostKind, PrFeedbackKind> = {
   comment: 'comment',
-  reply: 'review_comment',
-  review: 'review'
+  reply: 'review_comment'
 }
 
 /** Whether a posted object is this intent's: same kind, thread and words. */

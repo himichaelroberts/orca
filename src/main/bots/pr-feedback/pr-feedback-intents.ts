@@ -42,7 +42,7 @@ export const PR_FEEDBACK_INTENTS_SQL = `
   );
 `
 
-const KINDS: readonly PrPostKind[] = ['comment', 'reply', 'review']
+const KINDS: readonly PrPostKind[] = ['comment', 'reply']
 const STATES: readonly PrIntentState[] = ['pending', 'published', 'failed', 'abandoned']
 const nullableText = (value: unknown) =>
   value === null || value === undefined ? null : String(value)

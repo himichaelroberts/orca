@@ -2,8 +2,9 @@ import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-
 import type { CommandSpec } from '../discovery/command-spec'
 
 const PR_NOTES = [
+  'Agents never submit pull request reviews: Orca refuses approving, requesting changes and reviewing, which stay with people. Say what you would decide in a comment, or tell your owner.',
   "Run from a bot's chat. Orca records the post as this agent's before it reaches GitHub, so its webhook never wakes you on your own words, while your owner's comments from the same GitHub account still do.",
-  'Use these instead of `gh pr comment`, `gh pr review` or `gh api` for anything you post on a pull request you own; a post Orca did not see can wake you as if your owner wrote it.',
+  'Use these instead of `gh pr comment` or `gh api` for anything you post on a pull request you own, and never `gh pr review`; a post Orca did not see can wake you as if your owner wrote it.',
   'Each text flag has a -file twin that reads a file or - (stdin), so quotes and backticks need no escaping.'
 ]
 const TEXT_FLAGS = ['pr', 'text', 'text-file']
@@ -28,18 +29,6 @@ export const BOT_PR_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       ...PR_NOTES,
       '--to is the id of the review comment that starts or belongs to the thread, as `gh api repos/<owner>/<repo>/pulls/<n>/comments` lists it.'
-    ]
-  },
-  {
-    path: ['bot', 'pr', 'review'],
-    hidden: true,
-    summary: 'Submit a COMMENT review on a pull request',
-    usage: 'orca bot pr review <owner/repo#n> --text <text> [--event COMMENT] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, ...TEXT_FLAGS, 'event'],
-    positionalArgs: ['pr'],
-    notes: [
-      ...PR_NOTES,
-      'Agents can only comment: Orca refuses APPROVE and REQUEST_CHANGES from any agent, so approving or requesting changes stays with people. When you would decide, say so in the review text or tell your owner.'
     ]
   }
 ]

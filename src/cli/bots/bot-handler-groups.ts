@@ -55,7 +55,7 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
   },
   {
     name: 'bot-pr',
-    keys: ['bot pr comment', 'bot pr reply', 'bot pr review'],
+    keys: ['bot pr comment', 'bot pr reply'],
     load: async () => (await import('./bot-pr.js')).BOT_PR_HANDLERS
   },
   {

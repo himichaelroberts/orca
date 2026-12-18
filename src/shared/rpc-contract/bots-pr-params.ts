@@ -10,7 +10,7 @@ export const BotsPrPost = lazyZodSchema(() =>
     kind: z.enum(['comment', 'reply', 'review']),
     text: z.string().min(1, 'Missing --text').max(65_536),
     to: z.string().regex(/^\d+$/, '--to takes a review comment id').optional(),
-    // Parsed so main can refuse APPROVE and REQUEST_CHANGES by name: agents only comment.
+    // review and event are parsed only so main can refuse them by name: agents never review.
     event: z.enum(['COMMENT', 'APPROVE', 'REQUEST_CHANGES']).optional()
   })
 )

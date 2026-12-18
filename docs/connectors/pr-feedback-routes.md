@@ -25,11 +25,12 @@ arming a wait.
   since its last read (`pr_feedback_routes.read_until`), through the same admission. A new route's
   first read only marks where it starts.
 - **Attribution.** The agent posts as its owner, so login can't tell them apart.
-  `orca bot pr comment|reply|review` (`bots.pr.post`) commits an intent (`pr_feedback_intents`:
+  `orca bot pr comment|reply` (`bots.pr.post`) commits an intent (`pr_feedback_intents`:
   bot, chat, PR, kind, `in_reply_to`, body SHA-256) before the `gh api` write, and a receipt
   (comment id and review id) after it. A failed or unanswered write stays pending; it is never
-  marked failed, because GitHub may have taken it. Agents only comment: `bots.pr.post` refuses `APPROVE` and
-  `REQUEST_CHANGES` before anything is recorded, and a review is always sent as `COMMENT`. An owner-account event is:
+  marked failed, because GitHub may have taken it. Agents never review: `bots.pr.post` refuses a
+  review, with any event, before anything is recorded, so approving and requesting changes stay with
+  people. An owner-account event is:
   - the agent's (`self`) when a receipt names its id, or its review id for a reply's envelope;
   - **held** when a pending intent of the same kind and words was made in the last 10 minutes.
     It is settled off the delivery: the receipt arriving makes it `self`; otherwise, after

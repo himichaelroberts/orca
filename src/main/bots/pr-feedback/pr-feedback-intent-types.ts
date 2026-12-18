@@ -1,8 +1,8 @@
 // What an agent's recorded GitHub post looks like, apart from the table that keeps it.
 import { createHash } from 'node:crypto'
 
-/** What the agent posts: an issue-style comment, a reply in a review thread, or a review. */
-export type PrPostKind = 'comment' | 'reply' | 'review'
+/** What the agent posts: an issue-style comment or a reply in a review thread; never a review. */
+export type PrPostKind = 'comment' | 'reply'
 export type PrIntentState = 'pending' | 'published' | 'failed' | 'abandoned'
 
 export type PrIntent = {
