@@ -40,9 +40,7 @@ export type PrDeliveryObservation = {
 
 function runFacts(run: unknown): Pick<PrDeliveryObservation, 'run'> {
   const field = (value: unknown, name: string): unknown =>
-    value && typeof value === 'object' && name in value
-      ? (value as Record<string, unknown>)[name]
-      : undefined
+    value && typeof value === 'object' ? Reflect.get(value, name) : undefined
   const id = field(run, 'id')
   const status = field(run, 'status')
   if (typeof id !== 'string' || typeof status !== 'string') {
