@@ -82,15 +82,17 @@ export function prReviewPicture(input: PrReviewInput): PrReviewPicture {
 const short = (sha: string | undefined) => (sha ? sha.slice(0, 12) : 'unknown commit')
 const when = (at: number) => new Date(at).toISOString()
 
-function describe(object: PrFeedbackObject): string {
-  const what =
+function what(object: PrFeedbackObject): string {
+  const label =
     object.kind === 'review'
       ? `${object.state ?? 'review'} review ${object.objectId}`
       : object.kind === 'review_comment'
         ? `inline comment ${object.objectId}${object.path ? ` on ${object.path}${object.line ? `:${object.line}` : ''}` : ''}${object.inReplyTo ? ` (reply to ${object.inReplyTo})` : ''}`
         : `PR comment ${object.objectId}`
-  return `${object.authorLogin}: ${what}, ${when(object.createdAt)}${object.url ? ` ${object.url}` : ''}`
+  return `${label}, ${when(object.createdAt)}${object.url ? ` ${object.url}` : ''}`
 }
+
+const describe = (object: PrFeedbackObject) => `${object.authorLogin}: ${what(object)}`
 
 export function prReviewPictureLines(input: PrReviewInput, picture: PrReviewPicture): string[] {
   const head = input.head?.headSha
@@ -98,7 +100,7 @@ export function prReviewPictureLines(input: PrReviewInput, picture: PrReviewPict
     const approved = approval
       ? `APPROVED on ${short(approval.eventCommit)}${approval.eventCommit === head ? ' (the head)' : ' (an older commit)'}, ${when(approval.createdAt)}`
       : null
-    const later = latest !== approval ? `latest ${describe(latest)}` : null
+    const later = latest !== approval ? `latest ${what(latest)}` : null
     return `- ${login}: ${[approved, later].filter(Boolean).join('; then ')}`
   }
   const open = picture.unresolved.length

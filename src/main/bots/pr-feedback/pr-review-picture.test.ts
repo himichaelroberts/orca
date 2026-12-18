@@ -84,7 +84,7 @@ describe('reading a pull request whole', () => {
     ])
     const lines = prReviewPictureLines(input, picture)
     expect(lines).toContain(
-      `- reviewer-a: APPROVED on ${HEAD.slice(0, 12)} (the head), 2026-11-02T17:57:00.000Z; then latest reviewer-a: COMMENTED review 103, 2026-11-03T00:16:38.000Z https://github.com/acme/widgets/pull/7#pullrequestreview-103`
+      `- reviewer-a: APPROVED on ${HEAD.slice(0, 12)} (the head), 2026-11-02T17:57:00.000Z; then latest COMMENTED review 103, 2026-11-03T00:16:38.000Z https://github.com/acme/widgets/pull/7#pullrequestreview-103`
     )
     expect(lines.at(-1)).toMatch(
       /^Not ready on reviews: 1 unresolved thread and 2 posts after an approval/
