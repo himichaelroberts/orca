@@ -66,6 +66,7 @@ export const BOT_ITEMS_OPS = [
   'prIntentsPendingBefore',
   'prFeedbackLoop',
   'prFeedbackSaveLoop',
+  'prFeedbackBotPost',
   'prWatchByPr',
   'prWatchArm',
   'prWatchUpdate',

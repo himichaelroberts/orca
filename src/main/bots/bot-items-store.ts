@@ -14,6 +14,7 @@ import {
 } from './bot-pr-watch-tables'
 import type { BotPrWatchPatch } from './bot-pr-watch-triggers'
 import { PrFeedbackTables, type PrFeedbackObjectInput } from './pr-feedback/pr-feedback-tables'
+import { PrFeedbackBotPosts } from './pr-feedback/pr-feedback-bot-posts'
 import { PrFeedbackIntents } from './pr-feedback/pr-feedback-intents'
 import { ownerCommentAttachmentBody } from './bot-item-comment-attachment-body'
 import { agentSessionAttachmentReferences } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
@@ -62,6 +63,9 @@ export class BotItemsStore extends BotItemsOwner {
   private readonly prIntents = new PrFeedbackIntents(this.db, this.readOnly, (write) =>
     this.transaction(write)
   )
+  private readonly prBotPosts = new PrFeedbackBotPosts(this.db, this.readOnly, (write) =>
+    this.transaction(write)
+  )
 
   /** The file lives in the profile folder, which exists before any runtime reads it. */
   static open(path: string): BotItemsStore {
@@ -83,6 +87,7 @@ export class BotItemsStore extends BotItemsOwner {
       ensureBotItemTimelineTables(db)
       PrFeedbackTables.ensure(db)
       PrFeedbackIntents.ensure(db)
+      PrFeedbackBotPosts.ensure(db)
     }
     if (path !== ':memory:') {
       hardenSqliteDatabaseFiles(path)
@@ -202,6 +207,8 @@ export class BotItemsStore extends BotItemsOwner {
   prIntentsPendingBefore = (...args: Parameters<PrFeedbackIntents['pendingBefore']>) =>
     this.prIntents.pendingBefore(...args)
   prFeedbackLoop = (...args: Parameters<PrFeedbackIntents['loop']>) => this.prIntents.loop(...args)
+  prFeedbackBotPost = (...args: Parameters<PrFeedbackBotPosts['record']>) =>
+    this.prBotPosts.record(...args)
   prFeedbackSaveLoop = (...args: Parameters<PrFeedbackIntents['saveLoop']>) =>
     this.prIntents.saveLoop(...args)
   prWatchByPr = (prSubject: string) => this.prWatches.byPr(prSubject)

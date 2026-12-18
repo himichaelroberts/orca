@@ -35,6 +35,15 @@ export type PrFeedbackFacts = {
   happenedAt?: number
   /** Found by a catch-up read rather than a webhook. */
   caughtUp?: true
+  /** A bot posted this finding before, on an older commit: it persists after the fix, or came back. */
+  finding?: 'persists' | 'reintroduced'
+}
+
+const FINDING_LINES = {
+  persists:
+    'The same bot posted this same finding on an earlier commit, so the fix since then did not hold.',
+  reintroduced:
+    'The same bot posted this same finding before, then reviewed a later commit without it: it came back.'
 }
 
 /** The lines a wake shows about the object beside the quoted event. */
@@ -48,6 +57,7 @@ export function prFeedbackLines(facts: PrFeedbackFacts): string[] {
   return [
     `PR feedback: ${facts.kind.replaceAll('_', ' ')} ${facts.objectId}${facts.reviewId ? ` in review ${facts.reviewId}` : ''}${facts.authorType === 'Bot' ? ' (by a bot)' : ''}`,
     ...(head ? [head] : []),
+    ...(facts.finding ? [FINDING_LINES[facts.finding]] : []),
     ...(facts.caughtUp && facts.happenedAt
       ? [
           `Orca found it on reconnect; it was posted at ${new Date(facts.happenedAt).toISOString()}.`
