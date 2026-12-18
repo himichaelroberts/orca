@@ -1,8 +1,10 @@
 // Activity › Reviews: GitHub review requests as a queue. Requested now, then snoozed, then the last day's
 // resolved tail. While coverage is degraded the last good list stays, greyed, under a banner; never "no reviews".
 import React, { useCallback, useMemo, useSyncExternalStore } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Toggle } from '@/components/ui/toggle'
+import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   markReviewRequest,
@@ -59,7 +61,8 @@ export function ActivityInboxReviews({
 }): React.JSX.Element {
   const t = useTranslate()
   const refreshing = useSyncExternalStore(subscribeReviewInboxRefreshing, readReviewInboxRefreshing)
-  const { snapshot, cards, now, litCount } = inbox
+  const { snapshot, cards, now, litCount, hiddenTeamCount, showTeamRequests } = inbox
+  const setShowTeamRequests = useAppStore((s) => s.setActivityReviewsShowTeamRequests)
   const shown = useMemo(
     () =>
       cards.filter(
@@ -97,6 +100,32 @@ export function ActivityInboxReviews({
           snoozed: snoozedCount
         })}
       >
+        <Toggle
+          variant="chip-filter"
+          size="toolbar-compact"
+          pressed={showTeamRequests}
+          onPressedChange={setShowTeamRequests}
+          data-review-team-toggle
+          aria-label={t('activityInbox.review.teamToggle', 'Include team requests')}
+          title={
+            showTeamRequests
+              ? t(
+                  'activityInbox.review.teamToggleOn',
+                  'Showing requests that reach you through a team'
+                )
+              : t(
+                  'activityInbox.review.teamToggleOff',
+                  'Direct requests only. {{count}} team requests hidden',
+                  { count: hiddenTeamCount }
+                )
+          }
+        >
+          <Users className="size-3" />
+          <span className="@max-[320px]:sr-only">{t('activityInbox.review.teams', 'Teams')}</span>
+          {!showTeamRequests && hiddenTeamCount > 0 ? (
+            <span className="tabular-nums text-muted-foreground">{hiddenTeamCount}</span>
+          ) : null}
+        </Toggle>
         <Button
           type="button"
           variant="ghost-muted"
@@ -119,7 +148,13 @@ export function ActivityInboxReviews({
               ? t('activityInbox.review.pending', 'Checking GitHub for review requests…')
               : cards.length > 0
                 ? t('activityInbox.review.noMatch', 'No review requests match.')
-                : t('activityInbox.review.none', 'No review requests right now.')}
+                : hiddenTeamCount > 0
+                  ? t(
+                      'activityInbox.review.noneDirect',
+                      'No direct review requests. Turn on Teams to see {{count}} team requests.',
+                      { count: hiddenTeamCount }
+                    )
+                  : t('activityInbox.review.none', 'No review requests right now.')}
         </p>
       ) : null}
       <ul className="flex flex-col gap-1.5">{renderCards(groups.requested)}</ul>

@@ -122,6 +122,9 @@ export type UISlicePreferences = {
   /** Activity inbox status filter; kept while Activity is closed so reopening it shows the same filter. */
   activityInboxStatusFilter: ActivityInboxStatusFilter
   setActivityInboxStatusFilter: (v: ActivityInboxStatusFilter) => void
+  /** Activity › Reviews also lists requests that reach you only through a team. */
+  activityReviewsShowTeamRequests: boolean
+  setActivityReviewsShowTeamRequests: (v: boolean) => void
   collapsedGroups: Set<string>
   toggleCollapsedGroup: (key: string) => void
   setCollapsedGroups: (keys: Set<string>) => void

@@ -27,6 +27,8 @@ export type ReviewInboxPr = {
   url: string
   state: 'OPEN' | 'CLOSED' | 'MERGED'
   isDraft: boolean
+  /** Null when GitHub no longer has the author (a deleted account). */
+  author?: string | null
   requestedUsers: string[]
   requestedTeams: ReviewInboxTeam[]
   latestReviews: { login: string; state: string; at: number }[]

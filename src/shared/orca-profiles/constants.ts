@@ -169,6 +169,7 @@ export function getDefaultUIState(): PersistedUIState {
     agentsReadFilter: DEFAULT_AGENTS_READ_FILTER,
     agentsGroupBy: DEFAULT_AGENTS_GROUP_BY,
     activityInboxStatusFilter: DEFAULT_ACTIVITY_INBOX_STATUS_FILTER,
+    activityReviewsShowTeamRequests: false,
     collapsedGroups: [],
     uiZoomLevel: 0,
     editorFontZoomLevel: 0,

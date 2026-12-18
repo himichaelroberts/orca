@@ -34775,7 +34775,12 @@
       "you": "you",
       "youApproved": "You approved",
       "youRequestedChanges": "You requested changes",
-      "youCommented": "You commented"
+      "youCommented": "You commented",
+      "teams": "Teams",
+      "teamToggle": "Include team requests",
+      "teamToggleOn": "Showing requests that reach you through a team",
+      "teamToggleOff": "Direct requests only. {{count}} team requests hidden",
+      "noneDirect": "No direct review requests. Turn on Teams to see {{count}} team requests."
     }
   },
   "orchestration": {

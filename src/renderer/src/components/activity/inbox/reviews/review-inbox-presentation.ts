@@ -16,6 +16,40 @@ export function reviewCards(rows: readonly ReviewRequestRow[], now: number): Rev
   return rows.map((row) => ({ row, view: deriveReviewCardState(row, now) }))
 }
 
+/** Whether GitHub asked for this account by name; a row with no recorded reason counts, as its label says "you". */
+export function isDirectReviewRequest(row: ReviewRequestRow): boolean {
+  const { requestedAs } = row.github
+  return requestedAs.length === 0 || requestedAs.some((as) => as.kind === 'user')
+}
+
+export function isOwnPullRequest(row: ReviewRequestRow): boolean {
+  const { author } = row.github
+  return !!author && author.toLowerCase() === row.account.toLowerCase()
+}
+
+/**
+ * The rows Reviews lists: never the account's own PRs, and team-only requests (manual or CODEOWNERS)
+ * only when asked for. GitHub doesn't mark CODEOWNERS requests, so one naming you directly stays listed.
+ */
+export function scopeReviewRows(
+  rows: readonly ReviewRequestRow[],
+  showTeamRequests: boolean
+): { rows: ReviewRequestRow[]; hiddenTeamCount: number } {
+  const shown: ReviewRequestRow[] = []
+  let hiddenTeamCount = 0
+  for (const row of rows) {
+    if (isOwnPullRequest(row)) {
+      continue
+    }
+    if (!showTeamRequests && !isDirectReviewRequest(row)) {
+      hiddenTeamCount += 1
+      continue
+    }
+    shown.push(row)
+  }
+  return { rows: shown, hiddenTeamCount }
+}
+
 /** Listed with the rest of Activity: still requested and not snoozed. */
 export function isActiveReviewCard(card: ReviewCard): boolean {
   const { state } = card.view

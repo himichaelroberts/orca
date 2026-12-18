@@ -11,7 +11,7 @@ import type {
 const REVIEWER = `__typename ... on User { login } ... on Bot { login } ... on Mannequin { login }
   ... on Team { slug organization { login } }`
 export const PR_FRAGMENT = `fragment ReviewInboxPr on PullRequest {
-  title url state isDraft
+  title url state isDraft author { login }
   reviewRequests(first: 100) { nodes { requestedReviewer { ${REVIEWER} } } }
   latestReviews(first: 100) { nodes { author { login } state submittedAt } }
   timelineItems(itemTypes: [REVIEW_REQUESTED_EVENT, REVIEW_REQUEST_REMOVED_EVENT], last: 20) {
@@ -40,6 +40,7 @@ const prSchema = lazyZodSchema(() =>
     url: z.string(),
     state: z.enum(['OPEN', 'CLOSED', 'MERGED']),
     isDraft: z.boolean(),
+    author: z.object({ login: z.string() }).nullish(),
     reviewRequests: z.object({
       nodes: z.array(z.object({ requestedReviewer: reviewerSchema }).nullable())
     }),
@@ -135,6 +136,7 @@ export function mapReviewInboxPr(raw: unknown): ReviewConfirmResult {
       url: pr.url,
       state: pr.state,
       isDraft: pr.isDraft,
+      author: pr.author?.login ?? null,
       requestedUsers,
       requestedTeams,
       latestReviews: pr.latestReviews.nodes.flatMap((node) => {

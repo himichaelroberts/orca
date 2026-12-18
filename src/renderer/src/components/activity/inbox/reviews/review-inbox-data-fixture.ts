@@ -132,3 +132,41 @@ export const REVIEW_FIXTURE_ROWS = {
     FIXTURE_NOW - 9 * HOUR
   )
 } satisfies Record<string, ReviewRequestRow>
+
+/** Team-only requests, the bulk of a busy inbox: hidden until Teams is on. */
+export const REVIEW_FIXTURE_TEAM_ROWS = [
+  fixtureReviewRow('acme/web-console', 1211, 'Lazy-load the reports page', {
+    requester: { login: 'sam-ortiz', isBot: false },
+    requestedAs: [{ kind: 'team', org: 'acme', slug: 'frontend' }],
+    lastRequestedAt: FIXTURE_NOW - 40 * MIN
+  }),
+  fixtureReviewRow('acme/infra', 91, 'Rotate the staging deploy key', {
+    requester: { login: 'lee-k', isBot: false },
+    requestedAs: [{ kind: 'team', org: 'acme', slug: 'platform-reviewers' }],
+    lastRequestedAt: FIXTURE_NOW - 2 * HOUR
+  }),
+  fixtureReviewRow(
+    'acme/payments-api',
+    488,
+    'Pin the ledger client version',
+    {
+      requester: { login: 'ari-b', isBot: false },
+      requestedAs: [{ kind: 'team', org: 'acme', slug: 'payments' }],
+      lastRequestedAt: FIXTURE_NOW - 3 * DAY
+    },
+    { readAt: FIXTURE_NOW - 2 * DAY }
+  )
+]
+
+/** Your own PR, requested of your team by CODEOWNERS: never listed, Teams on or off. */
+export const REVIEW_FIXTURE_OWN_ROW = fixtureReviewRow(
+  'acme/web-console',
+  1215,
+  'Own PR: tighten the CSP header',
+  {
+    author: 'you',
+    requester: { login: 'you', isBot: false },
+    requestedAs: [{ kind: 'team', org: 'acme', slug: 'frontend' }],
+    lastRequestedAt: FIXTURE_NOW - 10 * MIN
+  }
+)
