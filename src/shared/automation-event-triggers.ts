@@ -4,6 +4,7 @@ import { hookIdOfRule, type WebhookFilters } from './connector-webhook-contract'
 import { assertAutomationOnce } from './automation-once'
 import { assertTriggerFilters } from './automation-trigger-filters'
 import { assertGitHubFilters, assertWorkflowWait } from './automation-github-triggers'
+import type { PrFeedbackFacts } from './pr-feedback/pr-feedback-facts'
 import {
   assertGoogleTrigger,
   isGoogleTrigger,
@@ -210,6 +211,8 @@ export type AutomationRunEvent = {
     conversation: { source: AutomationConnectorEventTrigger['source']; externalId: string }
     actsFor: string | null
   }
+  /** A PR route admitted it: the one GitHub object it is, and the pull request's head around it. */
+  prFeedback?: PrFeedbackFacts
 }
 
 // Said where --results-to thread is refused because the host's Orca Cloud can't bind the thread.

@@ -239,7 +239,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
     bots: () => this.bots.list(),
     store: () => this.store,
     // Closed items also go to each bot's memory/journal/.
-    notify: (scope) => this.botJournal(scope),
+    notify: this.botItemWrites.after((scope) => this.botJournal(scope)),
     sendMail: (mail) => this.botSessions.sendItemMail(mail)
   })
 
