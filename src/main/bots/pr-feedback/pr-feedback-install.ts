@@ -9,11 +9,12 @@ import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-fil
 import type { RuntimeAutomationCreateInput } from '../../runtime/integrations/automations/runtime-automation-run-context'
 import type { BotItemsRemote } from '../bot-items-ops'
 import {
-  ownerAccountIsSelf,
   PrFeedbackAdmission,
   type PrFeedbackLedger,
   type PrFeedbackScreen
 } from './pr-feedback-admission'
+import { attributionScreen, reconcilePendingIntents } from './pr-feedback-attribution'
+import { prRouteOf } from './pr-feedback-routes'
 import { prFeedbackGitHub, type GitHubJsonRead } from './pr-feedback-github'
 import { PrRouteSync } from './pr-feedback-route-sync'
 
@@ -39,6 +40,22 @@ export const ghJsonRead: GitHubJsonRead = async (path, options) => {
   return value
 }
 
+/** The owner's GitHub login as `gh` signs in, read once; a failed read is tried again next time. */
+export function ownerLoginOf(read: GitHubJsonRead): () => Promise<string | null> {
+  let login: Promise<string | null> | null = null
+  return () =>
+    (login ??= read('user').then(
+      (user) => {
+        const value = user && typeof user === 'object' ? Reflect.get(user, 'login') : null
+        return typeof value === 'string' ? value : null
+      },
+      () => {
+        login = null
+        return null
+      }
+    ))
+}
+
 export function installPrFeedback(
   runtime: PrFeedbackRuntime,
   store: PrFeedbackStore,
@@ -47,21 +64,38 @@ export function installPrFeedback(
   const read = options.read ?? ghJsonRead
   const warn = (message: string, error?: unknown) => console.warn(message, error)
   const ledger = (): Promise<PrFeedbackLedger | null> => runtime.botItems.existingStore(false)
-  let ownerLogin: Promise<string | null> | null = null
-  const owner = () =>
-    (ownerLogin ??= read('user').then(
-      (user) => {
-        const login = user && typeof user === 'object' ? Reflect.get(user, 'login') : null
-        return typeof login === 'string' ? login : null
-      },
-      () => {
-        ownerLogin = null
-        return null
-      }
-    ))
+  const owner = ownerLoginOf(read)
+  const github = prFeedbackGitHub(read)
+  const items = () => runtime.botItems.existingStore(false)
+  const commentOnItem = async (botId: string, subject: string, text: string, why: string) => {
+    const store = await items()
+    const row = (await store?.prFeedbackRouteLinks())?.find(
+      (link) => link.botId === botId && link.subject.toLowerCase() === subject.toLowerCase()
+    )
+    if (store && row) {
+      await store.orcaComment(row.itemUid, text, why)
+    }
+  }
+  const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms).unref?.())
+  const screen =
+    options.screen ??
+    attributionScreen({
+      store: items,
+      github,
+      ownerLogin: owner,
+      paused: (botId, subject, until) =>
+        commentOnItem(
+          botId,
+          subject,
+          `Comments from your GitHub account on ${subject} no longer wake me until ${new Date(until).toISOString()}: twice in a row one answered my last wake and Orca couldn't tell it from my own post. Comments from anyone else still wake me; my next post through \`orca bot pr\` resumes them.`,
+          'pr_feedback_paused'
+        ),
+      now: Date.now,
+      wait
+    })
   const admission = new PrFeedbackAdmission({
     ledger,
-    github: prFeedbackGitHub(read),
+    github,
     automations: () => store.listAutomations(),
     run: (id, event) => runtime.runAutomationForEvent(id, event),
     hasFoldableRun: (id, subject) =>
@@ -74,9 +108,9 @@ export function installPrFeedback(
             run.status !== 'dispatched' &&
             !isFinalAutomationRunStatus(run.status)
         ),
-    screen: options.screen ?? ownerAccountIsSelf(owner),
+    screen,
     now: Date.now,
-    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref?.()),
+    wait,
     warn
   })
   const sync = new PrRouteSync({
@@ -102,8 +136,27 @@ export function installPrFeedback(
   return {
     deliver: (automationId: string, event: AutomationRunEvent) =>
       admission.deliver(automationId, event),
-    start: () =>
-      sync.start().catch((error: unknown) => warn('[pr-feedback] could not start', error)),
+    start: async () => {
+      try {
+        await reconcilePendingIntents({ store: items, github, ownerLogin: owner, now: Date.now })
+        await sync.start()
+        const held = (await (await items())?.prFeedbackHeld()) ?? []
+        for (const object of held) {
+          const automation = store.listAutomations().find((entry) => {
+            const route = prRouteOf(entry)
+            return (
+              route?.botId === object.botId &&
+              route.subject.toLowerCase() === object.subject.toLowerCase()
+            )
+          })
+          if (automation) {
+            await admission.resumeHeld(automation, object)
+          }
+        }
+      } catch (error) {
+        warn('[pr-feedback] could not start', error)
+      }
+    },
     stop: stopListening
   }
 }

@@ -23,6 +23,10 @@ export type PrFeedbackLedger = {
   prFeedbackForget(
     key: Pick<PrFeedbackObjectInput, 'botId' | 'subject' | 'kind' | 'objectId'>
   ): Promise<void>
+  prFeedbackSettle(
+    key: Pick<PrFeedbackObjectInput, 'botId' | 'subject' | 'kind' | 'objectId'>,
+    outcome: PrFeedbackOutcome
+  ): Promise<void>
 }
 
 /** What a route knows about an object before it may wake the bot. */
@@ -35,10 +39,17 @@ export type PrFeedbackCandidate = {
   head: PrHead | null
 }
 
-/** Keeps an object from the bot (self, noise, a held self-post) or lets it wake it. */
+/** Whose an object turned out to be once its hold ended. */
+export type PrFeedbackHeld = { held: Promise<Exclude<PrFeedbackOutcome, 'held'>> }
+
+/** Keeps an object from the bot (self, noise, a paused self-loop), lets it wake it, or holds it
+ *  until it is known whether the agent posted it. */
 export type PrFeedbackScreen = (
   candidate: PrFeedbackCandidate
-) => PrFeedbackOutcome | Promise<PrFeedbackOutcome>
+) =>
+  | PrFeedbackOutcome
+  | PrFeedbackHeld
+  | Promise<Exclude<PrFeedbackOutcome, 'held'> | PrFeedbackHeld>
 
 export type PrFeedbackAdmissionDeps = {
   ledger: () => Promise<PrFeedbackLedger | null>
@@ -154,6 +165,57 @@ export class PrFeedbackAdmission {
     return woke
   }
 
+  /** On start: an object held when Orca quit is screened again now that its intent has settled. */
+  async resumeHeld(
+    automation: Automation,
+    held: { kind: PrFeedbackKind; objectId: string }
+  ): Promise<void> {
+    const route = prRouteOf(automation)
+    const ledger = await this.deps.ledger()
+    const rule = automation.on?.find(
+      (trigger) => trigger.source === 'github' && trigger.event === held.kind
+    )
+    if (!route || !ledger || !rule) {
+      return
+    }
+    const [object, head] = await Promise.all([
+      this.deps.github.object(route.subject, held.kind, held.objectId).catch(() => null),
+      this.deps.github.head(route.subject).catch(() => null)
+    ])
+    const event: AutomationRunEvent = {
+      triggerId: rule.id,
+      source: 'github',
+      event: held.kind,
+      key: `${held.kind}:${held.objectId}`,
+      subject: route.subject,
+      occurredAt: this.deps.now(),
+      ...(object?.authorLogin ? { actor: object.authorLogin } : {}),
+      ...(object?.url ? { url: object.url } : {}),
+      ...(object?.body ? { text: object.body } : {})
+    }
+    const screened = await this.deps.screen({
+      ...route,
+      automationId: automation.id,
+      event,
+      object,
+      head
+    })
+    const resolved = typeof screened === 'string' ? screened : await screened.held
+    const key = { ...route, kind: held.kind, objectId: held.objectId }
+    await ledger.prFeedbackSettle(key, resolved === 'held' ? 'admitted' : resolved)
+    if (resolved === 'admitted' || resolved === 'held') {
+      const facts = factsOf(held.kind, held.objectId, object, head)
+      await this.deps.run(automation.id, {
+        ...event,
+        prFeedback: {
+          ...facts,
+          caughtUp: true,
+          ...(object ? { happenedAt: object.createdAt } : {})
+        }
+      })
+    }
+  }
+
   private async admit(
     route: { botId: string; subject: string },
     automationId: string,
@@ -166,7 +228,8 @@ export class PrFeedbackAdmission {
   ): Promise<AutomationRun | null> {
     const facts = { ...factsOf(kind, objectId, object, head), ...extra }
     const candidate = { ...route, automationId, event, object, head }
-    const outcome = await this.deps.screen(candidate)
+    const screened = await this.deps.screen(candidate)
+    const outcome = typeof screened === 'string' ? screened : 'held'
     const ledger = await this.deps.ledger()
     const first = ledger
       ? await ledger.prFeedbackAdmit({
@@ -181,19 +244,33 @@ export class PrFeedbackAdmission {
           at: this.deps.now()
         })
       : true
-    if (!first || outcome !== 'admitted') {
+    if (!first) {
       return null
     }
-    await this.settle(automationId, route.subject)
-    try {
-      return await this.deps.run(automationId, { ...event, prFeedback: facts })
-    } catch (error) {
-      // Never started: forgotten, so its resend or the next catch-up admits it again.
-      await ledger
-        ?.prFeedbackForget({ botId: route.botId, subject: route.subject, kind, objectId })
-        .catch(() => undefined)
-      throw error
+    const key = { botId: route.botId, subject: route.subject, kind, objectId }
+    const wake = async () => {
+      await this.settle(automationId, route.subject)
+      try {
+        return await this.deps.run(automationId, { ...event, prFeedback: facts })
+      } catch (error) {
+        // Never started: forgotten, so its resend or the next catch-up admits it again.
+        await ledger?.prFeedbackForget(key).catch(() => undefined)
+        throw error
+      }
     }
+    if (typeof screened !== 'string') {
+      // Settled off the delivery: a hold can outlast the time the cloud waits for an answer.
+      void screened.held
+        .then(async (resolved) => {
+          await ledger?.prFeedbackSettle(key, resolved)
+          if (resolved === 'admitted') {
+            await wake()
+          }
+        })
+        .catch((error: unknown) => this.deps.warn('[pr-feedback] a held object failed', error))
+      return null
+    }
+    return outcome === 'admitted' ? await wake() : null
   }
 
   /** The first object with nothing to fold into waits briefly; the rest of its batch waits with it. */
@@ -210,17 +287,5 @@ export class PrFeedbackAdmission {
       .finally(() => this.holds.delete(automationId))
     this.holds.set(automationId, hold)
     return hold
-  }
-}
-
-/** Until attribution records the agent's own posts, nothing from the owner's account wakes it: the
- *  agent posts as its owner, so the owner's own comments can't yet be told from its replies. */
-export function ownerAccountIsSelf(ownerLogin: () => Promise<string | null>): PrFeedbackScreen {
-  return async ({ event, object }) => {
-    if (event.fromOwner) {
-      return 'self'
-    }
-    const login = object?.authorLogin ? await ownerLogin() : null
-    return login && object?.authorLogin?.toLowerCase() === login.toLowerCase() ? 'self' : 'admitted'
   }
 }

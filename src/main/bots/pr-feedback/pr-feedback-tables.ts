@@ -2,7 +2,10 @@
 // for), and how far each route has read. Created on every open, never a numbered step, so a file
 // this build touched stays writable by an Orca without it.
 import type SyncDatabase from '../../sqlite/sync-database'
-import type { PrFeedbackKind } from '../../../shared/pr-feedback/pr-feedback-facts'
+import {
+  PR_FEEDBACK_EVENTS,
+  type PrFeedbackKind
+} from '../../../shared/pr-feedback/pr-feedback-facts'
 
 export const PR_FEEDBACK_TABLES_SQL = `
   CREATE TABLE IF NOT EXISTS pr_feedback_objects (
@@ -145,6 +148,31 @@ export class PrFeedbackTables {
         )
         .run(key.botId, key.subject, key.kind, key.objectId)
     )
+  }
+
+  /** Objects whose hold a quit or crash cut short. */
+  heldObjects(): Pick<PrFeedbackObjectInput, 'botId' | 'subject' | 'kind' | 'objectId'>[] {
+    if (this.readOnly) {
+      return []
+    }
+    return this.db
+      .prepare(
+        `SELECT bot_id, subject, kind, object_id FROM pr_feedback_objects WHERE outcome = 'held'`
+      )
+      .all()
+      .flatMap((row) => {
+        const kind = PR_FEEDBACK_EVENTS.find((entry) => entry === row.kind)
+        return kind
+          ? [
+              {
+                botId: String(row.bot_id),
+                subject: String(row.subject),
+                kind,
+                objectId: String(row.object_id)
+              }
+            ]
+          : []
+      })
   }
 
   objectOutcome(
