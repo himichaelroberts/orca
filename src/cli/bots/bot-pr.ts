@@ -3,22 +3,14 @@ import { getPresentStringFlag, getRequiredStringFlag } from '../arguments/flags'
 import { readTextOrFileFlag } from '../arguments/command-body-input'
 import { printResult } from '../output/command-result-output'
 import { callerChat } from '../automations/automation-caller-chat'
-import { RuntimeClientError } from '../runtime/connection/types'
 import { callBots } from './bot'
 
 type PrPostResult = { intentId: string; githubId: string; url: string | null }
 
-const REVIEW_EVENTS = ['COMMENT', 'APPROVE', 'REQUEST_CHANGES'] as const
-
 function post(kind: 'comment' | 'reply' | 'review'): CommandHandler {
   return async ({ client, flags, cwd, json }) => {
+    // Orca refuses anything but COMMENT itself, so the refusal reads the same from every caller.
     const event = getPresentStringFlag(flags, 'event')?.toUpperCase()
-    if (event !== undefined && !REVIEW_EVENTS.some((entry) => entry === event)) {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        '--event is COMMENT, APPROVE or REQUEST_CHANGES'
-      )
-    }
     const result = await callBots<PrPostResult>(client, 'bots.pr.post', {
       ...callerChat(),
       pr: getRequiredStringFlag(flags, 'pr'),

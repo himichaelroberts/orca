@@ -7,6 +7,10 @@ import { bodySha, type PrIntent, type PrPostKind } from './pr-feedback-intent-ty
 
 export type PrReviewEvent = 'COMMENT' | 'APPROVE' | 'REQUEST_CHANGES'
 
+/** Agents never approve or request changes on a pull request (item 437): only a person decides. */
+export const AGENT_REVIEW_REFUSAL =
+  'Agents can only comment on a pull request: approving and requesting changes are left to people. Post a COMMENT review, or tell your owner what you would decide.'
+
 export type PrPostInput = {
   botId: string
   chatId: string
@@ -15,7 +19,7 @@ export type PrPostInput = {
   body: string
   /** reply: the review comment it answers. */
   inReplyTo?: string
-  /** review: what it says; COMMENT when absent. */
+  /** review: only COMMENT is ever posted; anything else is refused. */
   event?: PrReviewEvent
 }
 
@@ -61,7 +65,7 @@ function writeArgs(input: PrPostInput): string[] {
       'POST',
       `${base}/pulls/${pr.number}/reviews`,
       '-f',
-      `event=${input.event ?? 'COMMENT'}`,
+      'event=COMMENT',
       '-f',
       `body=${input.body}`
     ]
@@ -98,6 +102,9 @@ export async function postPrFeedback(
   },
   input: PrPostInput
 ): Promise<PrPostResult> {
+  if (input.event !== undefined && input.event !== 'COMMENT') {
+    throw new Error(AGENT_REVIEW_REFUSAL)
+  }
   if (!input.body.trim()) {
     throw new Error('Say something: --text is empty.')
   }

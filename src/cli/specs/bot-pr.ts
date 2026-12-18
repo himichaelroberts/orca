@@ -33,11 +33,13 @@ export const BOT_PR_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'pr', 'review'],
     hidden: true,
-    summary: 'Submit a pull request review',
-    usage:
-      'orca bot pr review <owner/repo#n> --text <text> [--event COMMENT|APPROVE|REQUEST_CHANGES] [--json]',
+    summary: 'Submit a COMMENT review on a pull request',
+    usage: 'orca bot pr review <owner/repo#n> --text <text> [--event COMMENT] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, ...TEXT_FLAGS, 'event'],
     positionalArgs: ['pr'],
-    notes: PR_NOTES
+    notes: [
+      ...PR_NOTES,
+      'Agents can only comment: Orca refuses APPROVE and REQUEST_CHANGES from any agent, so approving or requesting changes stays with people. When you would decide, say so in the review text or tell your owner.'
+    ]
   }
 ]
