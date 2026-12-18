@@ -79,5 +79,5 @@ export const automationVerdictReview = (
   verdict: string
 ) => ({
   ...reviewPayload(id, at, BUGBOT, commit),
-  body: `<!-- CURSOR_AUTOMATION_ID: automation-1 | RUN_ID: run-${id} -->\nRisk: medium. Verdict: ${verdict}.\n\n<sub>Sent by an example review automation</sub>`
+  body: `Example review automation decision: ${verdict}.\n\n<sub>Sent by an example review automation</sub>`
 })

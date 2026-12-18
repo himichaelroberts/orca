@@ -67,12 +67,13 @@ arming a wait.
 
   `cursor[bot]` is built in. Bugbot run summaries (`<!-- BUGBOT_REVIEW -->`) are quiet and count
   as runs. Everything else from that login wakes: inline findings, and any Cursor automation's
-  COMMENTED verdict, such as an approver's "needs human". Other bots, or extra phrases, go in
-  settings as `prBotProfiles`. Each entry replaces the built-in one for its login:
+  COMMENTED verdict, such as an approver asking for a person. Other bots, or extra phrases, go in
+  settings as `prBotProfiles`. Each entry replaces the built-in one for its login. No settings
+  screen or CLI sets it yet; until one does, the built-in profile is what applies:
 
   ```json
   "prBotProfiles": [
-    { "login": "cursor[bot]", "quiet": ["<!-- BUGBOT_REVIEW -->", "Verdict: approve"],
+    { "login": "cursor[bot]", "quiet": ["<!-- BUGBOT_REVIEW -->", "decision: approved"],
       "runs": ["<!-- BUGBOT_REVIEW -->"] },
     { "login": "example-reviewer[bot]", "wake": ["needs changes"], "quiet": ["no issues found"] }
   ]

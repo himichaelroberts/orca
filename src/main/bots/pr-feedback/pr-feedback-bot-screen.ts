@@ -7,8 +7,10 @@ import {
   prBotProfileFor,
   type PrBotProfile
 } from '../../../shared/pr-feedback/pr-bot-profiles'
-import { isBotPRComment } from '../../../shared/source-control/review-comments/pr-comment-audience'
-import { createBotAuthorOverrideSet } from '../../../shared/source-control/review-comments/pr-bot-author-overrides'
+import {
+  createBotAuthorOverrideSet,
+  normalizePRCommentAuthorLogin
+} from '../../../shared/source-control/review-comments/pr-bot-author-overrides'
 import type { PrBotPost, PrBotRecurrence } from './pr-feedback-bot-posts'
 import type { PrFeedbackObject } from './pr-feedback-github'
 import type { PrFeedbackAdmitted, PrFeedbackScreen } from './pr-feedback-screen'
@@ -41,19 +43,20 @@ export function findingFingerprint(object: PrFeedbackObject): string | null {
     .slice(0, 32)
 }
 
+/** Only what GitHub or the owner says: a login that merely looks automated is a person, so their
+ *  words are never dropped as a bot's. */
 function isBotAuthor(
   object: PrFeedbackObject,
   login: string,
   profile: PrBotProfile | null,
   overrides: readonly string[] | undefined
 ): boolean {
+  const normalized = normalizePRCommentAuthorLogin(login)
   return (
     profile !== null ||
     object.authorType === 'Bot' ||
-    isBotPRComment(
-      { id: 0, author: login, authorAvatarUrl: '', body: '', createdAt: '', url: '' },
-      createBotAuthorOverrideSet(overrides)
-    )
+    normalized.endsWith('[bot]') ||
+    createBotAuthorOverrideSet(overrides).has(normalized)
   )
 }
 

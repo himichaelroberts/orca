@@ -55,7 +55,9 @@ describe('review-bot posts on a routed PR', () => {
     // The same finding posted again on the same commit is a duplicate.
     expect(await see('review_comment', bugbotFinding(12, 10, AT, H1))).toBe('noise')
     // An automation's COMMENTED decision under the same login wakes.
-    expect(await see('review', automationVerdictReview(13, AT, H1, 'needs human'))).toEqual({
+    expect(
+      await see('review', automationVerdictReview(13, AT, H1, 'a person should review this'))
+    ).toEqual({
       admitted: {}
     })
     // After a fix, the same finding on the next head persists; screening it again answers the same.
@@ -94,7 +96,7 @@ describe('review-bot posts on a routed PR', () => {
     expect(await see('review', reviewPayload(3, AT, 'cursor[bot]', H1))).toBe('noise')
     expect(
       await see('review', {
-        ...automationVerdictReview(4, AT, H1, 'approve'),
+        ...automationVerdictReview(4, AT, H1, 'approved'),
         state: 'APPROVED'
       })
     ).toBe('noise')
@@ -112,7 +114,10 @@ describe('review-bot posts on a routed PR', () => {
         user: { login: other, id: 1, type: 'Bot' }
       })
     ).toBe('noise')
-    // People go on to attribution.
+    // People go on to attribution, even with a login that looks automated.
     expect(await see('review_comment', inlinePayload(8, 908, AT))).toBe('self')
+    expect(
+      await see('comment', { ...issueCommentPayload(9, AT, 'sam-reviewer'), body: 'Ship it?' })
+    ).toBe('self')
   })
 })
