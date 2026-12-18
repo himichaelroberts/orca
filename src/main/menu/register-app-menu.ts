@@ -10,6 +10,7 @@ import { appMenuShortcutHint } from './app-menu-shortcut-hint'
 import { labeledAppMenuRole } from './labeled-app-menu-role'
 import { sendAppMenuPasteRequest } from '../window/editing/app-menu-paste-request'
 import { createAppWindowMenu } from './app-menu-window'
+import { createK0SpikeMenu } from '../companion/k0-spike-menu'
 
 export type AppearanceMenuState = {
   showTasksButton: boolean
@@ -301,6 +302,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     editMenu,
     viewMenu,
     windowMenu,
+    ...[createK0SpikeMenu(rebuildAppMenu)].filter((menu) => menu !== null),
     helpMenu
   ]
 
