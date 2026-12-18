@@ -23,7 +23,7 @@ import {
   k0SpikeSetBobScript
 } from './k0-spike-page'
 
-// K0 float test (TEST-K0.md): dev-only diagnostics around the pet panel. Labels stay untranslated.
+// K0 float test (docs/companion/TEST-K0.md): dev-only diagnostics around the pet panel. Labels stay untranslated.
 const LOG = '[companion-spike]'
 const LEVEL_LABELS: Record<CompanionPanelLevel, string> = {
   floating: 'Level: Floating',
