@@ -123,7 +123,13 @@ export function prFeedbackObjectPath(subject: string, kind: PrFeedbackKind, obje
       : `${base}/issues/comments/${objectId}`
 }
 
-export type GitHubJsonRead = (path: string, options?: { paginate?: boolean }) => Promise<unknown>
+export type GitHubJsonRead = (
+  path: string,
+  options?: {
+    paginate?: boolean
+    /** Extra `gh api` arguments, such as GraphQL fields. */ args?: string[]
+  }
+) => Promise<unknown>
 
 /** Reads through `gh api`; a paginated read answers its pages as one array of arrays. */
 export function prFeedbackGitHub(read: GitHubJsonRead) {

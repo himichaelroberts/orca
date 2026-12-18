@@ -14,3 +14,8 @@ export const BotsPrPost = lazyZodSchema(() =>
     event: z.enum(['COMMENT', 'APPROVE', 'REQUEST_CHANGES']).optional()
   })
 )
+
+// `orca bot pr status`: a pull request's reviews read whole, for deciding whether it is ready.
+export const BotsPrStatus = lazyZodSchema(() =>
+  z.object({ pr: requiredString('Name the pull request as owner/repo#123.') })
+)
