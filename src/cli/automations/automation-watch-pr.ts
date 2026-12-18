@@ -77,7 +77,7 @@ export function watchPrCreateFlags(flags: Flags, now: number, ciFinished: boolea
   // The default already reads it fresh, so only a caller's own prompt gets the deadline line.
   const prompt = asked
     ? `${asked}\n\n${deadlineLine(pr)}`
-    : `Pull request ${pr}: whether an event or the deadline woke you, read it fresh with gh (state, mergeable, checks, unresolved review threads), then say what it needs next.`
+    : `Pull request ${pr}: whether an event or the deadline woke you, read it fresh: \`orca bot pr status ${pr}\` for its reviews (each reviewer's latest, anything posted after an approval, unresolved threads; a later COMMENTED review does not revoke an approval) and gh for state, mergeable and checks. Then say what it needs next.`
   const created = new Map(flags)
   for (const own of ['pr', 'for']) {
     created.delete(own)

@@ -98,7 +98,7 @@ export function prRouteOf(
 export const PR_ROUTE_PROMPT = (subject: string) =>
   [
     `New review feedback on ${subject}, a pull request you own. Orca woke you because it is new and unhandled; anything else that arrived before this turn started is part of the same wake.`,
-    `Read ${subject} fresh with gh before acting:`,
+    `Read ${subject} fresh before acting: \`orca bot pr status ${subject}\` lists its reviews whole, and \`gh pr checks\` its checks. Count:`,
     '- the latest review from each human reviewer, and every comment or review a person left after that reviewer last approved: a later COMMENTED review does not revoke an approval, and an approval does not answer a later comment;',
     '- every unresolved review thread, and inline findings from review bots, even when checks are green;',
     '- reviewDecision and green checks alone never mean it is ready.',

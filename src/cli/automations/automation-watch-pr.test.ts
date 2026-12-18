@@ -68,7 +68,6 @@ describe('automations watch-pr', () => {
     expect(params.on).toHaveLength(7)
     expect(params.once).toEqual({ by: Date.parse('2030-01-01T14:00:00.000Z') })
     expect(params.name).toBe(`PR ${PR}`)
-    expect(params.prompt).toMatch(/deadline woke you, read it fresh with gh/)
     expect(params.prompt).not.toMatch(/deadline came first/)
     expect(params.bot).toMatchObject({ botId: 'bot-1', resultsTo: 'chat' })
   })

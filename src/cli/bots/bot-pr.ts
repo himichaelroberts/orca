@@ -20,7 +20,15 @@ function post(kind: 'comment' | 'reply'): CommandHandler {
   }
 }
 
+const status: CommandHandler = async ({ client, flags, json }) => {
+  const result = await callBots<{ lines: string[] }>(client, 'bots.pr.status', {
+    pr: getRequiredStringFlag(flags, 'pr')
+  })
+  printResult(result, json, (value) => value.lines.join('\n'))
+}
+
 export const BOT_PR_HANDLERS: Record<string, CommandHandler> = {
+  'bot pr status': status,
   'bot pr comment': post('comment'),
   'bot pr reply': post('reply')
 }

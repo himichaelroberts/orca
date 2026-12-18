@@ -794,6 +794,7 @@
     "bots.items.cancel",
     "bots.items.comment",
     "bots.pr.post",
+    "bots.pr.status",
     "bots.lark.cancelQr",
     "bots.lark.checkApproval",
     "bots.lark.completePairing",

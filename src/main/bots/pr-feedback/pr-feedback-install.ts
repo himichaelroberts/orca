@@ -33,7 +33,12 @@ export type PrFeedbackStore = {
 
 /** `gh api`, paginated reads slurped into one array of pages. */
 export const ghJsonRead: GitHubJsonRead = async (path, options) => {
-  const args = ['api', path, ...(options?.paginate ? ['--paginate', '--slurp'] : [])]
+  const args = [
+    'api',
+    path,
+    ...(options?.paginate ? ['--paginate', '--slurp'] : []),
+    ...(options?.args ?? [])
+  ]
   const { stdout } = await ghExecFileAsync(args, { idempotent: true })
   const value: unknown = JSON.parse(stdout)
   return value

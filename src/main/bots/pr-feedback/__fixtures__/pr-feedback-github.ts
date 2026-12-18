@@ -81,3 +81,38 @@ export const automationVerdictReview = (
   ...reviewPayload(id, at, BUGBOT, commit),
   body: `Example review automation decision: ${verdict}.\n\n<sub>Sent by an example review automation</sub>`
 })
+
+/** The GraphQL review read for one pull request: threads as `{ path, line, resolved, by[] }`. */
+export const reviewGraphPayload = (
+  threads: { path: string; line: number; resolved: boolean; by: string[]; firstId: number }[],
+  decision = 'APPROVED',
+  mergeState = 'CLEAN'
+) => ({
+  data: {
+    repository: {
+      pullRequest: {
+        reviewDecision: decision,
+        mergeStateStatus: mergeState,
+        reviewThreads: {
+          totalCount: threads.length,
+          nodes: threads.map((thread) => ({
+            isResolved: thread.resolved,
+            isOutdated: false,
+            path: thread.path,
+            line: thread.line,
+            originalLine: thread.line,
+            comments: {
+              totalCount: thread.by.length,
+              nodes: thread.by.map((login, index) => ({
+                databaseId: thread.firstId + index,
+                author: { login },
+                createdAt: `2026-11-03T00:2${index}:00Z`,
+                url: `https://github.com/acme/widgets/pull/7#discussion_r${thread.firstId + index}`
+              }))
+            }
+          }))
+        }
+      }
+    }
+  }
+})

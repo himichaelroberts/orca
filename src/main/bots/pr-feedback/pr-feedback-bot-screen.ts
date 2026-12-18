@@ -60,6 +60,22 @@ function isBotAuthor(
   )
 }
 
+/** Whether a review bot wrote it, by the same rules the screen uses. */
+export function isPrBotObject(
+  object: PrFeedbackObject,
+  settings: ReturnType<PrBotScreenDeps['settings']>
+): boolean {
+  const login = object.authorLogin
+  return login
+    ? isBotAuthor(
+        object,
+        login,
+        prBotProfileFor(login, settings.prBotProfiles),
+        settings.prBotAuthorOverrides
+      )
+    : false
+}
+
 export function botScreen(deps: PrBotScreenDeps, inner: PrFeedbackScreen): PrFeedbackScreen {
   return async (candidate) => {
     const { object } = candidate

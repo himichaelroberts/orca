@@ -11,6 +11,18 @@ const TEXT_FLAGS = ['pr', 'text', 'text-file']
 
 export const BOT_PR_COMMAND_SPECS: CommandSpec[] = [
   {
+    path: ['bot', 'pr', 'status'],
+    hidden: true,
+    summary: "Read a pull request's reviews whole before calling it ready",
+    usage: 'orca bot pr status <owner/repo#n> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'pr'],
+    positionalArgs: ['pr'],
+    notes: [
+      "Lists each person's latest review, everything people posted after an approval, and every unresolved review thread. A later COMMENTED review does not revoke an approval, so both are shown.",
+      'reviewDecision and approvals at the head alone can read green while a later comment is open: use this instead of filtering reviews yourself. Checks are separate (`gh pr checks`).'
+    ]
+  },
+  {
     path: ['bot', 'pr', 'comment'],
     hidden: true,
     summary: 'Comment on a pull request as yourself',
