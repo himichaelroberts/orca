@@ -1,4 +1,5 @@
 import { publishSettingsUpdate } from './settings-update-effects'
+import { sanitizeEdgeChromeSettings } from './edge-chrome-settings-update'
 import { legacyChatPermissionWrite } from './legacy-chat-permission-write'
 import { stampDefaultOnMigrationGuards } from './default-on-migration-guards'
 import { normalizeNativeChatAppearanceSettings } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
@@ -104,15 +105,7 @@ export function updateSettings(
       sanitizedUpdates.experimentalActivityCenter = false
     }
   }
-  if ('appRailAutoHide' in updates) {
-    sanitizedUpdates.appRailAutoHide = updates.appRailAutoHide === true
-  }
-  if ('sidebarProjectsHidden' in updates) {
-    sanitizedUpdates.sidebarProjectsHidden = updates.sidebarProjectsHidden === true
-  }
-  if ('leftSidebarAutoHide' in updates) {
-    sanitizedUpdates.leftSidebarAutoHide = updates.leftSidebarAutoHide === true
-  }
+  sanitizeEdgeChromeSettings(updates, sanitizedUpdates)
   if ('experimentalActivityCenter' in updates) {
     const railEnabled =
       'experimentalAppRail' in sanitizedUpdates

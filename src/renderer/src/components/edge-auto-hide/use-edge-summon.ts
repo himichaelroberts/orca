@@ -1,15 +1,17 @@
 import type React from 'react'
 import { useCallback, useEffect, useRef } from 'react'
-import { useAppStore } from '@/store/index'
-import { holdEdgeOpen } from '@/components/edge-auto-hide/edge-hold-registry'
-import { edgeCompanion } from '@/components/edge-auto-hide/edge-companions'
+import { holdEdgeOpen, type EdgePanelId } from './edge-hold-registry'
+
+/** toggle: the panel's key and titlebar toggle; show: an action that needs the panel; tuck: a pick inside it. */
+export type EdgePeekMode = 'toggle' | 'show' | 'tuck'
+export type EdgePeekRequest = { seq: number; mode: EdgePeekMode }
 
 const FOCUSABLE =
   'input:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
 
-// Clicks in layers opened from the list (menus, dialogs, the board and dashboard sheets) are not clicks outside it.
+// Clicks on an edge lip or in layers opened from the panel (menus, dialogs, sheets) are not clicks outside it.
 const OWN_LAYERS =
-  '[data-left-sidebar-edge-lip], [data-radix-popper-content-wrapper], [role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]'
+  '[data-edge-lip], [data-radix-popper-content-wrapper], [role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]'
 
 function focusInto(panel: HTMLElement): void {
   const target =
@@ -19,25 +21,32 @@ function focusInto(panel: HTMLElement): void {
 }
 
 /**
- * ⌘B, the titlebar toggle and rail items on an auto-hidden list: they bring it out with focus inside, and it then
- * stays out until Esc, the key again, a click outside, or a pick inside it. Returns the list's keydown handler (Esc).
+ * Requests for an auto-hidden panel (its key, its titlebar toggle, actions that need it): they bring it out, and it
+ * then stays out until Esc, the key again, a click outside, or a pick inside it. Returns the panel's keydown handler.
  */
-export function useLeftSidebarSummon({
+export function useEdgeSummon({
+  panelId,
+  request,
   enabled,
   peeking,
   panelRef,
   reveal,
   dismiss,
-  revealRail
+  companion,
+  focusOnShow
 }: {
+  panelId: EdgePanelId
+  request: EdgePeekRequest | null
   enabled: boolean
   peeking: boolean
   panelRef: React.RefObject<HTMLElement | null>
   reveal: () => void
   dismiss: () => void
-  revealRail: boolean
+  /** A docked or floating neighbour that counts as inside (the rail, the side activity bar). */
+  companion?: { reveal?: () => void; element: () => HTMLElement | null }
+  /** 'show' moves focus in too; 'toggle' always does. */
+  focusOnShow: boolean
 }): (event: React.KeyboardEvent<HTMLElement>) => void {
-  const request = useAppStore((s) => s.leftSidebarPeekRequest)
   const handledSeqRef = useRef(request?.seq ?? 0)
   const releaseRef = useRef<(() => void) | null>(null)
   const returnFocusRef = useRef<HTMLElement | null>(null)
@@ -75,17 +84,15 @@ export function useLeftSidebarSummon({
       return
     }
     if (!releaseRef.current) {
-      releaseRef.current = holdEdgeOpen('leftSidebar')
+      releaseRef.current = holdEdgeOpen(panelId)
       const active = document.activeElement
       returnFocusRef.current =
         active instanceof HTMLElement && !panelRef.current?.contains(active) ? active : null
     }
-    focusPendingRef.current = true
-    if (revealRail) {
-      edgeCompanion('rail')?.reveal()
-    }
+    focusPendingRef.current = request.mode === 'toggle' || focusOnShow
+    companion?.reveal?.()
     reveal()
-  }, [request, enabled, peeking, panelRef, putAway, reveal, revealRail])
+  }, [request, enabled, peeking, panelId, panelRef, putAway, reveal, companion, focusOnShow])
 
   // Focus once the list is no longer inert.
   useEffect(() => {
@@ -106,7 +113,7 @@ export function useLeftSidebarSummon({
   }, [enabled, release])
   useEffect(() => release, [release])
 
-  // Any click outside the list (and the rail beside it) puts a floating list away at once.
+  // Any click outside the panel (and its companion) puts it away at once.
   useEffect(() => {
     if (!peeking) {
       return
@@ -116,18 +123,18 @@ export function useLeftSidebarSummon({
       if (!(target instanceof Element) || panelRef.current?.contains(target)) {
         return
       }
-      if (target.closest(OWN_LAYERS) || edgeCompanion('rail')?.element()?.contains(target)) {
+      if (target.closest(OWN_LAYERS) || companion?.element()?.contains(target)) {
         return
       }
       putAway(false)
     }
     document.addEventListener('pointerdown', onPointerDown, true)
     return () => document.removeEventListener('pointerdown', onPointerDown, true)
-  }, [peeking, panelRef, putAway])
+  }, [peeking, panelRef, putAway, companion])
 
   return useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
-      // Bubble phase on the list only: fields, menus and dialogs inside it use Esc first.
+      // Bubble phase on the panel only: fields, menus and dialogs inside it use Esc first.
       if (event.key === 'Escape' && !event.defaultPrevented && peeking && enabled) {
         event.preventDefault()
         putAway(true)

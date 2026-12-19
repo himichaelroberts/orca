@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useAppStore } from '../../../store/index'
 import { selectWorkspaceListDocked } from '@/components/app-rail/app-rail-layout'
+import { selectRightSidebarAutoHide } from '@/store/slices/right-sidebar/right-sidebar-state'
 import TabBar from '../../tab-bar/TabBar'
 import { TabGroupStripActions } from './TabGroupStripActions'
 import { useTabGroupWorkspaceModel } from '../workspace-model/useTabGroupWorkspaceModel'
@@ -51,7 +52,9 @@ export function TabGroupHeaderStrip({
   reserveCollapsedSidebarHeaderSpace,
   hoveredTabInsertion
 }: TabGroupHeaderStripProps): React.JSX.Element {
-  const rightSidebarOpen = useAppStore((state) => state.rightSidebarOpen)
+  const rightSidebarOpen = useAppStore(
+    (state) => state.rightSidebarOpen && !selectRightSidebarAutoHide(state)
+  )
   const sidebarOpen = useAppStore(selectWorkspaceListDocked)
   const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
   const model = useTabGroupWorkspaceModel({ groupId, worktreeId })

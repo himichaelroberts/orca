@@ -10,14 +10,18 @@ import {
 import { useEdgeAutoHide } from '@/components/edge-auto-hide/use-edge-auto-hide'
 import { edgeCompanion } from '@/components/edge-auto-hide/edge-companions'
 import { useEdgeHoldOpen } from '@/components/edge-auto-hide/edge-hold-registry'
-import { useLeftSidebarSummon } from './use-left-sidebar-summon'
-import { useHoldWhilePressedInside } from './use-hold-while-pressed-inside'
-import { LeftSidebarPinHandle } from './LeftSidebarPinHandle'
+import { useEdgeSummon } from '@/components/edge-auto-hide/use-edge-summon'
+import { useHoldWhilePressedInside } from '@/components/edge-auto-hide/use-hold-while-pressed-inside'
+import { EdgePinHandle } from '@/components/edge-auto-hide/EdgePinHandle'
+import { useTranslate } from '@/i18n/use-translate'
 
 /** A sidebar covers far more of the page than the rail, so it waits for a firmer rest at the edge than the rail's 90 ms. */
 export const LEFT_SIDEBAR_PEEK_INTENT_MS = 200
 
 const railHovered = (): boolean => edgeCompanion('rail')?.element()?.matches(':hover') === true
+const railElement = (): HTMLElement | null => edgeCompanion('rail')?.element() ?? null
+const RAIL_BESIDE_DOCKED = { element: railElement }
+const RAIL_BESIDE_FLOATING = { element: railElement, reveal: () => edgeCompanion('rail')?.reveal() }
 
 /**
  * The workspace list, docked as a column or, with auto-hide on, floating over the content from the left edge: a rest
@@ -29,6 +33,7 @@ export function LeftSidebarAutoHideFrame({
 }: {
   children: React.ReactNode
 }): React.JSX.Element {
+  const t = useTranslate()
   const autoHide = useAppStore(selectLeftSidebarAutoHide)
   const railAutoHide = useAppStore(selectAppRailAutoHide)
   const left = useAppStore(selectLeftSidebarFloatLeft)
@@ -50,14 +55,18 @@ export function LeftSidebarAutoHideFrame({
   }, [peeking, setLeftSidebarPeeking])
   // The rail and list are one unit: the rail stays out beside a floating list.
   useEdgeHoldOpen('rail', peeking && railAutoHide)
-  useHoldWhilePressedInside(panelRef, peeking)
-  const onPanelKeyDown = useLeftSidebarSummon({
+  useHoldWhilePressedInside('leftSidebar', panelRef, peeking)
+  const request = useAppStore((s) => s.leftSidebarPeekRequest)
+  const onPanelKeyDown = useEdgeSummon({
+    panelId: 'leftSidebar',
+    request,
     enabled,
     peeking,
     panelRef,
     reveal,
     dismiss,
-    revealRail: railAutoHide
+    companion: railAutoHide ? RAIL_BESIDE_FLOATING : RAIL_BESIDE_DOCKED,
+    focusOnShow: true
   })
 
   // One lip for the edge: it drives the floating rail's 90 ms intent and the list's 200 ms one together.
@@ -75,7 +84,7 @@ export function LeftSidebarAutoHideFrame({
       {enabled ? (
         <div
           aria-hidden
-          data-left-sidebar-edge-lip=""
+          data-edge-lip=""
           // Above the floating rail (z-45) and its edge bridge, so its slide-in never cancels the list's intent.
           className={cn(
             'absolute top-(--app-header-height) bottom-0 left-0 z-50 w-1.5',
@@ -98,7 +107,7 @@ export function LeftSidebarAutoHideFrame({
         data-paints-over-native-views={autoHide ? '' : undefined}
         inert={(autoHide && !peeking) || undefined}
         className={cn(
-          'group/left-sidebar',
+          'group/edge-panel',
           autoHide
             ? // Rounds and outlines the list's own clipped shell; the frame stays unclipped for the resize handle.
               'absolute bottom-1.5 z-40 flex rounded-xl shadow-floating transition-transform duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none [&_[data-sidebar-content-shell]]:rounded-xl [&_[data-sidebar-content-shell]]:border [&_[data-sidebar-content-shell]]:border-worktree-sidebar-border'
@@ -118,7 +127,18 @@ export function LeftSidebarAutoHideFrame({
         {...panelHandlers}
       >
         {children}
-        <LeftSidebarPinHandle autoHide={autoHide} />
+        <EdgePinHandle
+          side="left"
+          autoHide={autoHide}
+          label={
+            autoHide
+              ? t('sidebar.autoHide.keepOpen', 'Keep sidebar open')
+              : t('sidebar.autoHide.hide', 'Hide sidebar automatically')
+          }
+          onToggle={() => {
+            void useAppStore.getState().updateSettings({ leftSidebarAutoHide: !autoHide })
+          }}
+        />
       </div>
     </>
   )

@@ -6,4 +6,6 @@ export type EdgeChromeSettings = {
   sidebarProjectsHidden?: boolean
   /** With the rail on, the workspace list floats in over the content from the left edge instead of taking a column. */
   leftSidebarAutoHide?: boolean
+  /** The right sidebar's panel floats in over the content from the right edge; its side activity bar stays docked. */
+  rightSidebarAutoHide?: boolean
 }

@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useAppStore } from '@/store'
 import { selectWorkspaceListDocked } from '@/components/app-rail/app-rail-layout'
+import { selectRightSidebarAutoHide } from '@/store/slices/right-sidebar/right-sidebar-state'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -32,7 +33,9 @@ export function TeammateViewingRow({
   const home = homeOfPersonWorkspace(view)
   const name = useViewedTeammateName(view)
   const sidebarOpen = useAppStore(selectWorkspaceListDocked)
-  const rightSidebarOpen = useAppStore((state) => state.rightSidebarOpen)
+  const rightSidebarOpen = useAppStore(
+    (state) => state.rightSidebarOpen && !selectRightSidebarAutoHide(state)
+  )
   useEffect(() => {
     if (!home) {
       return undefined

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { getExplorerTreeView } from '@/store/slices/right-sidebar/right-sidebar-route'
+import { selectRightSidebarAutoHide } from '@/store/slices/right-sidebar/right-sidebar-state'
 import { useShallow } from 'zustand/react/shallow'
 import { SYNC_FIT_PANES_EVENT } from '@/constants/terminal'
 import { canShowRightSidebarForView } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
@@ -31,7 +32,8 @@ export function useAppChromeLayout() {
   // With the rail on, a rail page fills the width: the list collapses for layout only and the saved state is kept.
   const listHiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
   const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage
-  const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
+  // A floating right panel takes no column, so nothing beside it resizes.
+  const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen && !selectRightSidebarAutoHide(s))
   const rightSidebarTab = useAppStore((s) => s.rightSidebarTab)
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
   const isFullScreen = useAppStore((s) => s.isFullScreen)

@@ -1,4 +1,5 @@
 import type { PersistedTrustedOrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
+import type { EdgePeekMode, EdgePeekRequest } from '@/components/edge-auto-hide/use-edge-summon'
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
 import type { FeatureInteractionState } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import type {
@@ -163,8 +164,8 @@ export type UISliceContextual = {
   leftSidebarPeeking: boolean
   setLeftSidebarPeeking: (peeking: boolean) => void
   /** A request for the auto-hidden list (⌘B, a rail item, a pick inside it); its frame acts on each new one. */
-  leftSidebarPeekRequest: { seq: number; mode: LeftSidebarPeekMode } | null
-  requestLeftSidebarPeek: (mode: LeftSidebarPeekMode) => void
+  leftSidebarPeekRequest: EdgePeekRequest | null
+  requestLeftSidebarPeek: (mode: EdgePeekMode) => void
   claudeDiffPanelNoticeSeen: boolean
   markClaudeDiffPanelNoticeSeen: () => void
   wslMovedSectionCollapsed: boolean
@@ -175,6 +176,3 @@ export type UISliceContextual = {
   /** Drops hidden keys of projects no longer moved, so a later move lists again. */
   retainHiddenWslMovedProjects: (projects: readonly WslMovedProject[]) => void
 }
-
-/** toggle: ⌘B and the titlebar toggle; show: open and focus it; tuck: a pick inside it puts it away. */
-export type LeftSidebarPeekMode = 'toggle' | 'show' | 'tuck'

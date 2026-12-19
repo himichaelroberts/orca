@@ -5,13 +5,23 @@ import type {
   RightSidebarExplorerView
 } from '../../../../../shared/ui-chrome/ui-chrome-types'
 import { defaultFileSearchState } from '../editor/search/file-search-state'
+import type { EdgePeekMode, EdgePeekRequest } from '@/components/edge-auto-hide/use-edge-summon'
 
 // Why: never reset or reused, so a scan admitted before any seed can always tell it is stale,
 // even after the seed is consumed or the workspace's search state is purged and recreated.
 let lastFileSearchRevision = 0
 
+/** The right panel floats in from the right edge instead of taking a column. */
+export function selectRightSidebarAutoHide(state: {
+  settings: { rightSidebarAutoHide?: boolean } | null
+}): boolean {
+  return state.settings?.rightSidebarAutoHide === true
+}
+
 export type RightSidebarState = {
   rightSidebarOpen: boolean
+  /** Auto-hide only: a request for the floating panel; its frame acts on each new one. Per window, not persisted. */
+  rightSidebarPeekRequest: EdgePeekRequest | null
   /** In memory, set only on a bot page: the workspace choice its panel stands in for, which is what persists. */
   rightSidebarOpenBeforeBots: boolean | null
   rightSidebarWidth: number
@@ -50,8 +60,17 @@ export type RightSidebarState = {
 }
 
 export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightSidebarState {
+  type Snapshot = Parameters<typeof selectRightSidebarAutoHide>[0] &
+    Pick<RightSidebarState, 'rightSidebarPeekRequest'>
+  const peek = (s: Snapshot, mode: EdgePeekMode) => ({
+    rightSidebarPeekRequest: { seq: (s.rightSidebarPeekRequest?.seq ?? 0) + 1, mode }
+  })
+  // Opening a floating panel brings it out; its saved docked state is left for when auto-hide goes off.
+  const opened = (s: Snapshot) =>
+    selectRightSidebarAutoHide(s) ? peek(s, 'show') : { rightSidebarOpen: true }
   return {
     rightSidebarOpen: false,
+    rightSidebarPeekRequest: null,
     rightSidebarOpenBeforeBots: null,
     rightSidebarWidth: 280,
     rightSidebarTab: 'explorer',
@@ -69,8 +88,16 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
     setActivityBarOrder: (activityBarOrder) => set({ activityBarOrder }),
     setActivityBarBotOrder: (activityBarBotOrder) => set({ activityBarBotOrder }),
     setActivityBarHidden: (activityBarHidden) => set({ activityBarHidden }),
-    toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
-    setRightSidebarOpen: (open) => set({ rightSidebarOpen: open }),
+    toggleRightSidebar: () =>
+      set((s) =>
+        selectRightSidebarAutoHide(s)
+          ? peek(s, 'toggle')
+          : { rightSidebarOpen: !s.rightSidebarOpen }
+      ),
+    setRightSidebarOpen: (open) =>
+      set((s) =>
+        selectRightSidebarAutoHide(s) ? peek(s, open ? 'show' : 'tuck') : { rightSidebarOpen: open }
+      ),
     setRightSidebarWidth: (width) => set({ rightSidebarWidth: width }),
     setRightSidebarTab: (tab, options) =>
       set((s) => ({
@@ -85,7 +112,7 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
         const search = id ? s.fileSearchStateByWorktree[id] : undefined
         const revision = ++lastFileSearchRevision
         return {
-          rightSidebarOpen: true,
+          ...opened(s),
           rightSidebarTab: 'explorer',
           rightSidebarExplorerView: 'files',
           rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
@@ -121,7 +148,7 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
     showRightSidebarSearch: (payload) =>
       set((s) => {
         const next = {
-          rightSidebarOpen: true,
+          ...opened(s),
           rightSidebarTab: 'explorer' as const,
           rightSidebarExplorerView: 'files' as const,
           rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
@@ -181,7 +208,7 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
     // Settings sends the user here; the panel owns scope, so this asks rather than writes.
     showAiVaultSearch: () =>
       set((s) => ({
-        rightSidebarOpen: true,
+        ...opened(s),
         rightSidebarTab: 'vault' as const,
         rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
         aiVaultSearchFocusRequested: true

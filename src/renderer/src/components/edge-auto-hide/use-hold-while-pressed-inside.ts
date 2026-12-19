@@ -1,12 +1,13 @@
 import type React from 'react'
 import { useEffect } from 'react'
-import { holdEdgeOpen } from '@/components/edge-auto-hide/edge-hold-registry'
+import { holdEdgeOpen, type EdgePanelId } from './edge-hold-registry'
 
 /**
- * Keeps the floating list out while a press that started inside it is still going (a resize, a section or row drag,
- * a text selection), since the pointer may leave the list long before it lets go.
+ * Keeps a floating panel out while a press that started inside it is still going (a resize, a section or row drag,
+ * a text selection), since the pointer may leave the panel long before it lets go.
  */
 export function useHoldWhilePressedInside(
+  panelId: EdgePanelId,
   panelRef: React.RefObject<HTMLElement | null>,
   active: boolean
 ): void {
@@ -27,12 +28,12 @@ export function useHoldWhilePressedInside(
     }
     const onPointerDown = (): void => {
       endPress()
-      releasePress = holdEdgeOpen('leftSidebar')
+      releasePress = holdEdgeOpen(panelId)
     }
     // Native drag cancels the pointer at its start, so a row drag holds until its own end.
     const onDragStart = (): void => {
       endDrag()
-      releaseDrag = holdEdgeOpen('leftSidebar')
+      releaseDrag = holdEdgeOpen(panelId)
     }
     panel.addEventListener('pointerdown', onPointerDown, true)
     panel.addEventListener('dragstart', onDragStart, true)
@@ -50,5 +51,5 @@ export function useHoldWhilePressedInside(
       endPress()
       endDrag()
     }
-  }, [panelRef, active])
+  }, [panelId, panelRef, active])
 }
