@@ -9,6 +9,8 @@ import { navigateFromRail, returnToTerminalView } from './app-rail-navigation'
 export function openRailBot(bot: Bot): void {
   navigateFromRail(() => {
     returnToTerminalView(useAppStore)
+    // The all-projects view stands in for Bots; opening a bot brings Bots back.
+    useAppStore.getState().setAllProjectsViewOpen(false)
     void openBotWorkspace(bot).catch((error: unknown) => toast.error(botErrorMessage(error)))
   })
 }

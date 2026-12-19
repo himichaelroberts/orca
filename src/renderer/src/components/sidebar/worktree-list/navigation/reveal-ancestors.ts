@@ -96,15 +96,23 @@ export function getSidebarRowRevealAncestorKeys(args: {
 }
 
 /** A found row lives in the Projects list, so a folded Projects section is its outermost collapsed
- * ancestor: unfold it the same way, and let the reveal rerun with real geometry. A hidden section opens
- * the all-projects view instead. True when it changed what shows. */
+ * ancestor: unfold it the same way, and let the reveal rerun with real geometry. True when the reveal must wait.
+ * A hidden section opens the all-projects view only for an explicit reveal (focus Projects, or a pending reveal
+ * that highlights its row, as Reveal current does); any other waits, so switching workspaces never swaps Bots away. */
 export function unfoldProjectsSectionForReveal(args: {
   collapsedGroups: ReadonlySet<string>
   toggleGroup: (key: string) => void
+  explicit?: boolean
 }): boolean {
   const state = useAppStore.getState()
   if (selectProjectsSectionHidden(state)) {
-    state.setAllProjectsViewOpen(true)
+    if (
+      args.explicit ??
+      (state.pendingRevealWorktree?.highlight === true ||
+        state.pendingRevealSidebarRow?.highlight === true)
+    ) {
+      state.setAllProjectsViewOpen(true)
+    }
     return true
   }
   if (!args.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)) {

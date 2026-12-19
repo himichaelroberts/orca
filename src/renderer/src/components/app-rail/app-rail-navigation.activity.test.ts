@@ -3,6 +3,7 @@ import { afterEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store/index'
 import { activateListRailItem, isListRailItemActive } from './app-rail-navigation'
 import { selectAllProjectsView } from '@/components/sidebar/projects-section-visibility'
+import { unfoldProjectsSectionForReveal } from '@/components/sidebar/worktree-list/navigation/reveal-ancestors'
 
 const initial = useAppStore.getState()
 
@@ -55,4 +56,25 @@ it('keeps every project one click away with Projects hidden: Workspaces swaps Bo
   activateListRailItem(useAppStore, 'workspaces')
   expect(selectAllProjectsView(useAppStore.getState())).toBe(false)
   expect(useAppStore.getState().sidebarOpen).toBe(true)
+})
+
+it('opens all projects only for an explicit reveal, and re-issues it so it lands', () => {
+  const state = useAppStore.getState()
+  useAppStore.setState({
+    settings: { ...state.settings!, botsEnabled: true, sidebarProjectsHidden: true }
+  })
+  const fold = { collapsedGroups: new Set<string>(), toggleGroup: () => {} }
+  // A plain workspace switch waits; Bots stays.
+  useAppStore.setState({ pendingRevealWorktree: { worktreeId: 'w1', behavior: 'auto' } })
+  expect(unfoldProjectsSectionForReveal(fold)).toBe(true)
+  expect(selectAllProjectsView(useAppStore.getState())).toBe(false)
+  // Reveal current highlights its row: the view opens and the request is a new object, so the reveal reruns.
+  const explicit = { worktreeId: 'w1', behavior: 'smooth' as const, highlight: true }
+  useAppStore.setState({ pendingRevealWorktree: explicit })
+  expect(unfoldProjectsSectionForReveal(fold)).toBe(true)
+  expect(selectAllProjectsView(useAppStore.getState())).toBe(true)
+  expect(useAppStore.getState().pendingRevealWorktree).toEqual(explicit)
+  expect(useAppStore.getState().pendingRevealWorktree).not.toBe(explicit)
+  // Shown now, so the reveal goes ahead.
+  expect(unfoldProjectsSectionForReveal(fold)).toBe(false)
 })

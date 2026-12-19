@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { AttentionDot } from '@/components/bots/AttentionDot'
 import { BotChatStatusSlot, useBotChatLabel } from '@/components/bots/BotChatOriginIcon'
@@ -16,11 +16,14 @@ import { useAppStore } from '@/store'
 export function AppRailBotCard({
   bot,
   needsYou,
+  focusFirstRow,
   onPicked,
   onBack
 }: {
   bot: Bot
   needsYou: number
+  /** Opened from the keyboard: focus moves to the first row as soon as the chats are read. */
+  focusFirstRow: boolean
   onPicked: () => void
   onBack: () => void
 }): React.JSX.Element {
@@ -33,6 +36,15 @@ export function AppRailBotCard({
       ...listed.filter((chat) => chat.origin !== 'home')
     ]
   }, [tree.chats])
+  const listRef = useRef<HTMLDivElement>(null)
+  const focusedRef = useRef(false)
+  useEffect(() => {
+    if (!focusFirstRow || focusedRef.current || chats.length === 0) {
+      return
+    }
+    focusedRef.current = true
+    listRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+  }, [focusFirstRow, chats.length])
   const moveFocus = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.key === 'ArrowLeft') {
       event.preventDefault()
@@ -69,19 +81,21 @@ export function AppRailBotCard({
             : t('appRail.bots.loadingChats', 'Loading chats…')}
         </div>
       ) : (
-        chats.map((chat) => (
-          <AppRailBotCardRow
-            key={chat.chatId}
-            chat={chat}
-            onOpen={() => {
-              onPicked()
-              navigateFromRail(() => {
-                returnToTerminalView(useAppStore)
-                openWorkspaceChatRow(bot, chat)
-              })
-            }}
-          />
-        ))
+        <div ref={listRef} className="max-h-80 overflow-y-auto scrollbar-sleek">
+          {chats.map((chat) => (
+            <AppRailBotCardRow
+              key={chat.chatId}
+              chat={chat}
+              onOpen={() => {
+                onPicked()
+                navigateFromRail(() => {
+                  returnToTerminalView(useAppStore)
+                  openWorkspaceChatRow(bot, chat)
+                })
+              }}
+            />
+          ))}
+        </div>
       )}
     </div>
   )

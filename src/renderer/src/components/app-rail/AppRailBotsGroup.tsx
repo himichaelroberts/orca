@@ -182,7 +182,6 @@ function AppRailBotAvatar({
   const needsYou = useItemsNeedingOwner(bot)
   const [tooltipOpen, setTooltipOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const cardRef = useRef<HTMLDivElement>(null)
   const buttonId = `app-rail-bot-${row.key.replace(/[^A-Za-z0-9_-]/g, '_')}`
   const open = card !== null
   const status = [
@@ -286,7 +285,6 @@ function AppRailBotAvatar({
       </Tooltip>
       {open ? (
         <PopoverContent
-          ref={cardRef}
           side="right"
           align="start"
           sideOffset={8}
@@ -295,13 +293,8 @@ function AppRailBotAvatar({
           aria-labelledby={buttonId}
           data-app-rail-bot-card=""
           onOpenAutoFocus={(event) => {
-            // Hover never takes focus from the terminal or editor; the keyboard moves into the card.
+            // Hover never takes focus from the terminal or editor; a keyboard open focuses the first row once it lands.
             event.preventDefault()
-            if (card?.keyboard) {
-              requestAnimationFrame(() =>
-                cardRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-              )
-            }
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
@@ -315,6 +308,7 @@ function AppRailBotAvatar({
           <AppRailBotCard
             bot={bot}
             needsYou={needsYou}
+            focusFirstRow={card?.keyboard === true}
             onPicked={onCloseCard}
             onBack={() => {
               onCloseCard()

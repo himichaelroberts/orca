@@ -4,6 +4,7 @@ import { useAppStore } from '@/store'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { AppRail } from './AppRail'
 import { stubBots } from '../../component-fixtures/fixture-bots'
+import { publishBots } from '@/lib/bot-catalog-snapshot'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
@@ -131,7 +132,7 @@ export const shortFoldedSignedIn = defineFixture({
   render: () => <RailFrame height={SHORT_PX} />
 })
 
-// Five bots: one needs you (2 items), one working, one on a paired server that is down.
+// Five bots: one needs you (2 items) and one working.
 function railBot(id: string, name: string, mascot: BotMascotId): Bot {
   return {
     id,
@@ -245,7 +246,11 @@ async function waitFor(selector: string): Promise<HTMLElement | null> {
 
 const HARBOR = '[data-app-rail-item="bot:local/harbor"]'
 
-function railBotsFixture(height: number, interact?: () => Promise<void>) {
+function railBotsFixture(
+  height: number,
+  interact?: () => Promise<void>,
+  chatTree: typeof RAIL_BOT_CHATS = RAIL_BOT_CHATS
+) {
   return defineFixture({
     width: 360,
     store: RAIL_BOTS_STORE,
@@ -257,7 +262,14 @@ function railBotsFixture(height: number, interact?: () => Promise<void>) {
         showSkillsButton: true,
         showMobileButton: true
       })
-      stubBots(RAIL_BOTS, undefined, { results: { 'bots.chatTree': RAIL_BOT_CHATS } })
+      stubBots(RAIL_BOTS, undefined, { results: { 'bots.chatTree': chatTree } })
+      // Harbor's host counted two Needs you items.
+      publishBots(RAIL_BOTS, {
+        threadReplies: false,
+        webhooks: undefined,
+        needsYou: { harbor: 2 },
+        needsYouAt: Date.now()
+      })
     },
     render: () => <RailFrame height={height} />,
     interact: async () => {
@@ -274,9 +286,20 @@ export const botsAt700MoreOpen = railBotsFixture(636, async () => {
   click('[data-app-rail-item="more"]')
   await waitFor('[data-app-rail-more-bot]')
 })
-export const botsCardOpen = railBotsFixture(836, async () => {
+async function openHarborCard(): Promise<void> {
   const avatar = await waitFor(HARBOR)
   avatar?.focus()
   avatar?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
   await waitFor('[data-app-rail-bot-card] [role="menuitem"]')
+}
+export const botsCardOpen = railBotsFixture(836, openHarborCard)
+// Thirty open chats: the card scrolls instead of running off the window.
+export const botsCardManyChats = railBotsFixture(836, openHarborCard, {
+  ...RAIL_BOT_CHATS,
+  chats: Array.from({ length: 30 }, (_, index) => ({
+    ...RAIL_BOT_CHATS.chats[1]!,
+    chatId: `side-${index}`,
+    title: `Side chat ${index + 1}`,
+    runningTotal: index % 4 === 0 ? 1 : 0
+  }))
 })
