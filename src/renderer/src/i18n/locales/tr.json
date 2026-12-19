@@ -29757,9 +29757,6 @@
       "telegram": "Telegram gruplarından, forum konularından ve doğrudan mesajlardan botla sohbet edin.",
       "lark": "Feishu veya Lark gruplarından ve doğrudan mesajlardan botla sohbet edin."
     },
-    "files": {
-      "tab": "Dosyalar"
-    },
     "upcoming": {
       "tidyNightAfter": "Her gece {{from}} sonrasında veya bu bilgisayar uyandığında",
       "tidyWeekAfter": "Haftada bir, {{from}} sonrasında veya bu bilgisayar uyandığında",

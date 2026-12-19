@@ -15,7 +15,6 @@ import { TopActivityOverflowMenu } from './activity-bar/activity-bar-buttons'
 import { SortableActivityButton } from './activity-bar/sortable-activity-button'
 import {
   activityOrderForPage,
-  arrangeActivityItems,
   moveStripActivity,
   reorderActivityOrders
 } from './activity-bar/activity-bar-arrangement'
@@ -53,6 +52,7 @@ import {
 } from './layout/right-sidebar-titlebar-drag-regions'
 import { useRightSidebarActivityItems } from './activity-bar/use-right-sidebar-activity-items'
 import { useRightSidebarTabRouting } from './activity-bar/use-right-sidebar-tab-routing'
+import { useBotProjectPills } from './activity-bar/use-bot-project-pills'
 import { useWindowWidth } from './layout/use-window-width'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
@@ -115,17 +115,19 @@ function RightSidebarInner(): React.JSX.Element {
   )
   const setOrder = useAppStore((s) => s.setActivityBarOrder)
   const setBotOrder = useAppStore((s) => s.setActivityBarBotOrder)
-  const orderedItems = useMemo(
-    () =>
-      arrangeActivityItems(availableItems, activityOrderForPage({ order, botOrder }, isBotPage)),
-    [availableItems, order, botOrder, isBotPage]
-  )
+  const { orderedItems, pillTab, selectPillTab } = useBotProjectPills({
+    availableItems,
+    pageOrder: activityOrderForPage({ order, botOrder }, isBotPage),
+    effectiveTab,
+    isBotPage,
+    selectActivityTab
+  })
   const visibleItems = useMemo(
     () => orderedItems.filter((item) => !hidden.includes(item.id) || !item.pluginKey),
     [orderedItems, hidden]
   )
   const hiddenActiveItem = orderedItems.find(
-    (item) => item.id === effectiveTab && hidden.includes(item.id) && item.pluginKey
+    (item) => item.id === pillTab && hidden.includes(item.id) && item.pluginKey
   )
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
   useEffect(() => cancelActivityBarFocusHandoff, [])
@@ -246,14 +248,14 @@ function RightSidebarInner(): React.JSX.Element {
       getTopActivityBarLayout(
         visibleItems,
         topActivityStripWidth,
-        effectiveTab,
+        pillTab,
         hasDesktopWindowChrome
           ? RIGHT_SIDEBAR_WINDOWS_TOP_ACTIVITY_STRIP_PADDING
           : RIGHT_SIDEBAR_TOP_ACTIVITY_STRIP_PADDING,
         measureTabTitle,
         Boolean(hiddenActiveItem)
       ),
-    [visibleItems, topActivityStripWidth, effectiveTab, hasDesktopWindowChrome, hiddenActiveItem]
+    [visibleItems, topActivityStripWidth, pillTab, hasDesktopWindowChrome, hiddenActiveItem]
   )
 
   const sideActivityBarIcons = visibleItems.map((item) => (
@@ -261,8 +263,8 @@ function RightSidebarInner(): React.JSX.Element {
       key={item.id}
       item={item}
       layout="side"
-      active={effectiveTab === item.id}
-      onClick={(fromKeyboard) => selectActivityTab(item.id, fromKeyboard)}
+      active={pillTab === item.id}
+      onClick={(fromKeyboard) => selectPillTab(item.id, fromKeyboard)}
       statusIndicator={item.id === 'checks' ? checksStatus : null}
     />
   ))
@@ -273,8 +275,8 @@ function RightSidebarInner(): React.JSX.Element {
     hasDesktopWindowChrome,
     topActivityStripRef,
     topActivityLayout,
-    effectiveTab,
-    onSelectTab: selectActivityTab,
+    effectiveTab: pillTab,
+    onSelectTab: selectPillTab,
     checksStatus,
     closeButton,
     activityBarPosition,
@@ -337,7 +339,7 @@ function RightSidebarInner(): React.JSX.Element {
               /* The 40px activity bar absorbs part of the 138px window-control overlay; inset the header by the remaining 98px. */
               <div className="flex h-(--app-header-height) min-h-(--app-header-height) items-center justify-between border-b border-sidebar-border px-3 right-sidebar-header-side-inset right-sidebar-header-drag">
                 <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-foreground">
-                  {orderedItems.find((item) => item.id === effectiveTab)?.title ?? ''}
+                  {orderedItems.find((item) => item.id === pillTab)?.title ?? ''}
                 </span>
                 <TooltipProvider>
                   <div className="flex items-center">{closeButton}</div>
@@ -392,8 +394,8 @@ function RightSidebarInner(): React.JSX.Element {
                   {hiddenActiveItem && (
                     <TopActivityOverflowMenu
                       items={[hiddenActiveItem]}
-                      activeTab={effectiveTab}
-                      onSelect={selectActivityTab}
+                      activeTab={pillTab}
+                      onSelect={selectPillTab}
                       checksStatus={checksStatus}
                       arrangementItems={orderedItems}
                       activityBarPosition={activityBarPosition}

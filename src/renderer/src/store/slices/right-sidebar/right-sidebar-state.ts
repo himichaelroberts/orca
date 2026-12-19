@@ -18,6 +18,8 @@ export function selectRightSidebarAutoHide(state: {
   return state.settings?.rightSidebarAutoHide === true
 }
 
+export type BotProjectTarget = { homeWorktreeId: string; rootKey: string }
+
 export type RightSidebarState = {
   rightSidebarOpen: boolean
   /** Auto-hide only: a request for the floating panel; its frame acts on each new one. Per window, not persisted. */
@@ -36,6 +38,9 @@ export type RightSidebarState = {
   rightSidebarExplorerViewByWorktree: Record<string, RightSidebarExplorerView>
   /** In memory: the tab the mounted sidebar renders, which differs from rightSidebarTab when that tab is hidden here. */
   rightSidebarEffectiveTab: ActiveRightSidebarTab | null
+  /** In memory: the root a bot page's Project tab shows, for that home only; absent shows the home. */
+  botProjectTarget: BotProjectTarget | null
+  setBotProjectTarget: (target: BotProjectTarget | null) => void
   activityBarOrder: string[]
   /** Bot pages keep their own order, so their tabs never move workspace tabs. */
   activityBarBotOrder: string[]
@@ -81,6 +86,8 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
     rightSidebarTabByWorktree: {},
     rightSidebarExplorerViewByWorktree: {},
     rightSidebarEffectiveTab: null,
+    botProjectTarget: null,
+    setBotProjectTarget: (botProjectTarget) => set({ botProjectTarget }),
     activityBarPosition: 'top',
     activityBarOrder: [],
     activityBarBotOrder: [],
