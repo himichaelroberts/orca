@@ -12883,7 +12883,10 @@
             "5a70844e54": "Default search engine",
             "f1da035bcb": "Session & cookies",
             "f6de9e25a0": "Default zoom",
-            "1c2aff8f82": "Default home page"
+            "1c2aff8f82": "Default home page",
+            "desktopAppLinks": {
+              "app": "app"
+            }
           },
           "use": {
             "search": {
@@ -16662,6 +16665,10 @@
           "terminalUseSeparateLightTheme": "Separate Light Theme",
           "terminalWordSeparator": "Word Separator",
           "windowMaterial": "Window Material"
+        },
+        "BrowserDesktopAppLinksSetting": {
+          "title": "Open links in desktop apps",
+          "description": "Notion and Linear links open in their desktop apps when installed. Hold Shift as you click to keep a link in the browser."
         }
       },
       "right": {

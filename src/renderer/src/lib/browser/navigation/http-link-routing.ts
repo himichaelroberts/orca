@@ -34,6 +34,7 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { OpenHttpLinkOptions, WorkspaceHttpLinkBrowserOpener } from './http-link-destinations'
 import { settleHttpLinkBrowserOpen } from './http-link-browser-completion'
+import { tryDesktopAppHandoff } from './desktop-app-link-open'
 
 export type HttpLinkSourceOwner =
   | { kind: 'local' }
@@ -172,6 +173,14 @@ function executeHttpLink(
     return 'none'
   }
   const state = storeAccessor?.()
+  // A desktop app opens on this computer whoever owns the source; failure keeps the web route.
+  if (
+    tryDesktopAppHandoff(url, opts, () =>
+      executeHttpLink(url, { ...opts, skipDesktopApp: true }, remoteRuntimeActive)
+    )
+  ) {
+    return 'system-browser'
+  }
   const effectiveSourceOwner = sourceOwner
   const sourceIsLocal = effectiveSourceOwner
     ? effectiveSourceOwner.kind === 'local'

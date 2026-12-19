@@ -10,6 +10,7 @@ import type { RuntimeFileOpenPosition } from '../../../shared/file-access/runtim
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { ShellPathExistence } from '../../../shared/file-access/path-existence-batch'
 import type { PreloadApi } from '../../api-types'
+import type { DesktopLinkApp } from '../../../shared/links/desktop-app-links'
 import type {
   ForwardedUrlOpenRequest,
   ForwardedUrlOpenResult
@@ -31,6 +32,12 @@ export const shellApi = {
     ipcRenderer.invoke('shell:openInExternalEditor', request),
 
   openUrl: (url: string): Promise<void> => ipcRenderer.invoke('shell:openUrl', url),
+
+  installedDesktopLinkApps: (): Promise<DesktopLinkApp[]> =>
+    ipcRenderer.invoke('shell:installedDesktopLinkApps'),
+
+  openDesktopAppLink: (url: string): Promise<boolean> =>
+    ipcRenderer.invoke('shell:openDesktopAppLink', url),
 
   openForwardedUrl: (request: ForwardedUrlOpenRequest): Promise<ForwardedUrlOpenResult> =>
     ipcRenderer.invoke('shell:openForwardedUrl', request),

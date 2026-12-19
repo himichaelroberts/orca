@@ -30,7 +30,12 @@ export function useServerPageOpenExternalResolver(
     }
     const publicUrl = getRemoteRoutedOpenableExternalUrl(pageUrl)
     return publicUrl
-      ? () => void openAppHttpLink(publicUrl, { worktreeId, destination: 'system' })
+      ? () =>
+          void openAppHttpLink(publicUrl, {
+            worktreeId,
+            destination: 'system',
+            skipDesktopApp: true
+          })
       : null
   }
 }

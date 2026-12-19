@@ -1,3 +1,4 @@
+import type { DesktopLinkApp } from '../../../shared/links/desktop-app-links'
 import type { RepoIconPickResult } from '../../../shared/repository/appearance/repo-icon-pick-failure-copy'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { ShellPathExistence } from '../../../shared/file-access/path-existence-batch'
@@ -24,6 +25,10 @@ export type ShellApi = {
     request: ShellOpenExternalEditorRequest
   ) => Promise<ShellOpenExternalEditorResult>
   openUrl: (url: string) => Promise<void>
+  /** Desktop only: which allowlisted link apps (Notion, Linear) have a registered protocol handler. */
+  installedDesktopLinkApps?: () => Promise<DesktopLinkApp[]>
+  /** Desktop only: hands an allowlisted web link to its desktop app; false when it could not. */
+  openDesktopAppLink?: (url: string) => Promise<boolean>
   /** Desktop only: opens a forward's local URL, choosing 127.0.0.1 when another app holds [::1]. */
   openForwardedUrl?: (request: ForwardedUrlOpenRequest) => Promise<ForwardedUrlOpenResult>
   openFilePath: (
