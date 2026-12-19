@@ -57,7 +57,8 @@ function watchInstalledDesktopLinkApps(): void {
   }
   watching = true
   refreshInstalledApps()
-  window.addEventListener('focus', refreshInstalledApps)
+  // Why: some hosts and test stubs give a window without event listeners.
+  window.addEventListener?.('focus', refreshInstalledApps)
 }
 
 export function isDesktopLinkAppEnabled(
