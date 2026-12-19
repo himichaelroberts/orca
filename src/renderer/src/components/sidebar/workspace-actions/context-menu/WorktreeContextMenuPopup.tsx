@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { Bell, BellOff, Pencil, Pin, PinOff, Unlink } from 'lucide-react'
+import { Bell, BellOff, Pencil, Pin, PinOff, SquareTerminal, Unlink } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { WorktreeRowOpenInSubMenu } from '../open/WorktreeRowOpenInSubMenu'
 import { WorktreeDeveloperMenu } from '../open/WorktreeDeveloperMenu'
@@ -17,6 +17,7 @@ import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model
 import { WorktreeStatusMenuItems } from '../../workspace-status/presentation/WorktreeStatusMenuItems'
 import { WorktreeWslHostStartMenuItem } from '../../workspace-card/host/WorktreeWslHostStartMenuItem'
 import { WorktreeContextMenuOverlays } from './WorktreeContextMenuOverlays'
+import { useWorktreeOpenInPlace } from '../../workspace-card/controller/worktree-open-in-place'
 import { WorktreeNotificationMuteMenuItem } from './WorktreeNotificationMuteMenuItem'
 import {
   WslMoveFolderWorkspaceMenuItem,
@@ -78,6 +79,7 @@ export function WorktreeContextMenuPopup({
     worktree,
     workspaceStatuses
   } = model
+  const openInPlace = useWorktreeOpenInPlace()
   const t = useTranslate()
   useWorktreeContextMenuDeleteShortcut({
     enabled:
@@ -134,6 +136,12 @@ export function WorktreeContextMenuPopup({
               {t('auto.components.sidebar.WorktreeContextMenu.workspaceSection', 'Workspace')}
             </DropdownMenuLabel>
           )}
+          {!isMultiContext && openInPlace ? (
+            <DropdownMenuItem onSelect={() => openInPlace.openTerminal(worktree)}>
+              <SquareTerminal className="size-3.5" />
+              {t('sidebar.worktreeMenu.openTerminal', 'Open terminal')}
+            </DropdownMenuItem>
+          ) : null}
           {!isMultiContext && <WorktreeWslHostStartMenuItem worktreeId={worktree.id} />}
           {isMultiContext ? (
             sleepItems
