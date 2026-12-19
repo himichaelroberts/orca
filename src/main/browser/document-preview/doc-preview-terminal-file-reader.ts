@@ -12,6 +12,7 @@ import type { RuntimeDocPreviewReadParams } from './doc-preview-runtime-read-con
 import { resolveEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { remoteFileRequest } from '../../../shared/file-access/remote-file-locator'
 import type { GrantedRemoteFilePreviewAddress } from '../../media/remote-file-preview-reader'
+import { TERMINAL_PATH_ABSOLUTE_FILES_RUNTIME_CAPABILITY } from '../../../shared/terminal/runtime-terminal-file-path'
 
 const TIMEOUT_MS = 15_000
 const UPDATE_REQUIRED_MESSAGE =
@@ -26,6 +27,19 @@ function isFilePreview(value: unknown): value is RuntimeFilePreviewResult {
     'isBinary' in value &&
     typeof value.isBinary === 'boolean' &&
     (!('mimeType' in value) || typeof value.mimeType === 'string')
+  )
+}
+
+async function hostGrantsAbsoluteFiles(
+  call: (method: string, params: unknown) => Promise<unknown>
+): Promise<boolean> {
+  const status = await call('status.get', undefined).catch(() => null)
+  return (
+    typeof status === 'object' &&
+    status !== null &&
+    'capabilities' in status &&
+    Array.isArray(status.capabilities) &&
+    status.capabilities.includes(TERMINAL_PATH_ABSOLUTE_FILES_RUNTIME_CAPABILITY)
   )
 }
 
@@ -87,12 +101,14 @@ export async function readDocPreviewTerminalFile(
     call('files.resolveTerminalPath', { worktree: owner.worktreeSelector, pathText })
 
   const resolution = await resolve(absolutePath)
-  // Why: every host answers a missing file with exists: false; only a file that exists lacks a target on an old host.
+  // Why: hosts before absolute-file grants also answer absent for files they would not grant, so only a newer host's absent is proof.
   if (
     typeof resolution === 'object' &&
     resolution !== null &&
-    'exists' in resolution &&
-    resolution.exists === false
+    (('isDirectory' in resolution && resolution.isDirectory === true) ||
+      ('exists' in resolution &&
+        resolution.exists === false &&
+        (await hostGrantsAbsoluteFiles(call))))
   ) {
     throw new Error('Not found')
   }
