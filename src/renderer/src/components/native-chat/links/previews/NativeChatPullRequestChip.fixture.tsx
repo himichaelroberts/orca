@@ -129,23 +129,6 @@ export const chips = defineFixture({
   }
 })
 
-export const menu = defineFixture({
-  width: 640,
-  store,
-  setup,
-  render: () => <Chat />,
-  interact: async (frame) => {
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    const chip = frame.querySelector('[data-native-chat-pr-chip]')
-    const link = chip?.closest('a')
-    if (!link) {
-      throw new Error('Missing PR chip')
-    }
-    link.click()
-    await new Promise((resolve) => setTimeout(resolve, 300))
-  }
-})
-
 export const card = defineFixture({
   width: 640,
   store,
@@ -169,25 +152,23 @@ export const card = defineFixture({
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function hoverCardOpenInOrca(frame: HTMLElement): Promise<void> {
-  await card.interact?.(frame)
-  const button = [...document.querySelectorAll('button')].find(
-    (candidate) => candidate.textContent === 'Open in Orca'
-  )
-  if (!button) {
-    throw new Error('Missing the card’s Open in Orca')
+async function clickChip(frame: HTMLElement): Promise<void> {
+  await wait(300)
+  const link = frame.querySelector('[data-native-chat-pr-chip]')?.closest('a')
+  if (!link) {
+    throw new Error('Missing PR chip')
   }
-  button.click()
+  link.click()
   await wait(700)
 }
 
-// Open in Orca from the hover card slides the PR out over the chat; the card does not stay on top.
-export const cardOpensSlideOut = defineFixture({
+// A plain click on a chip slides the PR out over the chat.
+export const clickOpensSlideOut = defineFixture({
   width: 1100,
   store,
   setup,
   render: () => <Chat />,
-  interact: hoverCardOpenInOrca
+  interact: clickChip
 })
 
 // Esc closes only the panel: focus sits in it, not on the chat behind.
@@ -197,7 +178,7 @@ export const slideOutEscape = defineFixture({
   setup,
   render: () => <Chat />,
   interact: async (frame) => {
-    await hoverCardOpenInOrca(frame)
+    await clickChip(frame)
     const panel = document.querySelector('[data-slot="sheet-content"]')
     if (!panel?.contains(document.activeElement)) {
       throw new Error('Focus is not in the slide-out')
@@ -209,24 +190,5 @@ export const slideOutEscape = defineFixture({
     if (document.querySelector('[data-slot="sheet-content"]')) {
       throw new Error('Esc left the slide-out open')
     }
-  }
-})
-
-// Open in Orca from the click popover's rows.
-export const menuOpensSlideOut = defineFixture({
-  width: 1100,
-  store,
-  setup,
-  render: () => <Chat />,
-  interact: async (frame) => {
-    await menu.interact?.(frame)
-    const row = [...document.querySelectorAll('[role="menuitem"], button')].find(
-      (candidate) => candidate.textContent?.trim() === 'Open in Orca'
-    )
-    if (!(row instanceof HTMLElement)) {
-      throw new Error('Missing the popover’s Open in Orca')
-    }
-    row.click()
-    await wait(700)
   }
 })

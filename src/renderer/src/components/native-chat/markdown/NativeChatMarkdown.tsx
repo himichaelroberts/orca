@@ -59,6 +59,7 @@ import {
 import type { SlackPeople } from '../../../../../shared/connectors/slack-message-markup'
 import { NativeChatLinkPeekContext } from '../links/previews/native-chat-link-peek-context'
 import { useNativeChatLinkClick } from '../links/actions/native-chat-link-click-context'
+import { nativeChatPullRequestChipLinkClick } from '../links/actions/native-chat-pull-request-row-link'
 import type { ElementContent } from 'hast'
 import './native-chat-markdown.css'
 
@@ -236,6 +237,11 @@ function createNativeChatImageExtension(
   documentVariant: boolean
 ): CommentMarkdownExtension {
   const Anchor = createDocumentCommentMarkdownComponents(onLinkClick, undefined, renderImages).a
+  const ChipAnchor = createDocumentCommentMarkdownComponents(
+    nativeChatPullRequestChipLinkClick(onLinkClick),
+    undefined,
+    renderImages
+  ).a
   const base = withFileDestinations(
     visualExtension,
     mentionNames,
@@ -261,10 +267,14 @@ function createNativeChatImageExtension(
           <NativeChatMarkdownImageFallback src={src} alt={alt} Anchor={Anchor} />
         ),
       a: (props) => {
-        const renderAnchor = (children: ReactNode, peekHref = props.href): ReactNode => {
+        const renderAnchor = (
+          children: ReactNode,
+          peekHref = props.href,
+          LinkAnchor = Anchor
+        ): ReactNode => {
           const anchor =
-            typeof Anchor === 'function' ? (
-              <Anchor {...props}>{children}</Anchor>
+            typeof LinkAnchor === 'function' ? (
+              <LinkAnchor {...props}>{children}</LinkAnchor>
             ) : (
               <a href={props.href}>{children}</a>
             )
@@ -286,7 +296,8 @@ function createNativeChatImageExtension(
           const githubUrl = pullRequestDeepLinkGitHubUrl(pullRequest)
           return renderAnchor(
             <NativeChatPullRequestChip link={pullRequest} githubUrl={githubUrl} />,
-            githubUrl
+            githubUrl,
+            ChipAnchor
           )
         }
         if (!renderImages) {
