@@ -13,7 +13,12 @@ import {
 import { useBotHomeWorkers } from '../use-bot-sidebar-arrangement'
 
 /** Home, the bound and linked projects' main checkouts, and the reader's own live workers. */
-export function useBotProjectRoots(bot: Bot, homeWorktreeId: string): BotProjectRoot[] {
+export function useBotProjectRoots(
+  bot: Bot,
+  homeWorktreeId: string,
+  /** A pinned worker the list doesn't hold, such as a worker's own child worktree. */
+  pinnedRootKey: string | null = null
+): BotProjectRoot[] {
   const folderWorkspaces = useAppStore(selectFolderWorkspaces)
   const home = useMemo(
     () => folderWorkspaces.find((workspace) => isBotHome(workspace, bot)) ?? null,
@@ -25,17 +30,32 @@ export function useBotProjectRoots(bot: Bot, homeWorktreeId: string): BotProject
   const projectHostSetups = useAppStore((s) => s.projectHostSetups)
   const repos = useAppStore((s) => s.repos)
   const worktreesByRepo = useAppStore(selectWorktreesByRepo)
-  return useMemo(
-    () =>
-      resolveBotProjectRoots({
-        bot,
-        homeWorktreeId,
-        projects,
-        projectHostSetups,
-        repos,
-        worktreesByRepo,
-        workers: workers ?? []
-      }),
-    [bot, homeWorktreeId, projects, projectHostSetups, repos, worktreesByRepo, workers]
-  )
+  return useMemo(() => {
+    const listed = workers ?? []
+    const pinnedId = pinnedRootKey?.startsWith('worker:') ? pinnedRootKey.slice(7) : null
+    const pinned =
+      pinnedId && !listed.some((worker) => worker.id === pinnedId)
+        ? Object.values(worktreesByRepo)
+            .flat()
+            .find((worktree) => worktree?.id === pinnedId)
+        : undefined
+    return resolveBotProjectRoots({
+      bot,
+      homeWorktreeId,
+      projects,
+      projectHostSetups,
+      repos,
+      worktreesByRepo,
+      workers: pinned ? [...listed, pinned] : listed
+    })
+  }, [
+    bot,
+    homeWorktreeId,
+    projects,
+    projectHostSetups,
+    repos,
+    worktreesByRepo,
+    workers,
+    pinnedRootKey
+  ])
 }
