@@ -30542,9 +30542,6 @@
       "telegram": "Chatea con el bot desde grupos de Telegram, temas de foros y mensajes directos.",
       "lark": "Chatea con el bot desde grupos y mensajes directos de Feishu o Lark."
     },
-    "files": {
-      "tab": "Archivos"
-    },
     "paused": {
       "banner": "En pausa. No se ejecuta nada por ti hasta que lo vuelvas a activar.",
       "resume": "Reanudar"

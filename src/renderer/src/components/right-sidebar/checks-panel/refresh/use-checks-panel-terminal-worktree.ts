@@ -1,3 +1,4 @@
+import { usePanelTarget, usePanelWorktree } from '../../panel-target/panel-target'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store/index'
@@ -123,4 +124,15 @@ export function useChecksPanelTerminalWorktree(args: {
   )
 
   return { worktree: terminalCwdWorktree ?? defaultActiveWorktree }
+}
+
+/** A pinned panel target, which never moves; otherwise the focused terminal's worktree, then the selection. */
+export function useChecksPanelTargetWorktree(isPanelVisible: boolean) {
+  const pinned = usePanelTarget() !== null
+  const defaultActiveWorktree = usePanelWorktree()
+  const { worktree } = useChecksPanelTerminalWorktree({
+    defaultActiveWorktree,
+    isPanelVisible: isPanelVisible && !pinned
+  })
+  return pinned ? defaultActiveWorktree : worktree
 }

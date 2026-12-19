@@ -75,7 +75,10 @@ export function useSourceControlWorktreeContext() {
   const worktreeMap = useSourceControlState((s) =>
     scopeWorktreeId ? scopedWorktrees : getIndexedWorktreeMap(selectWorktreesByRepo(s))
   )
-  const rightSidebarTab = useSourceControlState((s) => s.rightSidebarTab)
+  // The shown tab: a bot page can show a remembered tab the stored route no longer names.
+  const rightSidebarTab = useSourceControlState(
+    (s) => s.rightSidebarEffectiveTab ?? s.rightSidebarTab
+  )
   const selectedRepo = useSourceControlState((s) =>
     scope ? null : selectRepoByIdForActiveWorkspace(s, activeWorktree?.repoId ?? null)
   )

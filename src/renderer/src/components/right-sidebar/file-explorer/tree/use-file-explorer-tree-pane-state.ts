@@ -1,3 +1,4 @@
+import { usePanelOpenFile } from '../../panel-target/panel-target'
 import type { RefObject } from 'react'
 import { useMemo, useRef } from 'react'
 import { useAppStore } from '@/store/index'
@@ -129,7 +130,7 @@ export function useFileExplorerTreePaneState({
     runtimeEnvironmentIdOrLocalUnlessTwin(s, activeWorktreeId)
   )
   const toggleDir = useAppStore((s) => s.toggleDir)
-  const openFile = useAppStore((s) => s.openFile)
+  const openFile = usePanelOpenFile()
   const makePreviewFilePermanent = useAppStore((s) => s.makePreviewFilePermanent)
   const showGitDecorations = !activeRepo || !isFolderRepo(activeRepo)
   const entries = useAppStore((s) =>
