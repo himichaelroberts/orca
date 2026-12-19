@@ -1,8 +1,11 @@
 import React, { useRef } from 'react'
 import { cn } from '@/lib/class-names'
 import { AppRailEdgeLip } from './AppRailEdgeLip'
-import { useAppRailAutoHide } from './use-app-rail-auto-hide'
+import { useEdgeAutoHide } from '../edge-auto-hide/use-edge-auto-hide'
 import { AppRailHideHandle } from './AppRailHideHandle'
+
+/** Hover intent before the edge opens the rail, so sweeping the pointer past the window edge does nothing. */
+export const APP_RAIL_PEEK_INTENT_MS = 90
 
 /**
  * The rail's landmark, docked as a column or, with auto-hide on, floating over the content like the macOS Dock: it
@@ -24,7 +27,12 @@ export function AppRailFrame({
   children: React.ReactNode
 }): React.JSX.Element {
   const navRef = useRef<HTMLElement | null>(null)
-  const { peeking, lipHandlers, navHandlers } = useAppRailAutoHide(autoHide, navRef)
+  const { peeking, lipHandlers, panelHandlers } = useEdgeAutoHide({
+    panelId: 'rail',
+    enabled: autoHide,
+    panelRef: navRef,
+    intentMs: APP_RAIL_PEEK_INTENT_MS
+  })
   return (
     <div
       data-app-rail-auto-hide={autoHide ? (peeking ? 'peeking' : 'hidden') : undefined}
@@ -54,7 +62,7 @@ export function AppRailFrame({
               )
         )}
         style={style}
-        {...navHandlers}
+        {...panelHandlers}
       >
         {children}
         <AppRailHideHandle autoHide={autoHide} />

@@ -19,6 +19,7 @@ import { folderWorkspaceKey } from '../../../../shared/workspace/identity/worksp
 import type { Bot } from '../../../../shared/bot-types'
 import { APP_RAIL_ITEM_ATTRIBUTE, type AppRailItemId } from './AppRailButton'
 import { AppRailBotCard } from './AppRailBotCard'
+import { useEdgeHoldOpen } from '../edge-auto-hide/edge-hold-registry'
 import { openRailBot } from './app-rail-bot-open'
 import {
   RAIL_BOT_CARD_CLOSE_DELAY_MS,
@@ -184,6 +185,8 @@ function AppRailBotAvatar({
   const buttonRef = useRef<HTMLButtonElement>(null)
   const buttonId = `app-rail-bot-${row.key.replace(/[^A-Za-z0-9_-]/g, '_')}`
   const open = card !== null
+  // The card is portaled, so it reads as "pointer left" to an auto-hidden rail; hold the rail out while it shows.
+  useEdgeHoldOpen('rail', open)
   const status = [
     needsYou > 0
       ? t('bots.connectors.needYou', '{{count}} need you', {
