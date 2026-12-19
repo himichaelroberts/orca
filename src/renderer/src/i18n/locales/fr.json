@@ -30542,9 +30542,6 @@
       "telegram": "Discutez avec le bot depuis des groupes Telegram, des sujets de forum et des messages privés.",
       "lark": "Discutez avec le bot depuis des groupes Feishu ou Lark et des messages privés."
     },
-    "files": {
-      "tab": "Fichiers"
-    },
     "paused": {
       "banner": "En pause. Rien ne s’exécute pour vous tant que vous ne le réactivez pas.",
       "resume": "Reprendre"

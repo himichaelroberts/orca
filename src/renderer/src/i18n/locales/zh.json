@@ -29921,9 +29921,6 @@
       "telegram": "在 Telegram 群组、论坛话题和私信中与机器人聊天。",
       "lark": "在飞书或 Lark 群组和私信中与机器人聊天。"
     },
-    "files": {
-      "tab": "文件"
-    },
     "upcoming": {
       "tidyNightAfter": "每晚 {{from}} 之后，或这台电脑唤醒后",
       "tidyWeekAfter": "每周一次，{{from}} 之后，或这台电脑唤醒后",

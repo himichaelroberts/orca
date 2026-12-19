@@ -30277,9 +30277,6 @@
       "telegram": "在 Telegram 群組、論壇主題與私訊中與機器人聊天。",
       "lark": "在 Feishu 或 Lark 群組與私訊中與機器人聊天。"
     },
-    "files": {
-      "tab": "檔案"
-    },
     "paused": {
       "banner": "已暫停。在你重新開啟之前，不會替你執行任何事。",
       "resume": "繼續"

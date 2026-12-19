@@ -1,4 +1,5 @@
 import type { ActivityBarItem } from './activity-bar-buttons'
+import type { ActiveRightSidebarTab } from '../../../../../shared/ui-chrome/ui-chrome-types'
 
 type RightSidebarActivityVisibilityState = {
   isFolder: boolean
@@ -29,10 +30,10 @@ export function getVisibleRightSidebarActivityItems(
     return items.filter((item) => item.botOnly)
   }
   if (isBot) {
-    // A bot's own tabs lead; Files comes last.
+    // A bot's own tabs lead; Project (Files, then its sub-tabs) comes last.
     return [
       ...items.filter((item) => item.botOnly || item.botPageOnly),
-      ...items.filter((item) => item.onBotPage)
+      ...items.filter((item) => item.botProjectTab || item.onBotPage)
     ]
   }
   return items.filter(
@@ -46,4 +47,20 @@ export function getVisibleRightSidebarActivityItems(
           (!item.folderOnly || (isFolderWorkspace && !isGroupHome)) &&
           (!item.remoteHostOnly || hasRemoteHost))
   )
+}
+
+/** A Project sub-tab other than Files, which has no pill of its own on a bot's page. */
+export function isBotProjectSubTab(item: ActivityBarItem): boolean {
+  return item.botProjectTab === true && item.id !== 'explorer'
+}
+
+/** The pill shown as active: on a bot's page, Project for any of its sub-tabs. */
+export function botProjectPillTab(
+  tab: ActiveRightSidebarTab,
+  items: readonly ActivityBarItem[],
+  isBotPage: boolean
+): ActiveRightSidebarTab {
+  return isBotPage && items.some((item) => item.id === tab && isBotProjectSubTab(item))
+    ? 'explorer'
+    : tab
 }
