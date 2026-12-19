@@ -1,4 +1,5 @@
 import * as rightSidebarVisibility from '@/components/right-sidebar/visibility/right-sidebar-visibility'
+import { showWorkspaceList } from '@/components/sidebar/auto-hide/left-sidebar-peek'
 import { runBuiltInOrReplacement } from '@/lib/plugins/commands/plugin-command-replacements'
 import { isFloatingWorkspacePanelFocused } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
@@ -168,7 +169,7 @@ export function createAppCommandHandlers(
           const nextShowSleeping = !store.showSleepingWorkspaces
           setShowSleepingWorkspacesKeepingActiveRow(nextShowSleeping)
           if (nextShowSleeping) {
-            store.setSidebarOpen(true)
+            showWorkspaceList()
           }
         })
     ],
@@ -197,7 +198,7 @@ export function createAppCommandHandlers(
           requestVirtualizedScrollAnchorRecord('[data-worktree-sidebar]')
           store.toggleCollapsedGroup(groupKey)
           if (expanding) {
-            store.setSidebarOpen(true)
+            showWorkspaceList()
           }
         })
       }
@@ -239,7 +240,7 @@ export function createAppCommandHandlers(
             toast.info(unsupported)
             return
           }
-          useAppStore.getState().setSidebarOpen(true)
+          showWorkspaceList()
           requestScrollToCurrentWorkspaceRevealAndRename()
         })
       }
@@ -261,7 +262,7 @@ export function createAppCommandHandlers(
           if (showWorkspaceListThen(useAppStore, toggleBoard)) {
             return
           }
-          useAppStore.getState().setSidebarOpen(true)
+          showWorkspaceList()
           toggleBoard()
         })
       }

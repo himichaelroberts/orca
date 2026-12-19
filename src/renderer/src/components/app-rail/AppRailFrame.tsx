@@ -3,6 +3,9 @@ import { cn } from '@/lib/class-names'
 import { AppRailEdgeLip } from './AppRailEdgeLip'
 import { useEdgeAutoHide } from '../edge-auto-hide/use-edge-auto-hide'
 import { AppRailHideHandle } from './AppRailHideHandle'
+import { useEdgeCompanion } from '../edge-auto-hide/edge-companions'
+import { useAppStore } from '@/store/index'
+import { selectLeftSidebarAutoHide } from './app-rail-layout'
 
 /** Hover intent before the edge opens the rail, so sweeping the pointer past the window edge does nothing. */
 export const APP_RAIL_PEEK_INTENT_MS = 90
@@ -27,12 +30,16 @@ export function AppRailFrame({
   children: React.ReactNode
 }): React.JSX.Element {
   const navRef = useRef<HTMLElement | null>(null)
-  const { peeking, lipHandlers, panelHandlers } = useEdgeAutoHide({
+  const { peeking, lipHandlers, panelHandlers, reveal } = useEdgeAutoHide({
     panelId: 'rail',
     enabled: autoHide,
     panelRef: navRef,
     intentMs: APP_RAIL_PEEK_INTENT_MS
   })
+  // The floating workspace list drives this rail from its own edge lip and stays out while it is hovered.
+  useEdgeCompanion('rail', { lipHandlers, reveal, panelRef: navRef })
+  // A floating list slides in and out under the rail, as the prototype stacks them.
+  const aboveFloatingList = useAppStore(selectLeftSidebarAutoHide)
   return (
     <div
       data-app-rail-auto-hide={autoHide ? (peeking ? 'peeking' : 'hidden') : undefined}
@@ -52,11 +59,13 @@ export function AppRailFrame({
             ? // Inset from the edge, rounded and lifted; hidden, it waits off the left edge but stays in the tab order.
               // The ::before bridges the inset gap so a pointer resting on the window edge still counts as over the rail.
               cn(
-                'absolute top-1.5 bottom-1.5 left-1.5 z-40 w-12 rounded-xl before:absolute before:-inset-y-1.5 before:-left-2 before:w-2 before:content-[""] border border-worktree-sidebar-border shadow-floating transition-transform duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+                'absolute top-1.5 bottom-1.5 left-1.5 w-12 rounded-xl before:absolute before:-inset-y-1.5 before:-left-2 before:w-2 before:content-[""] border border-worktree-sidebar-border shadow-floating transition-transform duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+                aboveFloatingList ? 'z-[45]' : 'z-40',
                 peeking ? 'translate-x-0' : '-translate-x-[calc(100%+16px)]'
               )
             : cn(
                 'relative min-h-0 w-10 flex-1 shrink-0',
+                aboveFloatingList && 'z-[45]',
                 divider &&
                   'after:pointer-events-none after:absolute after:top-2.5 after:right-0 after:bottom-2.5 after:w-px after:bg-worktree-sidebar-border'
               )

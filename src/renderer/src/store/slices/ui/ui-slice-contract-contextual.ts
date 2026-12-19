@@ -1,4 +1,5 @@
 import type { PersistedTrustedOrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
+import type { EdgePeekMode, EdgePeekRequest } from '@/components/edge-auto-hide/use-edge-summon'
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
 import type { FeatureInteractionState } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import type {
@@ -159,6 +160,12 @@ export type UISliceContextual = {
   /** With Projects hidden, the sidebar shows every project in place of Bots until Back. Per window, not persisted. */
   allProjectsViewOpen: boolean
   setAllProjectsViewOpen: (open: boolean) => void
+  /** The auto-hidden workspace list is floated in. Mirrored from its frame; per window. */
+  leftSidebarPeeking: boolean
+  setLeftSidebarPeeking: (peeking: boolean) => void
+  /** A request for the auto-hidden list (⌘B, a rail item, a pick inside it); its frame acts on each new one. */
+  leftSidebarPeekRequest: EdgePeekRequest | null
+  requestLeftSidebarPeek: (mode: EdgePeekMode) => void
   claudeDiffPanelNoticeSeen: boolean
   markClaudeDiffPanelNoticeSeen: () => void
   wslMovedSectionCollapsed: boolean

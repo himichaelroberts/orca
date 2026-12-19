@@ -10,6 +10,7 @@ import {
 import { translate } from '@/i18n/i18n'
 import { activeAgentNotesSendFailureMessage } from '@/lib/agent-session/messaging/terminal/active-agent-note-send-result'
 import { createUiActivityActions } from './ui-slice-activity-actions'
+import { selectLeftSidebarAutoHide } from '@/components/app-rail/app-rail-layout'
 import { selectKnownWorktreeById } from '../../workspaces/selection/known-worktree-selection'
 import { combinedUncommittedDiffId } from '../editor/git/open-combined-diff'
 import { editorOpenOwner } from '../editor/git/editor-open-owner'
@@ -64,7 +65,14 @@ export function createUiAgentActions(
     ...createUiActivityActions(set, get),
     sidebarOpen: true,
     sidebarWidth: 280,
-    toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+    // An auto-hidden list floats in or away instead; its saved open state is left alone for when auto-hide goes off.
+    toggleSidebar: () => {
+      if (selectLeftSidebarAutoHide(get())) {
+        get().requestLeftSidebarPeek('toggle')
+        return
+      }
+      set((s) => ({ sidebarOpen: !s.sidebarOpen }))
+    },
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     setSidebarWidth: (width) => set({ sidebarWidth: width }),
     agentSendPopoverTargetMode: null,

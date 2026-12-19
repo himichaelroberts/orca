@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store'
+import { selectLeftSidebarAutoHide } from '@/components/app-rail/app-rail-layout'
 import { BOTS_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { readBotsEnabled } from '@/lib/bot-catalog'
 import { botSidebarVirtualScrollers } from './bot-sidebar-virtual-scroll'
@@ -118,7 +119,7 @@ export function setBotSidebarSearchHasQuery(hasQuery: boolean): void {
 export function canRevealBotSidebarEntry(entry: RevealableEntry): boolean {
   const state = useAppStore.getState()
   return (
-    state.sidebarOpen &&
+    (selectLeftSidebarAutoHide(state) ? state.leftSidebarPeeking : state.sidebarOpen) &&
     !state.collapsedGroups.has(BOTS_GROUP_KEY) &&
     (state.sidebarBody ?? 'workspaces') !== 'agents' &&
     readBotsEnabled() &&

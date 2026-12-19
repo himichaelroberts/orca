@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { tuckWorkspaceListAfterPick } from '@/components/sidebar/auto-hide/left-sidebar-peek'
 
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import '@/diagnostics/crash-reporting/crash-diagnostics'
@@ -98,6 +99,7 @@ export function useWorktreeCardActivationActions({
         worktree.hostId ?? (repo ? getRepoExecutionHostId(repo) : undefined)
       )
       onActivate?.()
+      tuckWorkspaceListAfterPick()
     },
     [
       affiliateListMode,

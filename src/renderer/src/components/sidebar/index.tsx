@@ -47,6 +47,8 @@ import { WorktreeCardsIntroNotice } from './workspace-card/template/WorktreeCard
 import {
   selectRailPageHidesWorkspaceList,
   selectWorkspaceListOpen,
+  selectWorkspaceRowsMounted,
+  selectLeftSidebarAutoHide,
   WORKSPACE_LIST_REGION_ID
 } from '@/components/app-rail/app-rail-layout'
 import { useRailPageListFocusRelease } from '@/components/app-rail/rail-page-list-focus-loss'
@@ -99,7 +101,9 @@ function Sidebar({
   const sidebarOpen = useAppStore(selectWorkspaceListOpen)
   // Why the saved choice: a rail page only hides the rows (zero width, inert), so their drafts, open dialogs, sort
   // session and smart-sort latch survive the visit; only the user's own collapse unmounts them.
-  const rowsMounted = useAppStore((s) => s.sidebarOpen)
+  const rowsMounted = useAppStore(selectWorkspaceRowsMounted)
+  // A floating list keeps its width while hidden, so it slides rather than collapses.
+  const floatingList = useAppStore(selectLeftSidebarAutoHide)
   const hiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
   useRailPageListFocusRelease(hiddenByRailPage)
   const sidebarWidth = useAppStore((s) => s.sidebarWidth)
@@ -180,11 +184,15 @@ function Sidebar({
     }
   }, [repoCount, startupWorktreeRefreshCompleted, fetchAllWorktrees])
 
+  // A floating list closes the board only when it goes away: the board shortcut opens both in one step.
+  const listWasShownRef = React.useRef(sidebarOpen)
   useEffect(() => {
-    if (!sidebarOpen && workspaceBoardRenderedOpen) {
+    const wasShown = listWasShownRef.current
+    listWasShownRef.current = sidebarOpen
+    if (!sidebarOpen && workspaceBoardRenderedOpen && (!floatingList || wasShown)) {
       closeWorkspaceBoard()
     }
-  }, [closeWorkspaceBoard, sidebarOpen, workspaceBoardRenderedOpen])
+  }, [closeWorkspaceBoard, floatingList, sidebarOpen, workspaceBoardRenderedOpen])
 
   useEffect(() => {
     if (!showAgentDashboard && agentDashboardDrawerOpen) {
@@ -193,7 +201,7 @@ function Sidebar({
   }, [agentDashboardDrawerOpen, setAgentDashboardDrawerOpen, showAgentDashboard])
 
   const { containerRef, onResizeStart } = useSidebarResize<HTMLDivElement>({
-    isOpen: sidebarOpen,
+    isOpen: sidebarOpen || floatingList,
     width: sidebarWidth,
     minWidth: MIN_WIDTH,
     maxWidth: MAX_WIDTH,

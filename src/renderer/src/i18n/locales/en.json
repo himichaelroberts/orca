@@ -338,6 +338,10 @@
     },
     "agentMarkStack": {
       "summary": "{{agents}} · {{status}}"
+    },
+    "autoHide": {
+      "keepOpen": "Keep sidebar open",
+      "hide": "Hide sidebar automatically"
     }
   },
   "app": {
@@ -35095,5 +35099,11 @@
     "resize": "Resize pull request panel",
     "close": "Close",
     "openFullPage": "Open full page"
+  },
+  "rightSidebar": {
+    "autoHide": {
+      "keepOpen": "Keep sidebar open",
+      "hide": "Hide sidebar automatically"
+    }
   }
 }

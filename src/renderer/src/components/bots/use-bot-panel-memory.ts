@@ -2,6 +2,7 @@
 // Leaving bots puts back how the panel was before, so other workspaces keep their own choice; that choice
 // lives in the store (and is what persists), so a restart or an unmounted sidebar cannot lose it.
 import { useEffect, useRef } from 'react'
+import { selectRightSidebarAutoHide } from '@/store/slices/right-sidebar/right-sidebar-state'
 import { useAppStore } from '@/store'
 import { useBotForWorkspace } from './bot-workspace'
 
@@ -87,6 +88,11 @@ export function useBotPanelMemory(): void {
   // Why an effect: the panel follows navigation, which arrives from many places outside this hook.
   useEffect(() => {
     const current = { botId, open, routeRequestId }
+    // A floating panel's open state is its peek, not a choice to remember per bot.
+    if (selectRightSidebarAutoHide(useAppStore.getState())) {
+      last.current = current
+      return
+    }
     const beforeBots = useAppStore.getState().rightSidebarOpenBeforeBots
     const step = botPanelStep(last.current, current, beforeBots, readClosed())
     last.current = current

@@ -204,6 +204,13 @@ export function createUiTrustActions(set: UISliceSet, _get: UISliceGet): Partial
           ? { pendingRevealSidebarRow: { ...s.pendingRevealSidebarRow } }
           : {})
       })),
+    leftSidebarPeeking: false,
+    setLeftSidebarPeeking: (peeking) => set({ leftSidebarPeeking: peeking }),
+    leftSidebarPeekRequest: null,
+    requestLeftSidebarPeek: (mode) =>
+      set((s) => ({
+        leftSidebarPeekRequest: { seq: (s.leftSidebarPeekRequest?.seq ?? 0) + 1, mode }
+      })),
     claudeDiffPanelNoticeSeen: true,
     markClaudeDiffPanelNoticeSeen: () =>
       set((s) => {

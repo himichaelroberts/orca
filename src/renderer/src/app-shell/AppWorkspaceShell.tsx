@@ -20,6 +20,7 @@ import { TerminalWorkbenchContainer } from '../components/terminal/workbench/Ter
 import type { VirtualizedScrollAnchor } from '../lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
 import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
+import { LeftSidebarAutoHideFrame } from '../components/sidebar/auto-hide/LeftSidebarAutoHideFrame'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
@@ -94,10 +95,12 @@ function WorktreeSidebar({
             )
       }
     >
-      <Sidebar
-        worktreeScrollOffsetRef={scrollRefs.scrollOffsetRef}
-        worktreeScrollAnchorRef={scrollRefs.scrollAnchorRef}
-      />
+      <LeftSidebarAutoHideFrame belowTitlebar={layout.leftTitlebarChromeLayout.shouldMount}>
+        <Sidebar
+          worktreeScrollOffsetRef={scrollRefs.scrollOffsetRef}
+          worktreeScrollAnchorRef={scrollRefs.scrollAnchorRef}
+        />
+      </LeftSidebarAutoHideFrame>
     </RecoverableRenderErrorBoundary>
   )
 }

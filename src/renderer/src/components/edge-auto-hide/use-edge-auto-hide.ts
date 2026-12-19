@@ -5,6 +5,9 @@ import { edgeHideDecision, edgeIntentBlock } from './edge-auto-hide-guards'
 import { ensureEdgeEntryTracker, pointerEnteredFromOutside } from './edge-entry-tracker'
 import { edgeHeldOpen, type EdgePanelId } from './edge-hold-registry'
 
+/** How long a panel takes to slide in or out (the frames' duration-[420ms]). */
+export const EDGE_SLIDE_MS = 420
+
 /** Grace after the pointer leaves, so overshooting the panel by a few pixels does not slam it shut. */
 export const EDGE_HIDE_DELAY_MS = 320
 
@@ -53,6 +56,7 @@ function clearTimer(timerRef: React.RefObject<number | null>): void {
 type HideInputs = {
   panelId: EdgePanelId
   alsoInside?: () => boolean
+  holdWhileOverlayOpen: boolean
   hideMs: number
   hideTimerRef: React.RefObject<number | null>
   pointerInsideRef: React.RefObject<boolean>
@@ -74,10 +78,12 @@ function scheduleHide(inputs: HideInputs): void {
     // :hover too, because a panel that slid in under a still pointer may not have had its pointerenter yet.
     const decision = edgeHideDecision({
       pointerInside: pointerInsideRef.current,
-      hovered: panel.matches(':hover') || inputs.alsoInside?.() === true,
+      hovered: panel.matches(':hover'),
       menuOpen: panelMenuOpen(panel),
       heldOpen: edgeHeldOpen(inputs.panelId),
-      keyboardFocusInside: keyboardFocusIn(panel)
+      keyboardFocusInside: keyboardFocusIn(panel),
+      companionHovered: inputs.alsoInside?.() === true,
+      overlayOpen: inputs.holdWhileOverlayOpen && menuOrDialogOpen()
     })
     if (decision === 'stay') {
       return
@@ -107,7 +113,8 @@ export function useEdgeAutoHide({
   panelRef,
   intentMs,
   hideMs = EDGE_HIDE_DELAY_MS,
-  alsoInside
+  alsoInside,
+  holdWhileOverlayOpen = false
 }: {
   /** Which panel this is; holds placed on it (`holdEdgeOpen`) keep it out. */
   panelId: EdgePanelId
@@ -117,6 +124,8 @@ export function useEdgeAutoHide({
   hideMs?: number
   /** A companion the pointer may rest on without the panel hiding (the rail beside the left sidebar). */
   alsoInside?: () => boolean
+  /** Stay out while any menu or dialog is open (row context menus and dialogs opened from the panel). */
+  holdWhileOverlayOpen?: boolean
 }): EdgeAutoHide {
   const [peeking, setPeeking] = useState(false)
   const pointerInsideRef = useRef(false)
@@ -135,13 +144,14 @@ export function useEdgeAutoHide({
     (): HideInputs => ({
       panelId,
       alsoInside,
+      holdWhileOverlayOpen,
       hideMs,
       hideTimerRef,
       pointerInsideRef,
       panelRef,
       setPeeking
     }),
-    [panelId, alsoInside, hideMs, panelRef]
+    [panelId, alsoInside, holdWhileOverlayOpen, hideMs, panelRef]
   )
 
   const pointerLeft = useCallback((): void => {

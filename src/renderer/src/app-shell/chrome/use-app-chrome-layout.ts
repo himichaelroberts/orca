@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { getExplorerTreeView } from '@/store/slices/right-sidebar/right-sidebar-route'
+import { selectRightSidebarAutoHide } from '@/store/slices/right-sidebar/right-sidebar-state'
 import { useShallow } from 'zustand/react/shallow'
 import { SYNC_FIT_PANES_EVENT } from '@/constants/terminal'
 import { canShowRightSidebarForView } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
@@ -12,7 +13,8 @@ import { selectActiveTerminalChromeState } from './active-terminal-chrome-select
 import {
   selectAppRailVisible,
   selectAppRailWidth,
-  selectRailPageHidesWorkspaceList
+  selectRailPageHidesWorkspaceList,
+  selectWorkspaceListDocked
 } from '../../components/app-rail/app-rail-layout'
 import {
   hasRequestedBackgroundTerminalWorktreeMount,
@@ -24,12 +26,14 @@ export type AppChromeLayout = ReturnType<typeof useAppChromeLayout>
 /** Derive titlebar, tab-strip ownership and surface mount decisions from store state. */
 export function useAppChromeLayout() {
   const activeView = useAppStore((s) => s.activeView)
-  const savedSidebarOpen = useAppStore((s) => s.sidebarOpen)
+  // An auto-hidden list floats over the content and takes no column, like a collapsed one.
+  const savedSidebarOpen = useAppStore(selectWorkspaceListDocked)
   const sidebarWidth = useAppStore((s) => s.sidebarWidth)
   // With the rail on, a rail page fills the width: the list collapses for layout only and the saved state is kept.
   const listHiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
   const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage
-  const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
+  // A floating right panel takes no column, so nothing beside it resizes.
+  const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen && !selectRightSidebarAutoHide(s))
   const rightSidebarTab = useAppStore((s) => s.rightSidebarTab)
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
   const isFullScreen = useAppStore((s) => s.isFullScreen)
