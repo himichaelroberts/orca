@@ -72,6 +72,19 @@ export function BotsSettingsPane({
             }
           />
         ) : null}
+        {enabled ? (
+          <SettingsSwitchRow
+            label={t('settings.bots.hideProjects', 'Hide Projects section')}
+            description={t(
+              'settings.bots.hideProjectsDescription',
+              'Shows only Bots in the sidebar. Every project stays one click away under Workspaces on the app rail, or from Show at the foot of the sidebar.'
+            )}
+            checked={settings.sidebarProjectsHidden === true}
+            onChange={() =>
+              updateSettings({ sidebarProjectsHidden: settings.sidebarProjectsHidden !== true })
+            }
+          />
+        ) : null}
         {enabled && sharingOffered ? (
           <SettingsSwitchRow
             label={t('settings.bots.askRemoveAccess', 'Ask before removing access')}

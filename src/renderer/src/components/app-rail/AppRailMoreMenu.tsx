@@ -9,6 +9,7 @@ import { APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH, AppRailButton } from '.
 import { appRailSlotCapacity } from './app-rail-overflow'
 import type { AppRailCustomizeRow } from './app-rail-menu-focus'
 import type { AppRailMoreDestination } from './AppRailMoreMenuContent'
+import { NO_RAIL_BOTS, type RailBot } from './app-rail-bots'
 
 const LazyAppRailMoreMenuContent = lazyWithRetry(
   () =>
@@ -25,12 +26,15 @@ const LazyAppRailMoreMenuContent = lazyWithRetry(
 export function AppRailMoreMenu({
   tabStop,
   destinations,
-  customizeRows
+  customizeRows,
+  bots = NO_RAIL_BOTS
 }: {
   tabStop: boolean
   /** Folded destinations, in rail order: plain rows that open their page. */
   destinations: readonly AppRailMoreDestination[]
   customizeRows: readonly AppRailCustomizeRow[]
+  /** Bot avatars that did not fit, in rail order: rows that open each bot's Home Chat. */
+  bots?: readonly RailBot[]
 }): React.JSX.Element {
   const t = useTranslate()
   const label = t('appRail.more', 'More')
@@ -68,6 +72,7 @@ export function AppRailMoreMenu({
           <LazyAppRailMoreMenuContent
             destinations={destinations}
             customizeRows={customizeRows}
+            bots={bots}
             triggerRef={triggerRef}
           />
         </Suspense>

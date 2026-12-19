@@ -97,7 +97,13 @@
     },
     "projectsSection": {
       "collapse": "Collapse {{title}}",
-      "expand": "Expand {{title}}"
+      "expand": "Expand {{title}}",
+      "hidden": "Projects hidden",
+      "show": "Show",
+      "allProjects": "All projects",
+      "backToBots": "Back to bots",
+      "showSection": "Show Projects section",
+      "hideSection": "Hide Projects section"
     },
     "worktreeCardsIntroNotice": {
       "classicTitle": "Try Minimal cards",
@@ -2286,7 +2292,9 @@
         "statusRemote": "{{name}}: on another computer; bots load only local projects",
         "statusMissing": "{{name}}: no longer a project in Orca",
         "statusUnreadable": "{{name}}: {{file}} could not be read (a link, too large, or unreadable)"
-      }
+      },
+      "hideProjects": "Hide Projects section",
+      "hideProjectsDescription": "Shows only Bots in the sidebar. Every project stays one click away under Workspaces on the app rail, or from Show at the foot of the sidebar."
     },
     "windowMaterial": {
       "description": "What shows behind translucent terminals. Requires restart.",
@@ -34699,7 +34707,11 @@
     "activityNew": "New activity",
     "autoHide": "Auto-hide rail",
     "keepOpen": "Keep rail open",
-    "hide": "Hide rail"
+    "hide": "Hide rail",
+    "bots": {
+      "noChats": "No open chats",
+      "loadingChats": "Loading chats…"
+    }
   },
   "chats": {
     "delete": {

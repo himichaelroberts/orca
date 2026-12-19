@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useAppStore } from '@/store/index'
 import { selectRailPageHidesWorkspaceList } from '@/components/app-rail/app-rail-layout'
+import { selectProjectsSectionHidden } from '../../projects-section-visibility'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { textFieldClaimsActionKey } from '@/lib/keyboard/text-field-shortcut-policy'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
@@ -20,6 +21,8 @@ function canToggleProjects(): boolean {
     state.activeModal === 'none' &&
     // Why: a rail page hides the list (still mounted); folding it there would change a preference the user cannot see.
     !selectRailPageHidesWorkspaceList(state) &&
+    // Hidden Projects keeps its rows mounted; collapsing them there would change what the user cannot see.
+    !selectProjectsSectionHidden(state) &&
     !hasVisibleOverlay({ ignoreMatches: '[data-contextual-tour-panel="projects-collapse-all"]' }) &&
     !document.querySelector('[data-shortcut-recorder-active]')
   )

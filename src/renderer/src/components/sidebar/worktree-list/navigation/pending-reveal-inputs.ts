@@ -137,6 +137,8 @@ export function handPendingRevealToBots(request: PendingSidebarWorktreeReveal): 
   ) {
     return
   }
+  // Bots is not mounted in the all-projects view; bring it back so the row has somewhere to land.
+  state.setAllProjectsViewOpen(false)
   requestScrollToCurrentWorkspaceReveal({ highlight: request.highlight === true })
 }
 

@@ -192,6 +192,18 @@ export function createUiTrustActions(set: UISliceSet, _get: UISliceGet): Partial
       set({ worktreeCardsMinimalDisplayIntroOpen: open }),
     worktreeCardsIntroKeptHintOpen: false,
     setWorktreeCardsIntroKeptHintOpen: (open) => set({ worktreeCardsIntroKeptHintOpen: open }),
+    allProjectsViewOpen: false,
+    // Opening the view re-issues a reveal held while Projects was hidden, so it lands now that the rows show.
+    setAllProjectsViewOpen: (open) =>
+      set((s) => ({
+        allProjectsViewOpen: open,
+        ...(open && s.pendingRevealWorktree
+          ? { pendingRevealWorktree: { ...s.pendingRevealWorktree } }
+          : {}),
+        ...(open && s.pendingRevealSidebarRow
+          ? { pendingRevealSidebarRow: { ...s.pendingRevealSidebarRow } }
+          : {})
+      })),
     claudeDiffPanelNoticeSeen: true,
     markClaudeDiffPanelNoticeSeen: () =>
       set((s) => {

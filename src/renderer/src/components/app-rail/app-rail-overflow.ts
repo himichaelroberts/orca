@@ -9,21 +9,41 @@ export function appRailSlotCapacity(contentHeightPx: number): number {
 export type AppRailPartition = {
   /** Destinations kept on the rail, from the top; the rest go into More in order. */
   shownDestinations: number
+  /** Bot avatars kept on the rail, from the top; the rest go into More after folded destinations. */
+  shownBots: number
   /** The "…" slot is More (folded items plus Customize) rather than Customize alone. */
   more: boolean
 }
 
+/** The bots group's divider and spacing above its avatars, budgeted as one slot. */
+const BOTS_DIVIDER_SLOTS = 1
+
 /**
- * Fit Workspaces, the destinations, the "…" slot and the account button into `capacity` slots. The "…" slot is
- * Customize when everything fits; otherwise it becomes More (which also holds Customize) and destinations fold into it
- * from the bottom of the top group up. Workspaces, "…" and the account button always stay (the floor); the account
- * button never folds, and the rail never scrolls.
+ * Fit Workspaces, the destinations, the "…" slot, the bot avatars and the account button into `capacity` slots. The
+ * "…" slot is Customize when everything fits; otherwise it becomes More (which also holds Customize). Bots fold into
+ * it first, from the bottom, then destinations from the bottom of the top group up. Workspaces, "…" and the account
+ * button always stay (the floor); the account button never folds, and the rail never scrolls.
  */
-export function partitionAppRail(destinationCount: number, capacity: number): AppRailPartition {
-  if (1 + destinationCount + 1 + 1 <= capacity) {
-    return { shownDestinations: destinationCount, more: false }
+export function partitionAppRail(
+  destinationCount: number,
+  capacity: number,
+  botCount = 0
+): AppRailPartition {
+  const floor = 1 + 1 + 1
+  const botSlots = botCount > 0 ? botCount + BOTS_DIVIDER_SLOTS : 0
+  if (floor + destinationCount + botSlots <= capacity) {
+    return { shownDestinations: destinationCount, shownBots: botCount, more: false }
   }
-  const shownDestinations = Math.min(destinationCount, Math.max(0, capacity - 3))
-  // Nothing folded (no destinations to fold) keeps the slot as Customize.
-  return { shownDestinations, more: shownDestinations < destinationCount }
+  // Something folds, so "…" is More; bots give up their room before any destination does.
+  const roomForBots = capacity - floor - destinationCount - BOTS_DIVIDER_SLOTS
+  if (botCount > 0 && roomForBots > 0) {
+    return { shownDestinations: destinationCount, shownBots: roomForBots, more: true }
+  }
+  const shownDestinations = Math.min(destinationCount, Math.max(0, capacity - floor))
+  // Nothing folded (no destinations or bots to fold) keeps the slot as Customize.
+  return {
+    shownDestinations,
+    shownBots: 0,
+    more: shownDestinations < destinationCount || botCount > 0
+  }
 }
