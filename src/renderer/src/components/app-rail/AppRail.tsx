@@ -1,14 +1,5 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import {
-  Blocks,
-  BookOpen,
-  CalendarClock,
-  Files,
-  Layers,
-  List,
-  PanelLeftDashed,
-  Smartphone
-} from 'lucide-react'
+import { Layers, PanelLeftDashed } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
@@ -53,6 +44,9 @@ import {
 } from './app-rail-destinations'
 import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { railBotItemId } from './app-rail-bots'
+import { destinationIcon } from './app-rail-destination-icon'
+import { AppRailBots, useAppRailBots } from './use-app-rail-bots'
 
 /** Icon-only app navigation below the left titlebar; one tab stop, arrow keys move within it. */
 export function AppRail({
@@ -131,12 +125,16 @@ export function AppRail({
   const workspaceBoardShown = revealCurrentShown && workspaceBoardAvailable
   const fixedExtraSlots =
     (activityInbox ? 1 : 0) + (revealCurrentShown ? 1 : 0) + (workspaceBoardShown ? 1 : 0)
+  const { bots: railBotList, reader: railBotsReader } = useAppRailBots()
   const partition = partitionAppRail(
     shownDestinations.length,
-    Math.max(0, capacity - fixedExtraSlots)
+    Math.max(0, capacity - fixedExtraSlots),
+    railBotList.length
   )
   const railDestinations = shownDestinations.slice(0, partition.shownDestinations)
   const foldedDestinations = shownDestinations.slice(partition.shownDestinations)
+  const railBots = railBotList.slice(0, partition.shownBots)
+  const foldedBots = railBotList.slice(partition.shownBots)
   const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
 
   const renderedItems: AppRailItemId[] = [
@@ -144,6 +142,7 @@ export function AppRail({
     ...(activityInbox ? (['activity'] as const) : []),
     ...railDestinations,
     partition.more ? 'more' : 'customize',
+    ...railBots.map((row) => railBotItemId(row.key)),
     ...(revealCurrentShown ? (['revealCurrent'] as const) : []),
     ...(workspaceBoardShown ? (['workspaceBoard'] as const) : []),
     'account'
@@ -245,28 +244,6 @@ export function AppRail({
         return t('auto.components.settings.PluginsSettingsSection.title', 'Plugins')
       case 'mobile':
         return t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Orca Mobile')
-    }
-  }
-  const destinationIcon = (
-    id: AppRailDestinationId,
-    size: number,
-    strokeWidth?: number,
-    className?: string
-  ): React.ReactNode => {
-    const props = { size, strokeWidth, className, 'aria-hidden': true }
-    switch (id) {
-      case 'tasks':
-        return <List {...props} />
-      case 'automations':
-        return <CalendarClock {...props} />
-      case 'artifacts':
-        return <Files {...props} />
-      case 'skills':
-        return <BookOpen {...props} />
-      case 'plugins':
-        return <Blocks {...props} />
-      case 'mobile':
-        return <Smartphone {...props} />
     }
   }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
@@ -398,6 +375,7 @@ export function AppRail({
             <AppRailMoreMenu
               tabStop={tabStopItem === 'more'}
               customizeRows={customizeRows}
+              bots={foldedBots}
               destinations={foldedDestinations.map((id) => ({
                 id,
                 label: destinationLabel(id),
@@ -411,6 +389,7 @@ export function AppRail({
           ) : (
             <AppRailCustomizeMenu rows={customizeRows} tabStop={tabStopItem === 'customize'} />
           )}
+          <AppRailBots bots={railBots} tabStopItem={tabStopItem} />
         </div>
         <div className="flex flex-col items-center gap-3.5">
           {revealCurrentShown ? (
@@ -429,6 +408,7 @@ export function AppRail({
         </div>
         {/* Rendered outside the account menu so Send Feedback's dialog survives the menu closing. */}
         {help.dialog}
+        {railBotsReader}
       </div>
     </AppRailFrame>
   )

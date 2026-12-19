@@ -87,7 +87,7 @@ export function useBotPreviewFacts(
             : mark === 'p'
               ? 'attention'
               : botPreviewSignal({ ...facts, attention })
-        return { ...facts, bot, home, attention, sortSignal }
+        return { ...facts, bot, home, attention, sortSignal, hostDown: mark === 'd' }
       }),
     [rows, homeWorkersByHostIdentity, hostMarks]
   )

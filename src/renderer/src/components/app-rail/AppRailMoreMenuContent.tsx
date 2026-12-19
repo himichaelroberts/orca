@@ -15,6 +15,10 @@ import {
   type AppRailCustomizeRow
 } from './app-rail-menu-focus'
 import { AppRailCustomizeRows } from './AppRailCustomizeMenuContent'
+import { BotAvatar } from '@/components/bots/BotAvatar'
+import { AttentionDot } from '@/components/bots/AttentionDot'
+import { openRailBot } from './app-rail-bot-open'
+import { NO_RAIL_BOTS, type RailBot } from './app-rail-bots'
 
 export type AppRailMoreDestination = {
   id: string
@@ -29,11 +33,13 @@ export type AppRailMoreDestination = {
 export function AppRailMoreMenuContent({
   destinations,
   customizeRows,
-  triggerRef
+  triggerRef,
+  bots = NO_RAIL_BOTS
 }: {
   destinations: readonly AppRailMoreDestination[]
   customizeRows: readonly AppRailCustomizeRow[]
   triggerRef: React.RefObject<HTMLButtonElement | null>
+  bots?: readonly RailBot[]
 }): React.JSX.Element {
   // Why: Radix refocuses the trigger in a timeout after closing, which would land after (or before, on a cold page
   // load) the page's own focus; yielding makes the page's focus win every time.
@@ -73,6 +79,22 @@ export function AppRailMoreMenuContent({
         </DropdownMenuItem>
       ))}
       {destinations.length > 0 ? <DropdownMenuSeparator /> : null}
+      {bots.map((row) => (
+        <DropdownMenuItem
+          key={row.key}
+          data-app-rail-more-bot=""
+          onSelect={() => {
+            // Opening a bot focuses its chat composer, so the menu must not refocus its trigger.
+            yieldCloseFocusRef.current = true
+            openRailBot(row.bot)
+          }}
+        >
+          <BotAvatar bot={row.bot} className="size-3.5 rounded-full" />
+          <span className="min-w-0 flex-1 truncate">{row.bot.name}</span>
+          {row.attention ? <AttentionDot /> : null}
+        </DropdownMenuItem>
+      ))}
+      {bots.length > 0 ? <DropdownMenuSeparator /> : null}
       <DropdownMenuSub open={customizeOpen} onOpenChange={setCustomizeOpen}>
         <DropdownMenuSubTrigger ref={customizeTriggerRef}>
           <SlidersHorizontal className="size-3.5" aria-hidden />

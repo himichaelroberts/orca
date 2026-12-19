@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import {
   selectAllProjectsView,
   selectProjectsHiddenSetting,
@@ -11,12 +12,17 @@ function state(over: {
   body?: 'workspaces' | 'agents'
   allProjects?: boolean
 }) {
-  return {
-    settings: { botsEnabled: over.botsEnabled ?? true, sidebarProjectsHidden: over.hidden },
+  const visibility: Parameters<typeof selectProjectsSectionHidden>[0] = {
+    settings: {
+      ...getDefaultSettings('/home/me'),
+      botsEnabled: over.botsEnabled ?? true,
+      sidebarProjectsHidden: over.hidden
+    },
     orcaProfileAuthStatus: null,
     sidebarBody: over.body ?? 'workspaces',
     allProjectsViewOpen: over.allProjects ?? false
-  } as unknown as Parameters<typeof selectProjectsSectionHidden>[0]
+  }
+  return visibility
 }
 
 describe('projects section visibility', () => {

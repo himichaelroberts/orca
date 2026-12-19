@@ -37,7 +37,7 @@ export function buildBotsPageSettingsSections({
         getWorkspaceCleanupSettingsSearchParts().botWorkspaces,
         {
           title: translate('settings.bots.hideProjects', 'Hide Projects section'),
-          keywords: [translate('dashboard.sidebar.projects', 'Projects'), 'sidebar']
+          keywords: [translate('dashboard.sidebar.projects', 'Projects')]
         }
       ],
       group: 'setup'

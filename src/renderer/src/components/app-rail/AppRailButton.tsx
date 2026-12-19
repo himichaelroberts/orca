@@ -1,6 +1,7 @@
 import React from 'react'
 import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import type { AppRailBotItemId } from './app-rail-bots'
 
 export const APP_RAIL_ITEM_ATTRIBUTE = 'data-app-rail-item'
 
@@ -22,10 +23,14 @@ const APP_RAIL_ITEM_IDS = [
   'revealCurrent',
   'account'
 ] as const
-export type AppRailItemId = (typeof APP_RAIL_ITEM_IDS)[number]
+/** A bot avatar's id is `bot:` and its list key, so roving focus and focus recovery treat it like any rail item. */
+export type AppRailItemId = (typeof APP_RAIL_ITEM_IDS)[number] | AppRailBotItemId
 
 export function isAppRailItemId(value: unknown): value is AppRailItemId {
-  return APP_RAIL_ITEM_IDS.some((id) => id === value)
+  return (
+    APP_RAIL_ITEM_IDS.some((id) => id === value) ||
+    (typeof value === 'string' && value.startsWith('bot:'))
+  )
 }
 
 type AppRailButtonProps = Omit<React.ComponentProps<'button'>, 'id'> & {
