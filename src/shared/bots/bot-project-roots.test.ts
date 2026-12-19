@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botRemovedWorkerRows, resolveBotProjectRoots } from './bot-project-roots'
+import { botItemWorkspace, botRemovedWorkerRows, resolveBotProjectRoots } from './bot-project-roots'
 
 const repos = [
   { id: 'api', displayName: 'acme-api', kind: 'git' as const },
@@ -125,5 +125,31 @@ describe('botRemovedWorkerRows', () => {
       ['wt-gone', 204, 801],
       ['wt-draft', 206, 805]
     ])
+  })
+
+  it("finds an item's worktree through the chain's newest Dispatch, a live one first", () => {
+    const gone = { ...dispatch(pr('wt-old', 'open', 810)), ref: 'd-old' }
+    const continued = { ...dispatch(pr('wt-x', 'open', 811)), ref: 'd-first', latest: 'd-next' }
+    const workers = [
+      {
+        dispatchId: 'd-next',
+        worktreeId: 'wt-new',
+        branch: 'harbor/fix',
+        hostId: 'runtime:box',
+        state: 'running' as const
+      }
+    ]
+    const live = new Set(['wt-new'])
+    expect(botItemWorkspace([continued, gone], workers, (id) => live.has(id))).toEqual({
+      worktreeId: 'wt-new',
+      branch: 'harbor/fix',
+      hostId: 'runtime:box',
+      status: 'live',
+      pr: { number: 811, url: 'https://github.com/acme/api/pull/811' }
+    })
+    expect(botItemWorkspace([gone], [], () => false)?.status).toBe('removed')
+    // Still running where this window can't see its worktree: never claimed removed.
+    expect(botItemWorkspace([continued, gone], workers, () => false)?.status).toBe('unreachable')
+    expect(botItemWorkspace([{ ...gone, neverStarted: true as const }], [], () => false)).toBeNull()
   })
 })

@@ -18,6 +18,7 @@ import { useOpenWeb } from '../items/BotItemLinks'
 import { useBotProjectRoots } from './use-bot-project-roots'
 import { openBotProjectRoot } from './bot-project-open'
 import type { BotProjectTab } from './bot-project-tab'
+import { useItemShowsWorktree } from './bot-worktree-highlight'
 
 /** Past this many live worktrees the rest fold behind "Show N more". */
 const VISIBLE_WORKTREES = 8
@@ -127,6 +128,8 @@ export function RootRow({
   onOpen: (root: BotProjectRoot, tab: BotProjectTab | null) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  // An expanded item showing this worker lights its row too.
+  const itemShows = useItemShowsWorktree(root.kind === 'worker' ? root.worktreeId : null)
   const Icon = root.kind === 'worker' ? GitBranch : root.hasGit ? FolderGit2 : Folder
   const tabs: {
     tab: BotProjectTab
@@ -166,7 +169,7 @@ export function RootRow({
     <div
       className={cn(
         'group/root relative flex h-6 min-w-0 items-center rounded-md pr-1 hover:bg-sidebar-accent',
-        shown && 'bg-sidebar-accent'
+        (shown || itemShows) && 'bg-sidebar-accent'
       )}
     >
       <button

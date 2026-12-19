@@ -10,7 +10,12 @@ import { defaultFileSearchState } from '../editor/search/file-search-state'
 // even after the seed is consumed or the workspace's search state is purged and recreated.
 let lastFileSearchRevision = 0
 
-export type BotProjectTarget = { homeWorktreeId: string; rootKey: string }
+export type BotProjectTarget = {
+  homeWorktreeId: string
+  rootKey: string
+  /** The item it was opened from, so the tab can lead back to it. */
+  origin?: { itemUid: string; itemNumber: number }
+}
 
 export type RightSidebarState = {
   rightSidebarOpen: boolean
