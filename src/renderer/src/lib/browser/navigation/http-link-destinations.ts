@@ -6,6 +6,11 @@ import {
   captureHttpLinkIntent,
   canHttpLinkOpenInSourceGroup
 } from '@/lib/browser/navigation/http-link-routing'
+import {
+  desktopAppForHttpLink,
+  desktopLinkAppLabel,
+  openDesktopAppLinkOr
+} from './desktop-app-link-open'
 import { isRemoteLoopbackHttpLink } from '@/lib/browser/navigation/http-link-localhost-route'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 import type { BrowserLinkOpenContext } from './browser-link-destination'
@@ -24,6 +29,8 @@ export type OpenHttpLinkOptions = {
   forceInApp?: boolean
   /** The Shift escape-hatch modifier was held; resolveModifierRouting decides what it means. */
   modifierHeld?: boolean
+  /** Keep the web link on the web even when its desktop app (Notion, Linear) would take it. */
+  skipDesktopApp?: boolean
   sourceOwner?: HttpLinkSourceOwner
   linkContext?: BrowserLinkOpenContext
   onBrowserOpenComplete?: (result: HttpLinkBrowserCompletion) => void
@@ -145,17 +152,36 @@ export function buildHttpLinkActions(
         ]
       : undefined
   const alternateDestination = destinations?.alternate
-  if (!alternateDestination) {
+  const alternate: HttpLinkAction | undefined = alternateDestination
+    ? {
+        external: alternateDestination === 'system',
+        label: httpLinkDestinationLabel(alternateDestination, t),
+        run: () => open(alternateDestination)
+      }
+    : undefined
+  const desktopApp = source?.url && primaryDestination ? desktopAppForHttpLink(source.url) : null
+  if (desktopApp && source?.url) {
+    const url = source.url
+    // Mirrors direct clicks: the app takes the plain click, the Shift row keeps its browser.
+    const browserSecondary = alternate ? [primary] : []
+    const appSecondary = [...browserSecondary, ...(secondaryActions ?? [])]
+    return {
+      primary: {
+        external: true,
+        label: desktopLinkAppLabel(desktopApp),
+        run: () => openDesktopAppLinkOr(url, () => void open(primaryDestination))
+      },
+      alternate: alternate ?? primary,
+      ...(appSecondary.length > 0 ? { secondaryActions: appSecondary } : {})
+    }
+  }
+  if (!alternate) {
     return { primary, ...(secondaryActions ? { secondaryActions } : {}) }
   }
   return {
     primary,
     ...(secondaryActions ? { secondaryActions } : {}),
-    alternate: {
-      external: alternateDestination === 'system',
-      label: httpLinkDestinationLabel(alternateDestination, t),
-      run: () => open(alternateDestination)
-    }
+    alternate
   }
 }
 
@@ -171,6 +197,8 @@ export type RoutedHttpLinkOptions = {
   sourceOwner?: HttpLinkSourceOwner
   modifierHeld?: boolean
   forceDestination?: HttpLinkDestination
+  /** A direct click without Shift: a forced destination still yields to the link's desktop app. */
+  allowDesktopApp?: boolean
   requestOpenLinksInAppPreference?: HttpLinkRoutingPreferenceRequester
 }
 
@@ -189,7 +217,9 @@ export function openRoutedHttpLink(url: string, deps: RoutedHttpLinkOptions): vo
   // Why: the clicked link's owner beats the global active runtime for both local and remote routes.
   const sourceOwner = deps.sourceOwner ?? { kind: 'local' }
   if (deps.forceDestination) {
+    // A picked browser row is explicit; only a direct click lets the desktop app take it.
     openHttpLink(url, {
+      ...(deps.allowDesktopApp ? {} : { skipDesktopApp: true }),
       ...(linkContext ? { linkContext } : {}),
       allowRemoteInApp: true,
       worktreeId: deps.worktreeId,
@@ -214,8 +244,11 @@ export function openRoutedHttpLink(url: string, deps: RoutedHttpLinkOptions): vo
   }
 
   // Why: remote sources use the persisted routing preference and never prompt the viewing client.
+  // A link its desktop app takes needs no in-app/system preference.
   const preferenceDecision =
-    sourceOwner.kind === 'local' ? deps.requestOpenLinksInAppPreference?.(url) : null
+    sourceOwner.kind === 'local' && !desktopAppForHttpLink(url)
+      ? deps.requestOpenLinksInAppPreference?.(url)
+      : null
   if (preferenceDecision === null || preferenceDecision === undefined) {
     openHttpLink(url, {
       ...(linkContext ? { linkContext } : {}),

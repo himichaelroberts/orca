@@ -33,7 +33,11 @@ type DashboardHttpActions = ReturnType<typeof buildHttpLinkActions> & {
   owner: HttpLinkSourceOwner
   canOpen: boolean
   destinations: HttpLinkActionDestinations
-  open: (destination: HttpLinkDestination | undefined, inSourceGroup?: boolean) => void
+  open: (
+    destination: HttpLinkDestination | undefined,
+    inSourceGroup?: boolean,
+    allowDesktopApp?: boolean
+  ) => void
 }
 
 export function dashboardPreviewHttpActions(
@@ -88,7 +92,11 @@ export function dashboardPreviewHttpActions(
   const destinations = canOpen
     ? httpLinkActionDestinationsFor(state.settings, owner, true, url, source.worktreeId)
     : { primary: 'system' as const }
-  const open = (destination: HttpLinkDestination | undefined, inSourceGroup = false): void => {
+  const open = (
+    destination: HttpLinkDestination | undefined,
+    inSourceGroup = false,
+    allowDesktopApp = false
+  ): void => {
     const current = dashboardPreviewHttpActions(source, url, onForegroundOpen)
     if (!current || (destination === 'orca' && !current.canOpen)) {
       toast.error(intentPresentation({ kind: 'url' }, url).error)
@@ -100,6 +108,7 @@ export function dashboardPreviewHttpActions(
       sourceOwner: owner,
       forceDestination: destination ?? current.destinations.primary,
       ...(inSourceGroup ? { openInSourceGroup: true } : {}),
+      ...(allowDesktopApp ? { allowDesktopApp: true } : {}),
       onBrowserOpenComplete: ({ pageId, background }) => {
         if (!pageId || background || !onForegroundOpen) {
           return

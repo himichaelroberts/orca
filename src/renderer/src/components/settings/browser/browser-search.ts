@@ -12,6 +12,7 @@ import {
   getLinkRoutingModifierDescription,
   getLinkRoutingModifierTitle
 } from './routing/browser-link-routing-copy'
+import { getDesktopAppLinksSearchEntry } from './routing/browser-desktop-app-links-copy'
 import {
   getBrowserClientHostedRemoteDescription,
   getBrowserClientHostedRemoteTitle
@@ -261,6 +262,7 @@ export function getBrowserPaneSearchEntries(
     getBrowserUserAgentSearchEntry(),
     getBrowserSitePermissionsSearchEntry(),
     getBrowserProfileScopeSearchEntry(),
-    getLinkRoutingBackgroundSearchEntry(t)
+    getLinkRoutingBackgroundSearchEntry(t),
+    getDesktopAppLinksSearchEntry(t)
   ]
 }

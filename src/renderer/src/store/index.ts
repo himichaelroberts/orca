@@ -72,6 +72,7 @@ import {
   registerWorkspaceHttpLinkBrowserOpener
 } from '@/lib/browser/navigation/http-link-routing'
 import { registerAppHttpLinkStateAccessor } from '@/lib/browser/navigation/app-http-link-open'
+import { registerDesktopAppLinkSettingsAccessor } from '@/lib/browser/navigation/desktop-app-link-open'
 import { registerServerPortForwardStateAccessor } from '@/lib/workspace-ports/server-port-forward-support'
 import { installStoreListenerCensus } from './diagnostics/store-listener-census'
 import { installSettledSortEpoch } from './slices/ui/settled-sort-epoch'
@@ -194,6 +195,7 @@ registerStructuredSelectionCatalogStore({
   subscribe: useAppStore.subscribe
 })
 registerHttpLinkStoreAccessor(() => useAppStore.getState(), useAppStore.subscribe)
+registerDesktopAppLinkSettingsAccessor(() => useAppStore.getState().settings)
 registerHttpLinkGroupActionAvailability((request) =>
   canOfferHttpLinkGroupAction(useAppStore.getState(), request)
 )

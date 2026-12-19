@@ -70,7 +70,8 @@ export function handleTerminalHttpLink(
     openRoutedHttpLink(url, {
       ...deps,
       modifierHeld: forceDestination ? false : Boolean(event?.shiftKey),
-      forceDestination
+      forceDestination,
+      allowDesktopApp: !event?.shiftKey
     })
     return true
   }

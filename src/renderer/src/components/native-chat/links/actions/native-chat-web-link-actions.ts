@@ -43,7 +43,8 @@ export function openNativeChatWebLink(
   url: string,
   deps: Pick<NativeChatWebLinkDeps, 'worktreeId' | 'sourceOwner' | 'sourceTabId'>,
   destination: HttpLinkDestination | undefined,
-  openInSourceGroup = false
+  openInSourceGroup = false,
+  allowDesktopApp = false
 ): void {
   openRoutedHttpLink(url, {
     worktreeId: deps.worktreeId,
@@ -51,7 +52,8 @@ export function openNativeChatWebLink(
     ...(openInSourceGroup ? { openInSourceGroup: true } : {}),
     sourceOwner: deps.sourceOwner,
     modifierHeld: false,
-    ...(destination ? { forceDestination: destination } : {})
+    ...(destination ? { forceDestination: destination } : {}),
+    ...(allowDesktopApp ? { allowDesktopApp: true } : {})
   })
 }
 
@@ -66,7 +68,13 @@ export function handleNativeChatWebLink(
 
   if (isTerminalLinkDirectActivation(event)) {
     event.preventDefault()
-    open(httpLinkDirectClickDestination(deps.destinations, event.shiftKey))
+    openNativeChatWebLink(
+      url,
+      deps,
+      httpLinkDirectClickDestination(deps.destinations, event.shiftKey),
+      false,
+      !event.shiftKey
+    )
     return true
   }
   if (!isTerminalLinkActionActivation(event)) {
@@ -78,7 +86,7 @@ export function handleNativeChatWebLink(
       return false
     }
     event.preventDefault()
-    open(deps.destinations.primary)
+    openNativeChatWebLink(url, deps, deps.destinations.primary, false, true)
     return true
   }
   event.preventDefault()
