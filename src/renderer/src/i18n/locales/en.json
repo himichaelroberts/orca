@@ -33678,6 +33678,25 @@
         "approved": "approved",
         "changesRequested": "changes requested",
         "reviewRequired": "review required"
+      },
+      "workspace": {
+        "changes": "Changes",
+        "title": "Workspace",
+        "none": "No worker has a worktree for this item yet.",
+        "openProject": "Open {{name}}",
+        "openHome": "Open the bot’s home",
+        "removedBranch": "Removed worktree",
+        "removed": "The worktree was removed after the worker finished, so its files and checks can’t be read here.",
+        "openPr": "Pull request #{{number}}",
+        "state": {
+          "running": "running",
+          "needsYou": "needs you",
+          "askingBot": "asking the bot",
+          "unreachable": "can’t reach it",
+          "done": "done",
+          "failed": "failed"
+        },
+        "unreachable": "Its computer hasn’t sent this worktree to this window yet."
       }
     },
     "search": {
@@ -34304,7 +34323,8 @@
       "picker": {
         "label": "Show project root: {{name}}"
       },
-      "tab": "Project"
+      "tab": "Project",
+      "backToItem": "Item #{{number}}"
     },
     "sidebar": {
       "projects": "Projects",

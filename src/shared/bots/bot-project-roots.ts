@@ -1,4 +1,5 @@
-import type { BotItem } from './bot-items'
+import { botItemLinksOnePerChain, type BotItem, type BotItemLinkView } from './bot-items'
+import type { BotChatTreeWorker } from './bot-chat-tree'
 import type { Bot } from './bot-record-schemas'
 import type { Project, ProjectHostSetup } from '../project/project-types'
 import type { Repo } from '../repository/repo-types'
@@ -162,4 +163,59 @@ export function botRemovedWorkerRows(
     }
   }
   return [...rows.values()]
+}
+
+/** The worktree an item's Workspace section shows: its worker's, found through its Dispatch links. */
+export type BotItemWorkspace = {
+  worktreeId: string
+  branch: string | null
+  /** `runtime:<id>` when the worker runs on another paired computer. */
+  hostId: string | null
+  /** `unreachable`: its worker hasn't finished but this window holds no worktree for it (another
+   *  computer's, not read yet); `removed` only once the worker finished or is no longer listed. */
+  status: 'live' | 'unreachable' | 'removed'
+  pr: { number: number; url: string } | null
+}
+
+/** A live worker wins; a link with no known worktree (not started, or no worker read yet with no PR) is
+ *  skipped. Null when no linked worker has a worktree. */
+export function botItemWorkspace(
+  links: readonly BotItemLinkView[],
+  workers: readonly Pick<
+    BotChatTreeWorker,
+    'dispatchId' | 'worktreeId' | 'branch' | 'hostId' | 'state'
+  >[],
+  isLive: (worktreeId: string) => boolean
+): BotItemWorkspace | null {
+  const found = botItemLinksOnePerChain(links).flatMap((link): BotItemWorkspace[] => {
+    if (link.kind !== 'dispatch' || link.neverStarted) {
+      return []
+    }
+    const worker = workers.find(
+      (entry) =>
+        entry.dispatchId !== undefined &&
+        (entry.dispatchId === link.latest || entry.dispatchId === link.ref)
+    )
+    const pr = link.pr?.shown ? link.pr : null
+    const worktreeId = worker?.worktreeId ?? pr?.worktreeId ?? null
+    if (!worktreeId) {
+      return []
+    }
+    const finished = !worker || worker.state === 'done' || worker.state === 'failed'
+    return [
+      {
+        worktreeId,
+        branch: worker?.branch ?? null,
+        hostId: worker?.hostId ?? null,
+        status: isLive(worktreeId) ? 'live' : finished ? 'removed' : 'unreachable',
+        pr: pr ? { number: pr.number, url: pr.url } : null
+      }
+    ]
+  })
+  return (
+    found.find((entry) => entry.status === 'live') ??
+    found.find((entry) => entry.status === 'unreachable') ??
+    found.at(-1) ??
+    null
+  )
 }

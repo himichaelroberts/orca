@@ -6,14 +6,17 @@ import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/wor
 import type { WorktreeOpenInPlace } from '@/components/sidebar/workspace-card/controller/worktree-open-in-place'
 import { openBotFromSidebar } from '../BotRow'
 import { isBotProjectTab, type BotProjectTab } from './bot-project-tab'
+import type { BotProjectTarget } from '@/store/slices/right-sidebar/right-sidebar-state'
 
-function showRoot(rootKey: string | null, tab: BotProjectTab | null): void {
+type Origin = BotProjectTarget['origin']
+
+function showRoot(rootKey: string | null, tab: BotProjectTab | null, origin: Origin): void {
   const state = useAppStore.getState()
   const home = state.activeWorktreeId
   if (!home) {
     return
   }
-  state.setBotProjectTarget(rootKey ? { homeWorktreeId: home, rootKey } : null)
+  state.setBotProjectTarget(rootKey ? { homeWorktreeId: home, rootKey, origin } : null)
   state.setRightSidebarOpen(true)
   const current = state.rightSidebarEffectiveTab ?? state.rightSidebarTab
   if (tab || !isBotProjectTab(current)) {
@@ -26,13 +29,14 @@ function showRoot(rootKey: string | null, tab: BotProjectTab | null): void {
 export function openBotProjectRoot(
   bot: Bot,
   rootKey: string | null,
-  tab: BotProjectTab | null = null
+  tab: BotProjectTab | null = null,
+  origin?: Origin
 ): void {
   if (useAppStore.getState().activeWorktreeId === folderWorkspaceKey(bot.folderWorkspaceId)) {
-    showRoot(rootKey, tab)
+    showRoot(rootKey, tab, origin)
     return
   }
-  openBotFromSidebar(bot, () => showRoot(rootKey, tab))
+  openBotFromSidebar(bot, () => showRoot(rootKey, tab, origin))
 }
 
 /** A bot's worker lines: a click shows the worker in the Project tab; Open terminal opens it. */
