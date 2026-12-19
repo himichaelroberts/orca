@@ -4,6 +4,7 @@ import { useAppStore } from '@/store/index'
 import { leaveSettingsThen } from '@/components/settings/page/settings-leave-guard'
 import { isLiveEntry, isViewEntry } from '@/store/slices/ui/workspace-navigation-history'
 import { selectRailPageHidesWorkspaceList } from './app-rail-layout'
+import { selectProjectsHiddenSetting } from '@/components/sidebar/projects-section-visibility'
 
 type PageCloseActions = Pick<
   UISlice,
@@ -106,7 +107,13 @@ export function isListRailItemActive(
 export function activateListRailItem(store: RailNavigationStore, item: ListRailItemId): void {
   const { getState } = store
   if (isListRailItemActive(getState(), item)) {
-    getState().toggleSidebar()
+    const state = getState()
+    // With Projects hidden, Workspaces is how every project stays one click away: it swaps Bots and all projects.
+    if (item === 'workspaces' && state.sidebarOpen && selectProjectsHiddenSetting(state)) {
+      state.setAllProjectsViewOpen(!state.allProjectsViewOpen)
+      return
+    }
+    state.toggleSidebar()
     return
   }
   returnToTerminalView(store)

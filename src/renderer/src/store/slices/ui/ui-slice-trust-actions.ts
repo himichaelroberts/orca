@@ -192,6 +192,8 @@ export function createUiTrustActions(set: UISliceSet, _get: UISliceGet): Partial
       set({ worktreeCardsMinimalDisplayIntroOpen: open }),
     worktreeCardsIntroKeptHintOpen: false,
     setWorktreeCardsIntroKeptHintOpen: (open) => set({ worktreeCardsIntroKeptHintOpen: open }),
+    allProjectsViewOpen: false,
+    setAllProjectsViewOpen: (open) => set({ allProjectsViewOpen: open }),
     claudeDiffPanelNoticeSeen: true,
     markClaudeDiffPanelNoticeSeen: () =>
       set((s) => {

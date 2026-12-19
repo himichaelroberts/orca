@@ -35,6 +35,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { SidebarGroupByToggle } from './SidebarGroupByToggle'
 import { HideBotCreatedFilterRow } from '@/components/bots/HideBotCreatedFilterRow'
+import { HideProjectsSectionMenuItem } from './HideProjectsSectionMenuItem'
 import {
   WORKTREE_CARD_STYLES,
   isWorktreeCardStyle,
@@ -273,6 +274,8 @@ export function WorkspaceOptionsMenuItems({
           {section === 'filters' && <HideBotCreatedFilterRow />}
         </Fragment>
       ))}
+      {/* Desktop-only, like the bots filter: the section split is this sidebar's, not the shared option list's. */}
+      <HideProjectsSectionMenuItem />
     </>
   )
 }

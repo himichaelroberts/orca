@@ -38,6 +38,8 @@ import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
 import { SidebarSectionDragOverlay } from './SidebarSectionDragOverlay'
 import { PROJECTS_SECTION_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
+import { selectAllProjectsView, selectProjectsSectionHidden } from './projects-section-visibility'
+import { ProjectsSectionFooter } from './ProjectsSectionFooter'
 import { useBotsEnabled } from '@/lib/bot-catalog'
 import { selectActivityInboxEnabled } from '@/lib/activity-center-enabled'
 import { StartupWorktreeRefreshStatus } from './worktree-list/listing/StartupWorktreeRefreshStatus'
@@ -210,11 +212,15 @@ function Sidebar({
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } })
   )
-  const botsShown = sidebarBody !== 'agents' && botsEnabled
+  const allProjectsView = useAppStore(selectAllProjectsView)
+  const projectsSectionHidden = useAppStore(selectProjectsSectionHidden)
+  // The all-projects view (Projects hidden, opened from the rail) shows the list in place of Bots.
+  const botsShown = sidebarBody !== 'agents' && botsEnabled && !allProjectsView
   // Projects folds only when Bots is shown, so turning bots off always brings the list back.
-  const projectsCollapsed = useAppStore(
+  const projectsFolded = useAppStore(
     (s) => botsShown && s.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
   )
+  const projectsCollapsed = projectsFolded || projectsSectionHidden
   const sidebarRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       containerRef.current = node
@@ -237,16 +243,18 @@ function Sidebar({
   ) : null
   const projectsSection = (
     <React.Fragment key="projects">
-      <SidebarHeader
-        activityInbox={activityInbox}
-        activityBadgeTarget={setAgentBadgeTarget}
-        activityTooltipTarget={setAgentBadgeTooltipTarget}
-        onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
-        activityOptionsTarget={setAgentOptionsTarget}
-        activityCountTarget={setActivityCountTarget}
-        collapsible={botsShown}
-        projectsCollapseTarget={setProjectsCollapseTarget}
-      />
+      {projectsSectionHidden ? null : (
+        <SidebarHeader
+          activityInbox={activityInbox}
+          activityBadgeTarget={setAgentBadgeTarget}
+          activityTooltipTarget={setAgentBadgeTooltipTarget}
+          onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
+          activityOptionsTarget={setAgentOptionsTarget}
+          activityCountTarget={setActivityCountTarget}
+          collapsible={botsShown}
+          projectsCollapseTarget={setProjectsCollapseTarget}
+        />
+      )}
       <SeveredTerminalDaemonBanner />
       <StalledTerminalDaemonBanner />
       <React.Suspense
@@ -344,6 +352,7 @@ function Sidebar({
               {/* mt-auto keeps the toolbar at the bottom when both sections are folded and nothing grows. */}
               <div className="relative mt-auto shrink-0">
                 <SetupScriptPromptCard />
+                <ProjectsSectionFooter />
 
                 <SidebarToolbar
                   workspaceBoardAvailable={workspaceBoardAvailable}

@@ -5,6 +5,8 @@ import {
   PROJECTS_SECTION_GROUP_KEY
 } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { ProjectGroupingModel } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
+import { useAppStore } from '@/store'
+import { selectProjectsSectionHidden } from '../../projects-section-visibility'
 
 function getProjectIdFromHeaderRowKey(rowKey: string): string | null {
   if (!rowKey.startsWith('project:')) {
@@ -94,11 +96,17 @@ export function getSidebarRowRevealAncestorKeys(args: {
 }
 
 /** A found row lives in the Projects list, so a folded Projects section is its outermost collapsed
- * ancestor: unfold it the same way, and let the reveal rerun with real geometry. True when it toggled. */
+ * ancestor: unfold it the same way, and let the reveal rerun with real geometry. A hidden section opens
+ * the all-projects view instead. True when it changed what shows. */
 export function unfoldProjectsSectionForReveal(args: {
   collapsedGroups: ReadonlySet<string>
   toggleGroup: (key: string) => void
 }): boolean {
+  const state = useAppStore.getState()
+  if (selectProjectsSectionHidden(state)) {
+    state.setAllProjectsViewOpen(true)
+    return true
+  }
   if (!args.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)) {
     return false
   }

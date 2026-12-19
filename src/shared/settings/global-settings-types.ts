@@ -454,6 +454,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   experimentalAppRail?: boolean
   /** App rail slides off-screen and peeks back on left-edge hover or keyboard focus, like the macOS Dock's auto-hide. */
   appRailAutoHide?: boolean
+  /** With Bots shown, the sidebar leaves out the Projects section; the rail's Workspaces item still lists every project. */
+  sidebarProjectsHidden?: boolean
   /** Experimental: Activity Center inbox on the app rail for agents and bots needing attention; requires experimentalAppRail. */
   experimentalActivityCenter?: boolean
   /** Set after the one-time legacy Agents tab introduction has been acknowledged. */

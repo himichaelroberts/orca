@@ -2,6 +2,7 @@
 import { afterEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store/index'
 import { activateListRailItem, isListRailItemActive } from './app-rail-navigation'
+import { selectAllProjectsView } from '@/components/sidebar/projects-section-visibility'
 
 const initial = useAppStore.getState()
 
@@ -36,4 +37,22 @@ it('switches from Activity back to Workspaces without collapsing', () => {
   const state = useAppStore.getState()
   expect(state.sidebarBody).toBe('workspaces')
   expect(state.sidebarOpen).toBe(true)
+})
+
+it('keeps every project one click away with Projects hidden: Workspaces swaps Bots and all projects', () => {
+  const state = useAppStore.getState()
+  useAppStore.setState({
+    settings: { ...state.settings!, botsEnabled: true, sidebarProjectsHidden: true },
+    sidebarOpen: false
+  })
+  // A closed list opens on Bots first.
+  activateListRailItem(useAppStore, 'workspaces')
+  expect(useAppStore.getState().sidebarOpen).toBe(true)
+  expect(selectAllProjectsView(useAppStore.getState())).toBe(false)
+  activateListRailItem(useAppStore, 'workspaces')
+  expect(selectAllProjectsView(useAppStore.getState())).toBe(true)
+  expect(useAppStore.getState().sidebarOpen).toBe(true)
+  activateListRailItem(useAppStore, 'workspaces')
+  expect(selectAllProjectsView(useAppStore.getState())).toBe(false)
+  expect(useAppStore.getState().sidebarOpen).toBe(true)
 })

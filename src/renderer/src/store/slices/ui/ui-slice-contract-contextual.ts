@@ -156,6 +156,9 @@ export type UISliceContextual = {
   /** One-shot pointer at the options button after someone keeps the new cards. Not persisted. */
   worktreeCardsIntroKeptHintOpen: boolean
   setWorktreeCardsIntroKeptHintOpen: (open: boolean) => void
+  /** With Projects hidden, the sidebar shows every project in place of Bots until Back. Per window, not persisted. */
+  allProjectsViewOpen: boolean
+  setAllProjectsViewOpen: (open: boolean) => void
   claudeDiffPanelNoticeSeen: boolean
   markClaudeDiffPanelNoticeSeen: () => void
   wslMovedSectionCollapsed: boolean
