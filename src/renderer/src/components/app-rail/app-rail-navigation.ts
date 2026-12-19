@@ -3,7 +3,11 @@ import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store/index'
 import { leaveSettingsThen } from '@/components/settings/page/settings-leave-guard'
 import { isLiveEntry, isViewEntry } from '@/store/slices/ui/workspace-navigation-history'
-import { selectRailPageHidesWorkspaceList } from './app-rail-layout'
+import {
+  selectLeftSidebarAutoHide,
+  selectRailPageHidesWorkspaceList,
+  selectWorkspaceListOpen
+} from './app-rail-layout'
 import { selectProjectsHiddenSetting } from '@/components/sidebar/projects-section-visibility'
 
 type PageCloseActions = Pick<
@@ -109,7 +113,11 @@ export function activateListRailItem(store: RailNavigationStore, item: ListRailI
   if (isListRailItemActive(getState(), item)) {
     const state = getState()
     // With Projects hidden, Workspaces is how every project stays one click away: it swaps Bots and all projects.
-    if (item === 'workspaces' && state.sidebarOpen && selectProjectsHiddenSetting(state)) {
+    if (
+      item === 'workspaces' &&
+      selectWorkspaceListOpen(state) &&
+      selectProjectsHiddenSetting(state)
+    ) {
       state.setAllProjectsViewOpen(!state.allProjectsViewOpen)
       return
     }
@@ -118,7 +126,9 @@ export function activateListRailItem(store: RailNavigationStore, item: ListRailI
   }
   returnToTerminalView(store)
   getState().setSidebarBody(listRailItemBody(item))
-  if (!getState().sidebarOpen) {
+  if (selectLeftSidebarAutoHide(getState())) {
+    getState().requestLeftSidebarPeek('show')
+  } else if (!getState().sidebarOpen) {
     getState().setSidebarOpen(true)
   }
 }

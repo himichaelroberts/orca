@@ -1,4 +1,5 @@
 import React, { useEffect, useId } from 'react'
+import { tuckWorkspaceListAfterPick } from '@/components/sidebar/auto-hide/left-sidebar-peek'
 import { ChevronDown, Server } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -208,6 +209,7 @@ function startSidebarBotOpen(bot: Bot, onOpened: () => void, current?: () => boo
 
 /** Opens the bot's workspace on its last active tab (falling back to Home if none); `onOpened` runs once opened. */
 export function openBotFromSidebar(bot: Bot, onOpened: () => void): boolean {
+  tuckWorkspaceListAfterPick()
   endSharedBotPendingOpen()
   rowOpenClick += 1
   const home = folderWorkspaceKey(bot.folderWorkspaceId)

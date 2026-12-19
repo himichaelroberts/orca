@@ -1,4 +1,5 @@
 import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
+import { tuckWorkspaceListAfterPick } from '@/components/sidebar/auto-hide/left-sidebar-peek'
 import { focusOpenSessionInTwinRow } from '@/lib/agent-session/open/twin-row-session-focus'
 import { cancelPendingBotThreadOpen } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
 import { targetBotChatLatest } from '@/lib/agent-session/open/bot-link-item-target'
@@ -218,6 +219,7 @@ export function openBotSession(
 
 /** Opens a chat row from the Chats panel inside `workspaceId` (defaulting to the agent's Home). */
 export function openWorkspaceChatRow(bot: Bot, chat: BotChatTreeChat, workspaceId?: string): void {
+  tuckWorkspaceListAfterPick()
   const { run } = chat
   if (run) {
     // A terminal run has no chat: its terminal is what opens, else its run record.

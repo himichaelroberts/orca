@@ -110,6 +110,9 @@ export function updateSettings(
   if ('sidebarProjectsHidden' in updates) {
     sanitizedUpdates.sidebarProjectsHidden = updates.sidebarProjectsHidden === true
   }
+  if ('leftSidebarAutoHide' in updates) {
+    sanitizedUpdates.leftSidebarAutoHide = updates.leftSidebarAutoHide === true
+  }
   if ('experimentalActivityCenter' in updates) {
     const railEnabled =
       'experimentalAppRail' in sanitizedUpdates

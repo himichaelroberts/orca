@@ -8,7 +8,10 @@ export const APP_RAIL_WIDTH = 40
 export const WORKSPACE_LIST_REGION_ID = 'workspace-list-region'
 
 type AppRailSettingsState = {
-  settings: Pick<GlobalSettings, 'experimentalAppRail' | 'appRailAutoHide'> | null
+  settings: Pick<
+    GlobalSettings,
+    'experimentalAppRail' | 'appRailAutoHide' | 'leftSidebarAutoHide'
+  > | null
 }
 
 export function selectAppRailVisible(state: AppRailSettingsState): boolean {
@@ -20,9 +23,33 @@ export function selectAppRailAutoHide(state: AppRailSettingsState): boolean {
   return selectAppRailVisible(state) && state.settings?.appRailAutoHide === true
 }
 
+/** With the rail on, the workspace list takes no column: it floats in over the content from the left edge. */
+export function selectLeftSidebarAutoHide(state: AppRailSettingsState): boolean {
+  return selectAppRailVisible(state) && state.settings?.leftSidebarAutoHide === true
+}
+
 /** Width the rail takes from the layout: an auto-hidden rail floats over the content and takes none. */
 export function selectAppRailWidth(state: AppRailSettingsState): number {
   return selectAppRailVisible(state) && !selectAppRailAutoHide(state) ? APP_RAIL_WIDTH : 0
+}
+
+/** Inset of a floating panel from the window edge or its neighbour, as the floating rail sits. */
+export const EDGE_FLOAT_INSET = 6
+const FLOATING_RAIL_WIDTH = 48
+
+/** Where the floating list starts: beside the docked rail, or beside where the floating rail peeks. */
+export function selectLeftSidebarFloatLeft(state: AppRailSettingsState): number {
+  const railEdge = selectAppRailAutoHide(state)
+    ? EDGE_FLOAT_INSET + FLOATING_RAIL_WIDTH
+    : selectAppRailWidth(state)
+  return railEdge + EDGE_FLOAT_INSET
+}
+
+/** Where the workspace list starts, so drawers opened beside it line up with its right edge. */
+export function selectWorkspaceListLeft(state: AppRailSettingsState): number {
+  return selectLeftSidebarAutoHide(state)
+    ? selectLeftSidebarFloatLeft(state)
+    : selectAppRailWidth(state)
 }
 
 /** Pages that live on the rail below Workspaces, in this order. With the rail on, each fills the page and hides the list. */
@@ -50,7 +77,22 @@ export function selectRailPageHidesWorkspaceList(state: AppRailPageState): boole
  * page, so leaving the page restores exactly what the user chose.
  */
 export function selectWorkspaceListOpen(
-  state: AppRailPageState & Pick<UISlice, 'sidebarOpen'>
+  state: AppRailPageState & Pick<UISlice, 'sidebarOpen' | 'leftSidebarPeeking'>
 ): boolean {
-  return state.sidebarOpen && !selectRailPageHidesWorkspaceList(state)
+  const shown = selectLeftSidebarAutoHide(state) ? state.leftSidebarPeeking : state.sidebarOpen
+  return shown && !selectRailPageHidesWorkspaceList(state)
+}
+
+/** The list takes a column: open and not auto-hiding (an auto-hidden list floats and takes none). */
+export function selectWorkspaceListDocked(
+  state: AppRailSettingsState & Pick<UISlice, 'sidebarOpen'>
+): boolean {
+  return state.sidebarOpen && !selectLeftSidebarAutoHide(state)
+}
+
+/** The list's rows stay mounted while auto-hidden, so a peek shows them at once. */
+export function selectWorkspaceRowsMounted(
+  state: AppRailSettingsState & Pick<UISlice, 'sidebarOpen'>
+): boolean {
+  return state.sidebarOpen || selectLeftSidebarAutoHide(state)
 }

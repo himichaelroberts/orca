@@ -12,7 +12,8 @@ import { selectActiveTerminalChromeState } from './active-terminal-chrome-select
 import {
   selectAppRailVisible,
   selectAppRailWidth,
-  selectRailPageHidesWorkspaceList
+  selectRailPageHidesWorkspaceList,
+  selectWorkspaceListDocked
 } from '../../components/app-rail/app-rail-layout'
 import {
   hasRequestedBackgroundTerminalWorktreeMount,
@@ -24,7 +25,8 @@ export type AppChromeLayout = ReturnType<typeof useAppChromeLayout>
 /** Derive titlebar, tab-strip ownership and surface mount decisions from store state. */
 export function useAppChromeLayout() {
   const activeView = useAppStore((s) => s.activeView)
-  const savedSidebarOpen = useAppStore((s) => s.sidebarOpen)
+  // An auto-hidden list floats over the content and takes no column, like a collapsed one.
+  const savedSidebarOpen = useAppStore(selectWorkspaceListDocked)
   const sidebarWidth = useAppStore((s) => s.sidebarWidth)
   // With the rail on, a rail page fills the width: the list collapses for layout only and the saved state is kept.
   const listHiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)

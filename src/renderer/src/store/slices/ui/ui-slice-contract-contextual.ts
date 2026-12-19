@@ -159,6 +159,12 @@ export type UISliceContextual = {
   /** With Projects hidden, the sidebar shows every project in place of Bots until Back. Per window, not persisted. */
   allProjectsViewOpen: boolean
   setAllProjectsViewOpen: (open: boolean) => void
+  /** The auto-hidden workspace list is floated in. Mirrored from its frame; per window. */
+  leftSidebarPeeking: boolean
+  setLeftSidebarPeeking: (peeking: boolean) => void
+  /** A request for the auto-hidden list (⌘B, a rail item, a pick inside it); its frame acts on each new one. */
+  leftSidebarPeekRequest: { seq: number; mode: LeftSidebarPeekMode } | null
+  requestLeftSidebarPeek: (mode: LeftSidebarPeekMode) => void
   claudeDiffPanelNoticeSeen: boolean
   markClaudeDiffPanelNoticeSeen: () => void
   wslMovedSectionCollapsed: boolean
@@ -169,3 +175,6 @@ export type UISliceContextual = {
   /** Drops hidden keys of projects no longer moved, so a later move lists again. */
   retainHiddenWslMovedProjects: (projects: readonly WslMovedProject[]) => void
 }
+
+/** toggle: ⌘B and the titlebar toggle; show: open and focus it; tuck: a pick inside it puts it away. */
+export type LeftSidebarPeekMode = 'toggle' | 'show' | 'tuck'

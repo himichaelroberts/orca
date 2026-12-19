@@ -26,11 +26,21 @@ export function edgeHideDecision(input: {
   menuOpen: boolean
   heldOpen: boolean
   keyboardFocusInside: boolean
+  /** The pointer rests on a companion panel; recheck, since the companion's own leave never reaches this panel. */
+  companionHovered?: boolean
+  /** A menu or dialog is open anywhere, for panels whose layers (context menus, dialogs) carry no aria-expanded. */
+  overlayOpen?: boolean
 }): 'stay' | 'recheck' | 'hide' {
   if (input.pointerInside || input.hovered) {
     return 'stay'
   }
-  if (input.menuOpen || input.heldOpen || input.keyboardFocusInside) {
+  if (
+    input.menuOpen ||
+    input.heldOpen ||
+    input.keyboardFocusInside ||
+    input.companionHovered === true ||
+    input.overlayOpen === true
+  ) {
     return 'recheck'
   }
   return 'hide'
