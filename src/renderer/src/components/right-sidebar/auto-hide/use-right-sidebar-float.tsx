@@ -1,8 +1,8 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store/index'
 import { selectRightSidebarAutoHide } from '@/store/slices/right-sidebar/right-sidebar-state'
-import { useEdgeAutoHide } from '@/components/edge-auto-hide/use-edge-auto-hide'
+import { EDGE_SLIDE_MS, useEdgeAutoHide } from '@/components/edge-auto-hide/use-edge-auto-hide'
 import { useEdgeSummon } from '@/components/edge-auto-hide/use-edge-summon'
 import { useHoldWhilePressedInside } from '@/components/edge-auto-hide/use-hold-while-pressed-inside'
 import { EdgePinHandle } from '@/components/edge-auto-hide/EdgePinHandle'
@@ -38,10 +38,28 @@ export function useRightSidebarFloat({ activityBarWidth }: { activityBarWidth: n
     alsoInside: besideHovered,
     holdWhileOverlayOpen: true
   })
+  // The docked choice is put back when auto-hide goes off, since the mirror below overwrites it.
   useLayoutEffect(() => {
-    if (floating && useAppStore.getState().rightSidebarOpen !== peeking) {
-      useAppStore.setState({ rightSidebarOpen: peeking })
+    if (!floating) {
+      return undefined
     }
+    const docked = useAppStore.getState().rightSidebarOpen
+    return () => useAppStore.setState({ rightSidebarOpen: docked })
+  }, [floating])
+  // Out at once; back only once the slide has finished, so the panel keeps its content while it slides away.
+  useEffect(() => {
+    if (!floating || useAppStore.getState().rightSidebarOpen === peeking) {
+      return undefined
+    }
+    if (peeking) {
+      useAppStore.setState({ rightSidebarOpen: true })
+      return undefined
+    }
+    const timer = window.setTimeout(
+      () => useAppStore.setState({ rightSidebarOpen: false }),
+      EDGE_SLIDE_MS
+    )
+    return () => window.clearTimeout(timer)
   }, [floating, peeking])
   useHoldWhilePressedInside('rightSidebar', panelRef, peeking)
   const request = useAppStore((s) => s.rightSidebarPeekRequest)
@@ -86,7 +104,6 @@ export function useRightSidebarFloat({ activityBarWidth }: { activityBarWidth: n
 
   const panelProps: React.HTMLAttributes<HTMLDivElement> & {
     ref: React.RefObject<HTMLDivElement | null>
-    inert?: boolean
     'data-right-sidebar-auto-hide'?: string
     'data-paints-over-native-views'?: string
   } = {
@@ -94,11 +111,11 @@ export function useRightSidebarFloat({ activityBarWidth }: { activityBarWidth: n
     'data-right-sidebar-auto-hide': floating ? (peeking ? 'peeking' : 'hidden') : undefined,
     // The browser pane's docked DevTools is a native view that would otherwise paint over the floating panel.
     'data-paints-over-native-views': floating ? '' : undefined,
-    inert: (floating && !peeking) || undefined,
     className: cn(
       'group/edge-panel',
       floating
-        ? 'absolute bottom-1.5 z-40 flex overflow-hidden rounded-xl border border-sidebar-border shadow-floating transition-transform duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none'
+        ? // Rounds the panel's own clipped column; the frame stays unclipped for the resize handle and pin pill.
+          'absolute bottom-1.5 z-40 flex rounded-xl shadow-floating [&>[data-right-sidebar-panel-column]]:rounded-xl [&>[data-right-sidebar-panel-column]]:border [&>[data-right-sidebar-panel-column]]:border-sidebar-border transition-transform duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none'
         : 'contents'
     ),
     style: floating

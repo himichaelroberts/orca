@@ -9,9 +9,10 @@ export type EdgePeekRequest = { seq: number; mode: EdgePeekMode }
 const FOCUSABLE =
   'input:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
 
-// Clicks on an edge lip or in layers opened from the panel (menus, dialogs, sheets) are not clicks outside it.
+// Clicks on an edge lip, a titlebar toggle (its own click toggles the panel away) or in layers opened from the panel
+// (menus, dialogs, sheets) are not clicks outside it.
 const OWN_LAYERS =
-  '[data-edge-lip], [data-radix-popper-content-wrapper], [role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]'
+  '[data-edge-lip], .sidebar-toggle, [data-radix-popper-content-wrapper], [role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]'
 
 function focusInto(panel: HTMLElement): void {
   const target =

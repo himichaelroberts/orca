@@ -1,8 +1,9 @@
-import React, { useCallback, useLayoutEffect, useRef } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store/index'
 import {
   selectAppRailAutoHide,
+  selectAppRailVisible,
   selectLeftSidebarAutoHide,
   selectLeftSidebarFloatLeft,
   selectRailPageHidesWorkspaceList
@@ -29,8 +30,11 @@ const RAIL_BESIDE_FLOATING = { element: railElement, reveal: () => edgeCompanion
  * Why one element in both modes: turning auto-hide on from the list's own pill must not remount the list.
  */
 export function LeftSidebarAutoHideFrame({
+  belowTitlebar,
   children
 }: {
+  /** The left column holds the titlebar (traffic lights) at its top. */
+  belowTitlebar: boolean
   children: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -38,12 +42,15 @@ export function LeftSidebarAutoHideFrame({
   const railAutoHide = useAppStore(selectAppRailAutoHide)
   const left = useAppStore(selectLeftSidebarFloatLeft)
   const hiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
+  // Auto-hide needs the rail; without it the chevron would turn on a mode that does nothing.
+  const railVisible = useAppStore(selectAppRailVisible)
   const setLeftSidebarPeeking = useAppStore((s) => s.setLeftSidebarPeeking)
   const panelRef = useRef<HTMLDivElement | null>(null)
-  const enabled = autoHide && !hiddenByRailPage
+  // A rail page hides the list: no lip and no peek there, but auto-hide stays on so leaving the page never peeks.
+  const reachable = autoHide && !hiddenByRailPage
   const { peeking, lipHandlers, panelHandlers, reveal, dismiss } = useEdgeAutoHide({
     panelId: 'leftSidebar',
-    enabled,
+    enabled: autoHide,
     panelRef,
     intentMs: LEFT_SIDEBAR_PEEK_INTENT_MS,
     alsoInside: railHovered,
@@ -53,6 +60,11 @@ export function LeftSidebarAutoHideFrame({
   useLayoutEffect(() => {
     setLeftSidebarPeeking(peeking)
   }, [peeking, setLeftSidebarPeeking])
+  useEffect(() => {
+    if (hiddenByRailPage) {
+      dismiss()
+    }
+  }, [hiddenByRailPage, dismiss])
   // The rail and list are one unit: the rail stays out beside a floating list.
   useEdgeHoldOpen('rail', peeking && railAutoHide)
   useHoldWhilePressedInside('leftSidebar', panelRef, peeking)
@@ -60,13 +72,14 @@ export function LeftSidebarAutoHideFrame({
   const onPanelKeyDown = useEdgeSummon({
     panelId: 'leftSidebar',
     request,
-    enabled,
+    enabled: reachable,
     peeking,
     panelRef,
     reveal,
     dismiss,
     companion: railAutoHide ? RAIL_BESIDE_FLOATING : RAIL_BESIDE_DOCKED,
-    focusOnShow: true
+    // Only ⌘B and the titlebar toggle move focus; shortcuts that reveal a row or rename keep their own focus.
+    focusOnShow: false
   })
 
   // One lip for the edge: it drives the floating rail's 90 ms intent and the list's 200 ms one together.
@@ -81,15 +94,14 @@ export function LeftSidebarAutoHideFrame({
 
   return (
     <>
-      {enabled ? (
+      {reachable ? (
         <div
           aria-hidden
           data-edge-lip=""
           // Above the floating rail (z-45) and its edge bridge, so its slide-in never cancels the list's intent.
-          className={cn(
-            'absolute top-(--app-header-height) bottom-0 left-0 z-50 w-1.5',
-            peeking && 'pointer-events-none'
-          )}
+          className={cn('absolute bottom-0 left-0 z-50 w-1.5', peeking && 'pointer-events-none')}
+          // Below the left titlebar when the column holds it, so it never sits on the traffic lights.
+          style={{ top: belowTitlebar ? 'var(--app-header-height)' : 0 }}
           onPointerEnter={(event) => {
             forwardToRail(event, 'onPointerEnter')
             lipHandlers.onPointerEnter?.(event)
@@ -105,7 +117,6 @@ export function LeftSidebarAutoHideFrame({
         data-left-sidebar-auto-hide={autoHide ? (peeking ? 'peeking' : 'hidden') : undefined}
         // A floating list can overlap a browser pane's docked DevTools, a native view that would paint over it.
         data-paints-over-native-views={autoHide ? '' : undefined}
-        inert={(autoHide && !peeking) || undefined}
         className={cn(
           'group/edge-panel',
           autoHide
@@ -116,7 +127,8 @@ export function LeftSidebarAutoHideFrame({
         style={
           autoHide
             ? {
-                top: 'calc(var(--app-header-height) + 6px)',
+                // Level with the floating rail: below the left titlebar when this column holds it.
+                top: belowTitlebar ? 'calc(var(--app-header-height) + 6px)' : 6,
                 left,
                 // Why no transform at rest: it would become the containing block for the list's fixed layers.
                 transform: peeking ? undefined : `translateX(calc(-100% - ${left + 16}px))`
@@ -127,18 +139,20 @@ export function LeftSidebarAutoHideFrame({
         {...panelHandlers}
       >
         {children}
-        <EdgePinHandle
-          side="left"
-          autoHide={autoHide}
-          label={
-            autoHide
-              ? t('sidebar.autoHide.keepOpen', 'Keep sidebar open')
-              : t('sidebar.autoHide.hide', 'Hide sidebar automatically')
-          }
-          onToggle={() => {
-            void useAppStore.getState().updateSettings({ leftSidebarAutoHide: !autoHide })
-          }}
-        />
+        {railVisible ? (
+          <EdgePinHandle
+            side="left"
+            autoHide={autoHide}
+            label={
+              autoHide
+                ? t('sidebar.autoHide.keepOpen', 'Keep sidebar open')
+                : t('sidebar.autoHide.hide', 'Hide sidebar automatically')
+            }
+            onToggle={() => {
+              void useAppStore.getState().updateSettings({ leftSidebarAutoHide: !autoHide })
+            }}
+          />
+        ) : null}
       </div>
     </>
   )

@@ -95,7 +95,7 @@ function WorktreeSidebar({
             )
       }
     >
-      <LeftSidebarAutoHideFrame>
+      <LeftSidebarAutoHideFrame belowTitlebar={layout.leftTitlebarChromeLayout.shouldMount}>
         <Sidebar
           worktreeScrollOffsetRef={scrollRefs.scrollOffsetRef}
           worktreeScrollAnchorRef={scrollRefs.scrollAnchorRef}

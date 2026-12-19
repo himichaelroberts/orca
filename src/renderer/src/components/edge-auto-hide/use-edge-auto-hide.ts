@@ -5,6 +5,9 @@ import { edgeHideDecision, edgeIntentBlock } from './edge-auto-hide-guards'
 import { ensureEdgeEntryTracker, pointerEnteredFromOutside } from './edge-entry-tracker'
 import { edgeHeldOpen, type EdgePanelId } from './edge-hold-registry'
 
+/** How long a panel takes to slide in or out (the frames' duration-[420ms]). */
+export const EDGE_SLIDE_MS = 420
+
 /** Grace after the pointer leaves, so overshooting the panel by a few pixels does not slam it shut. */
 export const EDGE_HIDE_DELAY_MS = 320
 
