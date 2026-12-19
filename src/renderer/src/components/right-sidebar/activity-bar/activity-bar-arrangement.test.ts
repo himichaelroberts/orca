@@ -7,7 +7,10 @@ import {
   reorderActivityOrders
 } from './activity-bar-arrangement'
 import { getDefaultRightSidebarActivityItems } from './right-sidebar-default-activity-items'
-import { getVisibleRightSidebarActivityItems } from './right-sidebar-activity-visibility'
+import {
+  getVisibleRightSidebarActivityItems,
+  isBotProjectSubTab
+} from './right-sidebar-activity-visibility'
 import { translate } from '@/i18n/i18n'
 
 describe('activity bar arrangement', () => {
@@ -157,16 +160,21 @@ describe('activity bar arrangement', () => {
       isGroupHome: false,
       hasChatWorkers: false
     })
-    expect(arrangeActivityItems(botItems, []).map((item) => item.id)).toEqual([
+    // Project's sub-tabs route on a bot's page, but only its Files tab has a pill.
+    expect(botItems.filter(isBotProjectSubTab).map((item) => item.id)).toEqual([
+      'vault',
+      'source-control',
+      'checks'
+    ])
+    const pills = botItems.filter((item) => !isBotProjectSubTab(item))
+    expect(arrangeActivityItems(pills, []).map((item) => item.id)).toEqual([
       'bot-activity',
       'bot-connectors',
       'bot-chats',
       'explorer'
     ])
     expect(
-      arrangeActivityItems(botItems, ['bot-chats', 'bot-activity', 'explorer']).map(
-        (item) => item.id
-      )
+      arrangeActivityItems(pills, ['bot-chats', 'bot-activity', 'explorer']).map((item) => item.id)
     ).toEqual(['bot-chats', 'bot-activity', 'bot-connectors', 'explorer'])
   })
   it('keeps workspace and bot-page orders apart in both move sequences', () => {

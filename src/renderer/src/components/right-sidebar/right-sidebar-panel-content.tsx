@@ -3,6 +3,8 @@ import { Suspense } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
+import { isBotProjectTab } from '../bots/project/bot-project-tab'
+import { useBotForWorkspace } from '../bots/bot-workspace'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
 
 const FileExplorer = lazy(() => import('./file-explorer/panel/FileExplorer'))
@@ -23,6 +25,7 @@ const BotActivityPanel = lazy(() => import('../bots/BotActivityPanel'))
 const BotConnectorsPanel = lazy(() => import('../bots/BotConnectorsPanel'))
 const BotChatsPanel = lazy(() => import('../bots/BotChatsPanel'))
 const BotPeoplePanel = lazy(() => import('../bots/people/BotPeoplePanel'))
+const BotProjectPanel = lazy(() => import('../bots/project/BotProjectPanel'))
 
 type RightSidebarPanelContentProps = {
   effectiveTab: ActiveRightSidebarTab
@@ -42,6 +45,13 @@ export function RightSidebarPanelContent({
       ? physicalWorkspaceOf(state.activeWorkspaceKey).startsWith('folder:')
       : false
   )
+  // A bot's page shows Files, Source Control, Checks and Agents inside its Project tab.
+  const botHomeId = useAppStore((state) =>
+    isFolderWorkspace && state.activeWorktreeId ? physicalWorkspaceOf(state.activeWorktreeId) : null
+  )
+  const isBotPage = useBotForWorkspace(botHomeId) !== null
+  const botProjectTab = isBotPage && isBotProjectTab(effectiveTab) ? effectiveTab : null
+  const tab = botProjectTab ? null : effectiveTab
   return (
     <div
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -49,19 +59,26 @@ export function RightSidebarPanelContent({
       data-right-sidebar-panel=""
     >
       <Suspense fallback={effectiveTab === 'bot-chats' ? <BotChatsSkeleton toolbar /> : null}>
-        {effectiveTab === 'explorer' && <FileExplorer />}
-        {effectiveTab === 'source-control' &&
+        {botProjectTab && (
+          <BotProjectPanel
+            tab={botProjectTab}
+            focusVaultSearch={focusVaultSearch}
+            onVaultSearchFocusHandled={onVaultSearchFocusHandled}
+          />
+        )}
+        {tab === 'explorer' && <FileExplorer />}
+        {tab === 'source-control' &&
           (isFolderWorkspace ? (
             rightSidebarOpen && <FolderWorkspaceSourceControl />
           ) : (
             <SourceControl />
           ))}
-        {effectiveTab === 'checks' && <ChecksPanel />}
+        {tab === 'checks' && <ChecksPanel />}
         {/* SSH forwarding needs raw ports.detect data absent from the workspace-scoped status popover. */}
         {effectiveTab === 'ports' && (
           <PortsPanel isVisible={rightSidebarOpen && effectiveTab === 'ports'} />
         )}
-        {effectiveTab === 'vault' && (
+        {tab === 'vault' && (
           <AiVaultSidebarPanel
             focusSearch={focusVaultSearch}
             onFocusSearchHandled={onVaultSearchFocusHandled}

@@ -30857,9 +30857,6 @@
       "telegram": "Chat with the bot from Telegram groups, forum topics, and direct messages.",
       "lark": "Chat with the bot from Feishu or Lark groups and direct messages."
     },
-    "files": {
-      "tab": "Files"
-    },
     "paused": {
       "banner": "Paused. Nothing runs for you until you turn it back on.",
       "resume": "Resume"
@@ -34274,6 +34271,37 @@
         "denied": "Access wasn’t allowed. You can close this tab.",
         "expired": "This sign-in expired. Start again in Orca."
       }
+    },
+    "project": {
+      "subTab": {
+        "files": "Files",
+        "sourceControl": "Source control",
+        "checks": "Checks",
+        "agents": "Agents"
+      },
+      "root": {
+        "removed": "Removed worktree",
+        "home": "Home",
+        "bound": "Bound project",
+        "linked": "Linked project",
+        "linkedFolder": "Linked folder, no Git"
+      },
+      "unavailable": {
+        "removed": "This worktree was removed.",
+        "offline": "The computer {{name}} is on is offline.",
+        "noCheckout": "{{name}} isn’t checked out on this bot’s computer.",
+        "noRepo": "This project’s repository isn’t known here.",
+        "title": "Unavailable"
+      },
+      "group": {
+        "home": "Home",
+        "projects": "Projects",
+        "workers": "Worker worktrees"
+      },
+      "picker": {
+        "label": "Show project root: {{name}}"
+      },
+      "tab": "Project"
     }
   },
   "plugins": {

@@ -1,6 +1,7 @@
 import {
   Activity,
   Files,
+  FolderGit2,
   GitBranch,
   House,
   ListChecks,
@@ -40,12 +41,12 @@ export function getDefaultRightSidebarActivityItems({
   return [
     {
       id: 'explorer',
-      icon: Files,
+      icon: isBot ? FolderGit2 : Files,
       title: isBot
-        ? t('bots.files.tab', 'Files')
+        ? t('bots.project.tab', 'Project')
         : t('auto.components.right.sidebar.index.8bc2bbc3a0', 'Explorer'),
       shortcut: explorerShortcut === 'Unassigned' ? '' : explorerShortcut,
-      onBotPage: true,
+      botProjectTab: true,
       labeledTab: isBot
     },
     {
@@ -106,7 +107,8 @@ export function getDefaultRightSidebarActivityItems({
       id: 'vault',
       icon: AgentSessionHistoryIcon,
       title: t('auto.components.right.sidebar.index.aiVaultSessionHistory', 'Agents'),
-      shortcut: ''
+      shortcut: '',
+      botProjectTab: true
     },
     {
       id: 'workspaces',
@@ -127,14 +129,16 @@ export function getDefaultRightSidebarActivityItems({
       icon: GitBranch,
       title: t('auto.components.right.sidebar.index.0314901467', 'Source Control'),
       shortcut: sourceControlShortcut === 'Unassigned' ? '' : sourceControlShortcut,
-      gitOnly: true
+      gitOnly: true,
+      botProjectTab: true
     },
     {
       id: 'checks',
       icon: ListChecks,
       title: t('auto.components.right.sidebar.index.83a10e3c44', 'Checks'),
       shortcut: checksShortcut === 'Unassigned' ? '' : checksShortcut,
-      gitOnly: true
+      gitOnly: true,
+      botProjectTab: true
     },
     {
       id: 'ports',

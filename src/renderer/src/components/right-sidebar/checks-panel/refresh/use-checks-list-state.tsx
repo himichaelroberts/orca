@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/store/index'
-import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
+import { usePanelWorktree } from '../../panel-target/panel-target'
 import type { GitLabProjectRef } from '../../../../../../shared/gitlab/gitlab-types'
 import type {
   PRCheckDetail,
@@ -42,7 +42,7 @@ export function useChecksListState({
   getGitLabProjectRef,
   githubRepository
 }: ChecksListProps) {
-  const activeWorktree = useActiveWorktree()
+  const activeWorktree = usePanelWorktree()
   const resolvedWorktreeId = worktreeIdOverride ?? activeWorktree?.id ?? null
   const patchOpenCheckRunDetails = useAppStore((s) => s.patchOpenCheckRunDetails)
   const [checksExpanded, setChecksExpanded] = useState(true)

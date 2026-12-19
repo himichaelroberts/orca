@@ -30443,9 +30443,6 @@
       "telegram": "Converse com o bot em grupos do Telegram, tópicos de fórum e mensagens diretas.",
       "lark": "Converse com o bot em grupos e mensagens diretas do Feishu ou Lark."
     },
-    "files": {
-      "tab": "Arquivos"
-    },
     "avatar": {
       "generate": {
         "closeAnytime": "Feche quando quiser",
