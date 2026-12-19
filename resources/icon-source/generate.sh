@@ -1,73 +1,25 @@
 #!/bin/bash
-# Generate app icons from Icon Composer .icon project
-# Produces: resources/build/icon.icns (macOS), resources/build/icon.png (fallback), resources/icon.png (tray)
+# Generate app icons from the hand-drawn iconset (masters in svg/)
+# Produces: resources/build/icon.icns (macOS), resources/build/icon.png (fallback), resources/icon.png (Classic runtime icon), resources/build/icon.ico (Windows)
+# resources/icon-dev-mac.png is not generated; export it from svg/icon-dev-mac-1024.svg at 256px.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$(dirname "$SCRIPT_DIR")")"
-ICON_SOURCE="$SCRIPT_DIR/icon.icon"
+ICONSET_DIR="$SCRIPT_DIR/icon.iconset"
 BUILD_DIR="$PROJECT_DIR/resources/build"
 RESOURCES_DIR="$PROJECT_DIR/resources"
-TMP_DIR=$(mktemp -d)
 
-trap 'rm -rf "$TMP_DIR"' EXIT
+echo "Compiling icon from $ICONSET_DIR..."
 
-MAGICK_BIN=$(command -v magick || true)
-if [ -z "$MAGICK_BIN" ]; then
-  echo "Error: ImageMagick is required to trim the small macOS icon slots." >&2
-  echo "Install with: brew install imagemagick" >&2
-  exit 1
-fi
-
-echo "Compiling icon from $ICON_SOURCE..."
-
-# Generate .icns using actool (requires Xcode)
-xcrun actool \
-  --compile "$TMP_DIR" \
-  --platform macosx \
-  --minimum-deployment-target 10.12 \
-  --app-icon icon \
-  --output-partial-info-plist "$TMP_DIR/partial.plist" \
-  "$ICON_SOURCE" >/dev/null
-
-if [ ! -f "$TMP_DIR/icon.icns" ]; then
-  echo "Error: actool failed to produce icon.icns" >&2
-  exit 1
-fi
-
-cp "$TMP_DIR/icon.icns" "$BUILD_DIR/icon.icns"
-
-# macOS list views use the small .icns slots directly. Icon Composer keeps the
-# safe-area inset there, so trim only those slots while preserving larger icons.
-ICONSET_DIR="$TMP_DIR/icon.iconset"
-iconutil -c iconset "$BUILD_DIR/icon.icns" -o "$ICONSET_DIR"
-for icon_file in \
-  icon_16x16.png \
-  icon_16x16@2x.png \
-  icon_32x32.png \
-  icon_32x32@2x.png; do
-  case "$icon_file" in
-    icon_16x16.png) icon_size=16 ;;
-    icon_16x16@2x.png | icon_32x32.png) icon_size=32 ;;
-    icon_32x32@2x.png) icon_size=64 ;;
-  esac
-  "$MAGICK_BIN" "$ICONSET_DIR/$icon_file" \
-    -trim +repage \
-    -resize "${icon_size}x${icon_size}" \
-    -background none \
-    -gravity center \
-    -extent "${icon_size}x${icon_size}" \
-    "$ICONSET_DIR/$icon_file"
-done
+# The 16/32/64 slots are drawn for their size, so the iconset is packed as-is rather than downscaled.
 iconutil -c icns "$ICONSET_DIR" -o "$BUILD_DIR/icon.icns"
 echo "  -> resources/build/icon.icns"
 
-# Extract PNG fallbacks from the unmodified compiled icon; small-slot trimming is
-# only for the macOS .icns list representations.
-sips -s format png --resampleWidth 1024 "$TMP_DIR/icon.icns" --out "$BUILD_DIR/icon.png" >/dev/null 2>&1
+cp "$ICONSET_DIR/icon_512x512@2x.png" "$BUILD_DIR/icon.png"
 echo "  -> resources/build/icon.png (1024x1024)"
 
-sips -s format png --resampleWidth 256 "$TMP_DIR/icon.icns" --out "$RESOURCES_DIR/icon.png" >/dev/null 2>&1
+cp "$ICONSET_DIR/icon_256x256.png" "$RESOURCES_DIR/icon.png"
 echo "  -> resources/icon.png (256x256)"
 
 # #5357: Windows scales the safe-area-inset 1024px render into undersized taskbar/Open-with icons.
