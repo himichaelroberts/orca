@@ -14,6 +14,7 @@ import type { PullRequestDeepLink } from '../../../../../../shared/github/pull-r
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { GitHubRepositoryIdentity } from '../../../../../../shared/github/repositories/repository-identity'
 import type { TaskSourceContext } from '../../../../../../shared/work-items/task-source-context'
+import type { GitHubWorkItemDetails } from '../../../../../../shared/github/work-items/work-item-types'
 import { createPrefetchScheduler, type PrefetchPriority } from './prefetch-scheduler'
 import {
   isPrPageReadInFlight,
@@ -23,8 +24,11 @@ import {
 
 /** A prefetched copy this recent opens the page with no request at all. */
 export const PR_PAGE_PREFETCH_FRESH_MS = 60_000
-// Why: one PR page read is ~8 gh calls (about 6 GraphQL points); keep well clear of the hourly budget.
+// Why: one PR page read is ~8 gh calls (about 5 GraphQL, 3 REST); keep well clear of the hourly budget.
 const GRAPHQL_FLOOR = 1000
+const CORE_FLOOR = 1000
+// Why: a chip that stays on screen, or scrolls back, is not reread for this long; hovering is intent.
+const VISIBLE_REREAD_MS = 5 * 60_000
 const RATE_LIMIT_RECHECK_MS = 60_000
 
 /** The disk and session key for a PR page: GitHub host, where gh runs, which account, and the PR. */
@@ -73,7 +77,12 @@ function graphqlBudgetAllowsPrefetch(): Promise<boolean> {
       // Unknown budget (no gh, an error) leaves the decision to main's own rate-limit guards.
       ok: rateLimit
         ? rateLimit()
-            .then((result) => !result.ok || result.snapshot.graphql.remaining >= GRAPHQL_FLOOR)
+            .then(
+              (result) =>
+                !result.ok ||
+                (result.snapshot.graphql.remaining >= GRAPHQL_FLOOR &&
+                  result.snapshot.core.remaining >= CORE_FLOOR)
+            )
             .catch(() => true)
         : Promise.resolve(true)
     }
@@ -91,11 +100,39 @@ export function isPrPageSnapshotFresh(key: string, now = Date.now()): boolean {
 
 const scheduler = createPrefetchScheduler({
   concurrency: 2,
-  minIntervalMs: PR_PAGE_PREFETCH_FRESH_MS,
+  minIntervalMs: { visible: VISIBLE_REREAD_MS, hover: PR_PAGE_PREFETCH_FRESH_MS },
   maxQueued: 12,
   canSpend: graphqlBudgetAllowsPrefetch,
   isFresh: (key) => isPrPageSnapshotFresh(key)
 })
+
+/** The key and read a PR link's page would use when opened from here; null when no repo carries it. */
+export function resolvePullRequestPagePrefetch(
+  link: PullRequestDeepLink,
+  preference?: PullRequestLinkPreference
+): { key: string; load: () => Promise<GitHubWorkItemDetails | null> } | null {
+  const resolved = resolvePullRequestDeepLink(useAppStore.getState().repos, link, preference)
+  if (!resolved) {
+    return null
+  }
+  const { repo, sourceContext } = resolved
+  const owner = operationOwner({ repoId: repo.id, repoPath: repo.path, sourceContext })
+  const repository = { host: 'github.com', owner: link.owner, repo: link.repo }
+  return {
+    key: prPageSnapshotKeyFor({ repository, number: link.number, ...owner }),
+    load: () =>
+      lookupGitHubWorkItemDetailsForSource({
+        repoPath: repo.path,
+        repoId: repo.id,
+        sourceContext,
+        number: link.number,
+        type: 'pr',
+        ownerRepo: repository,
+        target: owner.target,
+        expectedGhAccount: owner.expectedGhAccount
+      })
+  }
+}
 
 /** Reads a visible or hovered PR link's page data in the background; release when it leaves view. */
 export function requestPullRequestPagePrefetch(
@@ -108,29 +145,13 @@ export function requestPullRequestPagePrefetch(
     preference?: PullRequestLinkPreference
   } = {}
 ): () => void {
-  const resolved = resolvePullRequestDeepLink(useAppStore.getState().repos, link, preference)
-  if (!resolved) {
+  const prefetch = resolvePullRequestPagePrefetch(link, preference)
+  if (!prefetch) {
     return () => {}
   }
-  const { repo, sourceContext } = resolved
-  const owner = operationOwner({ repoId: repo.id, repoPath: repo.path, sourceContext })
-  const repository = { host: 'github.com', owner: link.owner, repo: link.repo }
-  const key = prPageSnapshotKeyFor({ repository, number: link.number, ...owner })
   return scheduler.request(
-    key,
-    () =>
-      readPrPageDetailsOnce(key, () =>
-        lookupGitHubWorkItemDetailsForSource({
-          repoPath: repo.path,
-          repoId: repo.id,
-          sourceContext,
-          number: link.number,
-          type: 'pr',
-          ownerRepo: repository,
-          target: owner.target,
-          expectedGhAccount: owner.expectedGhAccount
-        })
-      ),
+    prefetch.key,
+    () => readPrPageDetailsOnce(prefetch.key, prefetch.load),
     priority
   )
 }

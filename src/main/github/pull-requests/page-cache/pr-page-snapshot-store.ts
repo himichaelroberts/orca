@@ -126,12 +126,22 @@ export class PrPageSnapshotStore {
 
   /** Drops aged-out entries, then the least recently used until within the entry and byte caps. */
   async prune(): Promise<void> {
-    let names: string[]
+    let all: string[]
     try {
-      names = (await readdir(this.directory)).filter((name) => name.endsWith('.json'))
+      all = await readdir(this.directory)
     } catch {
       return
     }
+    const now = this.now()
+    // A crash between write and rename leaves a temp file; clear it once clearly abandoned.
+    for (const name of all.filter((entry) => entry.endsWith('.tmp'))) {
+      const file = join(this.directory, name)
+      const info = await stat(file).catch(() => null)
+      if (info && now - info.mtimeMs > 60 * 60 * 1000) {
+        await rm(file, { force: true }).catch(() => undefined)
+      }
+    }
+    const names = all.filter((name) => name.endsWith('.json'))
     const entries: { file: string; usedAt: number; bytes: number }[] = []
     for (const name of names) {
       const file = join(this.directory, name)
@@ -144,7 +154,6 @@ export class PrPageSnapshotStore {
     }
     entries.sort((a, b) => b.usedAt - a.usedAt)
     let total = 0
-    const now = this.now()
     for (const [index, entry] of entries.entries()) {
       total += entry.bytes
       if (

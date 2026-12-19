@@ -26,7 +26,8 @@ export function createPrefetchScheduler({
   now = Date.now
 }: {
   concurrency: number
-  minIntervalMs: number
+  /** How soon the same key may be read again, by what asked for it. */
+  minIntervalMs: number | Record<PrefetchPriority, number>
   maxQueued: number
   canSpend?: () => boolean | Promise<boolean>
   /** True when a recent enough copy already exists, e.g. the page just read it. */
@@ -39,9 +40,10 @@ export function createPrefetchScheduler({
   let sequence = 0
   let pumping = false
 
-  const recentlyStarted = (key: string): boolean => {
+  const recentlyStarted = (key: string, priority: PrefetchPriority): boolean => {
     const at = startedAt.get(key)
-    return at !== undefined && now() - at < minIntervalMs
+    const interval = typeof minIntervalMs === 'number' ? minIntervalMs : minIntervalMs[priority]
+    return at !== undefined && now() - at < interval
   }
 
   const next = (): Job | undefined => {
@@ -74,7 +76,7 @@ export function createPrefetchScheduler({
           return
         }
         queued.delete(job.key)
-        if (isFresh(job.key) || recentlyStarted(job.key)) {
+        if (isFresh(job.key) || recentlyStarted(job.key, job.priority)) {
           continue
         }
         running.add(job.key)
@@ -94,7 +96,7 @@ export function createPrefetchScheduler({
 
   return {
     request: (key, run, priority = 'visible') => {
-      if (running.has(key) || isFresh(key) || recentlyStarted(key)) {
+      if (running.has(key) || isFresh(key) || recentlyStarted(key, priority)) {
         return () => {}
       }
       let job = queued.get(key)

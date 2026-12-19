@@ -2,7 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GitHubWorkItemDetails } from '../../../../../shared/github/work-items/work-item-types'
 import type { PrPageSnapshot } from '../../../../../shared/github/pull-requests/pr-page-snapshot'
-import { seedWorkItemDetailsFromSnapshot, workItemDetailsCache } from './work-item-details-cache'
+import {
+  invalidateWorkItemDetailsCacheByMatch,
+  seedWorkItemDetailsFromSnapshot,
+  workItemDetailsCache
+} from './work-item-details-cache'
 import { ensureWorkItemDetailsFetch } from './work-item-details-fetch-settle'
 import { isPrDetailsUnconfirmed } from './use-pr-details-freshness'
 import {
@@ -151,5 +155,15 @@ describe('PR page stale-while-revalidate', () => {
       false
     )
     expect(workItemDetailsCache.get(KEY)?.details).toBe(shown)
+  })
+
+  it('after a change to the PR, a just-prefetched copy is no longer trusted or joined', async () => {
+    const stale = vi.fn(() => new Promise<GitHubWorkItemDetails>(() => {}))
+    await readPrPageDetailsOnce(SNAPSHOT_KEY, async () => details('open', 'before-merge'))
+    void readPrPageDetailsOnce(SNAPSHOT_KEY, stale)
+    invalidateWorkItemDetailsCacheByMatch({ repoPath: '/src/api', type: 'pr', number: 7 })
+    expect(peekPrPageSnapshot(SNAPSHOT_KEY)?.source).toBe('disk')
+    const after = vi.fn(async () => details('merged', 'after-merge'))
+    expect((await readPrPageDetailsOnce(SNAPSHOT_KEY, after))?.item.state).toBe('merged')
   })
 })

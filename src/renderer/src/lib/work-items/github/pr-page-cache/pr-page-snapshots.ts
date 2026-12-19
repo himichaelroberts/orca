@@ -107,6 +107,22 @@ export function readPrPageDetailsOnce(
   return read
 }
 
+/** After a change to PR #number (a merge, a comment): no copy of it counts as fresh, and no read
+ *  that started before the change may be joined. Matching the number alone errs toward rereading. */
+export function invalidatePrPageSnapshots(number: number): void {
+  const suffix = `/${number}`
+  for (const [key, entry] of memory) {
+    if (key.endsWith(suffix)) {
+      memory.set(key, { ...entry, source: 'disk' })
+    }
+  }
+  for (const key of Array.from(sessionReads.keys())) {
+    if (key.endsWith(suffix)) {
+      sessionReads.delete(key)
+    }
+  }
+}
+
 export function isPrPageReadInFlight(key: string): boolean {
   return sessionReads.has(key)
 }

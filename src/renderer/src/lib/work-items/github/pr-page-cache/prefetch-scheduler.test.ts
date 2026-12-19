@@ -119,4 +119,25 @@ describe('PR page prefetch scheduler', () => {
     await flush()
     expect(runs).toEqual(['acme/api#2'])
   })
+
+  it('rereads a PR that stays on screen only after the visible interval, a hovered one sooner', async () => {
+    let now = 0
+    const runs: string[] = []
+    const scheduler = createPrefetchScheduler({
+      concurrency: 2,
+      minIntervalMs: { visible: 300_000, hover: 60_000 },
+      maxQueued: 10,
+      now: () => now
+    })
+    const run = async () => void runs.push('acme/api#1')
+    scheduler.request('acme/api#1', run)
+    await flush()
+    now = 120_000
+    scheduler.request('acme/api#1', run)
+    await flush()
+    expect(runs).toHaveLength(1)
+    scheduler.request('acme/api#1', run, 'hover')
+    await flush()
+    expect(runs).toHaveLength(2)
+  })
 })

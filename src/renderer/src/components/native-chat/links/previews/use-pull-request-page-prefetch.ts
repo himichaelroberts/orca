@@ -12,11 +12,13 @@ export function usePullRequestPagePrefetch(
   visible: boolean
 ): { onPointerEnter: () => void; onPointerLeave: () => void } {
   const chatRepo = useContext(NativeChatLinkPeekContext).githubRepo?.repo
-  const repos = useAppStore((state) => state.repos)
+  const reposReady = useAppStore((state) => state.repos.length > 0)
   // The chat's repo and host win ties, as they do when the link is clicked.
+  const preferredRepoId = chatRepo?.id
+  const preferredHostId = chatRepo ? getRepoExecutionHostId(chatRepo) : undefined
   const preference = useMemo<PullRequestLinkPreference>(
-    () => (chatRepo ? { repoId: chatRepo.id, hostId: getRepoExecutionHostId(chatRepo) } : {}),
-    [chatRepo]
+    () => ({ repoId: preferredRepoId, hostId: preferredHostId }),
+    [preferredRepoId, preferredHostId]
   )
   const owner = link?.owner
   const repo = link?.repo
@@ -25,12 +27,13 @@ export function usePullRequestPagePrefetch(
     () => (owner && repo && number ? { owner, repo, number, tab: 'conversation' as const } : null),
     [owner, repo, number]
   )
+  // Primitive deps only: a repo list or chat context that merely changes identity must not refetch.
   useEffect(() => {
-    if (!target || !visible || repos.length === 0) {
+    if (!target || !visible || !reposReady) {
       return
     }
     return requestPullRequestPagePrefetch(target, { preference })
-  }, [target, visible, preference, repos])
+  }, [target, visible, preference, reposReady])
   const hover = useRef<(() => void) | null>(null)
   useEffect(() => () => hover.current?.(), [])
   const onPointerEnter = useCallback(() => {
