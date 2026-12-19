@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<title>Sounder app icon · A1 · 64</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3a5a4a"/><stop offset="0.5" stop-color="#304c3f"/><stop offset="1" stop-color="#24392f"/>
+  </linearGradient><clipPath id="c"><rect x="3" y="3" width="58" height="58" rx="13"/></clipPath></defs>
+<rect x="3" y="3" width="58" height="58" rx="13" fill="url(#b)"/>
+<g clip-path="url(#c)"><g transform="translate(-3.5 -3.6) scale(0.071)">
+    <path d="M430 268 L 452 196 L 476 250 L 500 178 L 524 250 L 548 196 L 570 268 Z" fill="#f1e9df"/>
+    <path d="M500 250 C 466 250 446 258 430 268 L 300 150 C 284 246 296 330 330 384 C 268 440 236 506 246 560 C 262 640 330 700 380 744 C 392 812 438 852 500 852 C 562 852 608 812 620 744 C 670 700 738 640 754 560 C 764 506 732 440 670 384 C 704 330 716 246 700 150 L 570 268 C 554 258 534 250 500 250 Z" fill="#f1e9df"/>
+    
+    <ellipse cx="500" cy="748" rx="112" ry="78" fill="#855741"/>
+    <ellipse cx="462" cy="752" rx="20" ry="30" fill="#1c312c"/>
+    <ellipse cx="538" cy="752" rx="20" ry="30" fill="#1c312c"/>
+    <path d="M402 760 C 352 742 318 700 312 640 C 340 680 372 704 420 712 Z" fill="#fffdf9" stroke="#1c312c" stroke-width="22" stroke-linejoin="round"/>
+    <path d="M598 760 C 648 742 682 700 688 640 C 660 680 628 704 580 712 Z" fill="#fffdf9" stroke="#1c312c" stroke-width="22" stroke-linejoin="round"/>
+    <path d="M378 520 C 400 500 432 498 452 514 C 430 540 398 544 378 520 Z" fill="#1c312c"/>
+    <path d="M622 520 C 600 500 568 498 548 514 C 570 540 602 544 622 520 Z" fill="#1c312c"/></g></g>
+<rect x="3.75" y="3.75" width="56.5" height="56.5" rx="12.25" fill="none" stroke="#f1e9df" stroke-opacity="0.4" stroke-width="1.5"/>
+</svg>
