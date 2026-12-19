@@ -3233,6 +3233,27 @@
       "support": "Requires Chat mode, a managed account and a model verified on this host. Supports standard Claude families and Codex gpt-5.5 / gpt-5.2-codex. Unknown quota pools and remote execution routes are refused.",
       "add": "Add route",
       "save": "Save routes"
+    },
+    "edgeAutoHide": {
+      "keyword": {
+        "autoHide": "auto-hide",
+        "hide": "hide",
+        "pin": "pin",
+        "float": "float",
+        "rail": "rail"
+      },
+      "rail": {
+        "title": "Hide the app rail automatically",
+        "description": "The rail waits off the left edge and slides back out when the pointer rests there."
+      },
+      "left": {
+        "title": "Hide the left sidebar automatically",
+        "description": "The workspace list floats in over the page when the pointer rests on the left edge, or with ⌘B. Nothing resizes."
+      },
+      "right": {
+        "title": "Hide the right sidebar automatically",
+        "description": "The right panel floats in over the page when the pointer rests on the right edge, or with ⌘L. Nothing resizes."
+      }
     }
   },
   "menu": {
@@ -35104,6 +35125,30 @@
     "autoHide": {
       "keepOpen": "Keep sidebar open",
       "hide": "Hide sidebar automatically"
+    }
+  },
+  "cmdj": {
+    "edgeAutoHide": {
+      "verbs": {
+        "pin": "pin",
+        "unpin": "unpin",
+        "autoHide": "auto-hide",
+        "leftSidebar": "left sidebar",
+        "rightSidebar": "right sidebar",
+        "rail": "rail"
+      },
+      "left": {
+        "title": "Toggle Left Sidebar Auto-Hide",
+        "description": "Pin the workspace list, or let it float in from the left edge."
+      },
+      "right": {
+        "title": "Toggle Right Sidebar Auto-Hide",
+        "description": "Pin the right panel, or let it float in from the right edge."
+      },
+      "rail": {
+        "title": "Toggle App Rail Auto-Hide",
+        "description": "Pin the app rail, or let it slide in from the left edge."
+      }
     }
   }
 }

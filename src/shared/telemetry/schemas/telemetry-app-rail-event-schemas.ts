@@ -18,7 +18,21 @@ export const appRailAutoHideToggledSchema = lazyZodSchema(() =>
   z
     .object({
       auto_hide: z.boolean(),
-      source: z.enum(['hide_handle', 'customize_menu']),
+      source: z.enum(['hide_handle', 'customize_menu', 'settings', 'command_palette']),
+      window_width_bucket: widthBucketSchema,
+      screen_width_bucket: widthBucketSchema,
+      sample_rate: z.literal(0.2)
+    })
+    .strict()
+)
+
+// Fired only on an explicit pin or unpin of a sidebar, never on hover peeks; sampled with the rail's event.
+export const sidebarAutoHideToggledSchema = lazyZodSchema(() =>
+  z
+    .object({
+      side: z.enum(['left', 'right']),
+      auto_hide: z.boolean(),
+      source: z.enum(['pin_handle', 'settings', 'command_palette']),
       window_width_bucket: widthBucketSchema,
       screen_width_bucket: widthBucketSchema,
       sample_rate: z.literal(0.2)

@@ -14,6 +14,7 @@ import { useEdgeHoldOpen } from '@/components/edge-auto-hide/edge-hold-registry'
 import { useEdgeSummon } from '@/components/edge-auto-hide/use-edge-summon'
 import { useHoldWhilePressedInside } from '@/components/edge-auto-hide/use-hold-while-pressed-inside'
 import { EdgePinHandle } from '@/components/edge-auto-hide/EdgePinHandle'
+import { setEdgeAutoHide } from '@/components/edge-auto-hide/edge-auto-hide-toggle'
 import { useTranslate } from '@/i18n/use-translate'
 
 /** A sidebar covers far more of the page than the rail, so it waits for a firmer rest at the edge than the rail's 90 ms. */
@@ -148,9 +149,7 @@ export function LeftSidebarAutoHideFrame({
                 ? t('sidebar.autoHide.keepOpen', 'Keep sidebar open')
                 : t('sidebar.autoHide.hide', 'Hide sidebar automatically')
             }
-            onToggle={() => {
-              void useAppStore.getState().updateSettings({ leftSidebarAutoHide: !autoHide })
-            }}
+            onToggle={() => setEdgeAutoHide('left', !autoHide, 'pin_handle')}
           />
         ) : null}
       </div>

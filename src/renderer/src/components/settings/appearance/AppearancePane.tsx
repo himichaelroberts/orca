@@ -1,4 +1,5 @@
 import type React from 'react'
+import { getEdgeAutoHideEntries } from './appearance-edge-auto-hide-search'
 import { useLayoutEffect } from 'react'
 
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -146,6 +147,7 @@ export function AppearancePane({
     ...getLayoutEntries(),
     ...(tilingWindowModeEntry ? [tilingWindowModeEntry] : []),
     getLeftSidebarAppearanceEntry(),
+    ...getEdgeAutoHideEntries(),
     ...(worktreeCardStyleEntry ? [worktreeCardStyleEntry] : []),
     ...(workspaceCardLayoutEntry ? [workspaceCardLayoutEntry] : [])
   ]
