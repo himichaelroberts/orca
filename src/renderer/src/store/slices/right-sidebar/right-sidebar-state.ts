@@ -18,7 +18,12 @@ export function selectRightSidebarAutoHide(state: {
   return state.settings?.rightSidebarAutoHide === true
 }
 
-export type BotProjectTarget = { homeWorktreeId: string; rootKey: string }
+export type BotProjectTarget = {
+  homeWorktreeId: string
+  rootKey: string
+  /** The item it was opened from, so the tab can lead back to it. */
+  origin?: { itemUid: string; itemNumber: number }
+}
 
 export type RightSidebarState = {
   rightSidebarOpen: boolean
