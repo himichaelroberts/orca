@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store/index'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -8,6 +8,9 @@ import { githubRepoIdentityKey } from '../../../../../../shared/github/repositor
 import { NativeChatMarkdown } from '../../markdown/NativeChatMarkdown'
 import { NativeChatLinkPeekContext } from './native-chat-link-peek-context'
 import { NativeChatLinkClickContext } from '../actions/native-chat-link-click-context'
+import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
+import { NativeChatGitHubPeekBody } from './NativeChatGitHubLinkPeek'
+import { parseGitHubIssueOrPRLink } from '../../../../../../shared/github/repositories/links'
 
 const lookup = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/work-items/github/github-work-item-source-lookup', () => ({
@@ -47,10 +50,13 @@ function pr(number: number, title: string): GitHubWorkItem {
   }
 }
 
-function renderChat(content: string): HTMLElement {
+function renderChat(
+  content: string,
+  onLinkClick: CommentMarkdownLinkClickHandler = () => {}
+): HTMLElement {
   return render(
     // orca://pull links stay only where the chat can open links.
-    <NativeChatLinkClickContext value={() => {}}>
+    <NativeChatLinkClickContext value={onLinkClick}>
       <NativeChatLinkPeekContext value={peek}>
         <NativeChatMarkdown content={content} variant="document" />
       </NativeChatLinkPeekContext>
@@ -122,4 +128,73 @@ it("keeps the repo name when the title can't be read", async () => {
   await waitFor(() => expect(lookup).toHaveBeenCalled())
   await Promise.resolve()
   expect(container.querySelector('[data-native-chat-pr-chip]')?.textContent).toBe('PR #301acme/app')
+})
+
+it('opens the PR in Orca on a plain click, and hands modifier clicks the github.com URL', () => {
+  lookup.mockResolvedValue(null)
+  // As the chat's handler does: the anchor itself never navigates.
+  const onLinkClick = vi.fn<CommentMarkdownLinkClickHandler>((event) => event.preventDefault())
+  const container = renderChat(
+    [
+      'https://github.com/acme/app/pull/401 https://github.com/acme/app/pull/402/files',
+      '[#403](orca://pull/acme/app/403) [the fix](https://github.com/acme/app/pull/404)'
+    ].join('\n'),
+    onLinkClick
+  )
+  const anchors = [...container.querySelectorAll('a')]
+  const chip = (number: number): HTMLAnchorElement => {
+    const anchor = anchors.find((a) => a.textContent?.startsWith(`PR #${number}`))
+    if (!anchor) {
+      throw new Error(`Missing chip ${number}`)
+    }
+    return anchor
+  }
+  const hrefs = (): (string | undefined)[] => onLinkClick.mock.calls.map((call) => call[1])
+
+  fireEvent.click(chip(401))
+  fireEvent.click(chip(402))
+  fireEvent.click(chip(403))
+  expect(hrefs()).toEqual([
+    'orca://pull/acme/app/401',
+    'orca://pull/acme/app/402/files',
+    'orca://pull/acme/app/403'
+  ])
+
+  onLinkClick.mockClear()
+  fireEvent.click(chip(401), { shiftKey: true })
+  fireEvent.click(chip(403), { shiftKey: true })
+  fireEvent.click(chip(402), { metaKey: true })
+  fireEvent.click(chip(403), { ctrlKey: true })
+  expect(hrefs()).toEqual([
+    'https://github.com/acme/app/pull/401',
+    'https://github.com/acme/app/pull/403',
+    'https://github.com/acme/app/pull/402/files',
+    'https://github.com/acme/app/pull/403'
+  ])
+
+  // A labelled PR link is not a chip: its click is the link as written.
+  onLinkClick.mockClear()
+  const labelled = anchors.find((a) => a.textContent === 'the fix')
+  fireEvent.click(labelled!)
+  expect(hrefs()).toEqual(['https://github.com/acme/app/pull/404'])
+})
+
+it("shows a PR's details in its hover card, with no Open in Orca button", async () => {
+  lookup.mockResolvedValue({ ...pr(501, 'Speed up the build'), author: 'octocat' })
+  const link = parseGitHubIssueOrPRLink('https://github.com/acme/app/pull/501')
+  if (!link) {
+    throw new Error('Unparsed PR link')
+  }
+  render(
+    <NativeChatLinkClickContext value={() => {}}>
+      <NativeChatLinkPeekContext value={peek}>
+        <NativeChatGitHubPeekBody source={{ kind: 'repo', repo }} link={link} />
+      </NativeChatLinkPeekContext>
+    </NativeChatLinkClickContext>
+  )
+  await screen.findByText('Speed up the build')
+  expect(screen.getByText('acme/app')).toBeTruthy()
+  expect(screen.getByText('#501')).toBeTruthy()
+  expect(screen.getByText('octocat')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Open in Orca' })).toBeNull()
 })

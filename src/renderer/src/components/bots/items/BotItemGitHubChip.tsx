@@ -13,6 +13,8 @@ import {
   useGitHubLinkPeekFallback
 } from './bot-item-github-peek-content'
 import { useBotItemLivePr } from './use-bot-item-live-pr'
+import { useNativeChatLinkClick } from '@/components/native-chat/links/actions/native-chat-link-click-context'
+import { pullRequestPlainClickDeepLink } from '@/components/native-chat/links/actions/native-chat-pull-request-row-link'
 
 /** A PR or issue chip: the GitHub card a chat's link shows when Orca can look the item up, opening
  *  below the chip so a second line's card leaves the first line in view; the tooltip otherwise. */
@@ -26,6 +28,7 @@ export function BotItemGitHubChip({
   const row = useBotItemLivePr(hostRow, visible)
   const t = useTranslate()
   const openWeb = useOpenWeb()
+  const onLinkClick = useNativeChatLinkClick()
   const card = hasGitHubLinkPeek(useContext(NativeChatLinkPeekContext), row.url)
   const tip = [
     row.state
@@ -52,7 +55,16 @@ export function BotItemGitHubChip({
       suffix={row.title ? `#${row.number}` : null}
       tip={tip}
       tooltip={!card}
-      onClick={(event) => openWeb(row.url, event)}
+      onClick={(event) => {
+        // A PR opens in Orca on a plain click; modifier clicks keep the web link's routing.
+        const pullRequest =
+          onLinkClick && row.type === 'pr' ? pullRequestPlainClickDeepLink(event, row.url) : null
+        if (pullRequest) {
+          onLinkClick?.(event, pullRequest)
+        } else {
+          openWeb(row.url, event)
+        }
+      }}
     />
   )
   return card ? (

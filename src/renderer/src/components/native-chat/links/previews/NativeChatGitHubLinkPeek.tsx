@@ -39,39 +39,8 @@ import { useNativeChatHoverPreview } from './use-native-chat-hover-preview'
 import { LinkPeekRetryContext } from './link-peek-retry-context'
 import { createGitHubPreviewRouteStore } from './native-chat-github-route-store'
 import { loadBackgroundGitHubPreview } from './github-background-preview-admission'
-import { useNativeChatLinkClick } from '../actions/native-chat-link-click-context'
-import {
-  formatPullRequestDeepLink,
-  pullRequestDeepLinkFromGitHubUrl
-} from '../../../../../../shared/github/pull-request-deep-link'
 
 const subscribeNothing = (): (() => void) => () => {}
-
-/** The card's own way to Orca's PR page, on the link's own tab, through the chat's link handler as
- *  the menu's row goes. */
-function OpenPullRequestInOrca({ href }: { href: string | undefined }): ReactNode {
-  const t = useTranslate()
-  const onLinkClick = useNativeChatLinkClick()
-  const deepLink = href ? pullRequestDeepLinkFromGitHubUrl(href) : null
-  if (!deepLink || !onLinkClick) {
-    return null
-  }
-  return (
-    <div className="flex justify-end">
-      <Button
-        variant="outline"
-        size="xs"
-        onClick={(event) => {
-          // React bubbles out of the card's portal; the link's outer card must not activate.
-          event.stopPropagation()
-          onLinkClick(event, formatPullRequestDeepLink(deepLink))
-        }}
-      >
-        {t('pullRequestLink.openInOrca', 'Open in Orca')}
-      </Button>
-    </div>
-  )
-}
 
 const readNoRepo = (): null => null
 
@@ -205,14 +174,11 @@ export function useGitHubLinkPeekPrState(
 export function NativeChatGitHubPeekBody({
   source,
   link,
-  href,
   otherRepoFallback,
   failedFallback
 }: {
   source: GitHubPeekSource
   link: GitHubIssueOrPRLink
-  /** The link as written, whose PR tab the card's Open in Orca keeps. */
-  href?: string
   /** Shown above the failure line when the lookup fails, in place of `otherRepoFallback`: what the
    *  caller still knows for sure (its title), never a state the failure leaves unconfirmed. */
   failedFallback?: ReactNode
@@ -227,7 +193,6 @@ export function NativeChatGitHubPeekBody({
       key={lookup.key}
       lookup={lookup}
       link={link}
-      href={href}
       otherRepoFallback={otherRepoFallback}
       failedFallback={failedFallback}
     />
@@ -237,13 +202,11 @@ export function NativeChatGitHubPeekBody({
 function GitHubPeekContent({
   lookup,
   link,
-  href,
   otherRepoFallback,
   failedFallback
 }: {
   lookup: PeekLookup
   link: GitHubIssueOrPRLink
-  href: string | undefined
   otherRepoFallback?: ReactNode
   failedFallback?: ReactNode
 }): ReactNode {
@@ -276,12 +239,7 @@ function GitHubPeekContent({
   useEffect(() => () => reportRetry('ready', false), [])
   const failed = (state.status === 'failed' || pendingRetry) && failedFallback !== undefined
   if (otherRepoFallback && state.status !== 'ready' && !failed) {
-    return (
-      <div className="flex flex-col gap-1.5">
-        {otherRepoFallback}
-        <OpenPullRequestInOrca href={href} />
-      </div>
-    )
+    return <div className="flex flex-col gap-1.5">{otherRepoFallback}</div>
   }
   const unavailable = (
     <div className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -360,7 +318,6 @@ function GitHubPeekContent({
       ) : (
         unavailable
       )}
-      <OpenPullRequestInOrca href={href} />
     </div>
   )
 }
