@@ -144,6 +144,7 @@ export async function settleWorkItemDetailsFetch(
     pending: undefined,
     error: undefined,
     rereadOwed: undefined,
+    unverified: undefined,
     fetchedAt: Date.now()
   })
   args.onAccepted?.(result)
@@ -188,7 +189,8 @@ export function startWorkItemDetailsFetch(
     details: previous?.details ?? null,
     fetchedAt: previous?.fetchedAt ?? 0,
     pending: inflight,
-    error: previous?.error
+    error: previous?.error,
+    unverified: previous?.unverified
   })
   const settled = settleWorkItemDetailsFetch({ ...options, detailsCacheKey: key, inflight })
   return {

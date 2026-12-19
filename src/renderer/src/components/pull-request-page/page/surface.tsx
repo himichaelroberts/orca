@@ -99,7 +99,8 @@ function PullRequestPageItem({
     displayWorkItem,
     pendingViewedPaths,
     invalidateCurrentDetailsCache,
-    handlePRFileViewedChange
+    handlePRFileViewedChange,
+    freshness
   } = useGitHubWorkItemDetails({
     workItem,
     repoPath,
@@ -262,7 +263,9 @@ function PullRequestPageItem({
   const [submitReviewOpen, setSubmitReviewOpen] = useState(false)
   // Why: pin the head first loaded so a background refetch can't silently move the review to unseen commits; only Reload re-pins.
   const [reviewPin, setReviewPin] = useState<{ sha?: string; repin: boolean }>({ repin: true })
-  const liveHeadSha = details?.headSha
+  // A saved copy's head may be days old, so the pin waits for GitHub to confirm it.
+  const liveHeadSha =
+    freshness?.state === 'refreshing' || freshness?.state === 'stale' ? undefined : details?.headSha
   if (reviewPin.repin && liveHeadSha && liveHeadSha !== reviewPin.sha) {
     setReviewPin({ sha: liveHeadSha, repin: false })
   }
@@ -382,6 +385,8 @@ function PullRequestPageItem({
                     setFixChecksRequested(true)
                     setTab('checks')
                   }}
+                  freshness={freshness}
+                  onRetryFreshness={invalidateCurrentDetailsCache}
                 />
               ) : null
             }

@@ -94,6 +94,7 @@ import type {
   WorkspacePortsApi
 } from './api/workspaces/workspace-port-api'
 import type { LinkPreviewApi } from './api/link-preview/link-preview-api'
+import type { PrPageSnapshotApi } from './api/pr-page-snapshot/pr-page-snapshot-api'
 import type { WorkspaceSessionApi } from './api/workspaces/workspace-session-api'
 import type {
   FolderWorkspacesApi,
@@ -119,6 +120,8 @@ export type PreloadApi = {
   workspaceSpace: WorkspaceSpaceApi
   workspacePorts: WorkspacePortsApi
   linkPreview: LinkPreviewApi
+  /** Desktop only; the web client has no disk cache. */
+  prPageSnapshots?: PrPageSnapshotApi
   pty: PtyApi
   feedback: FeedbackApi
   crashReports: CrashReportsApi

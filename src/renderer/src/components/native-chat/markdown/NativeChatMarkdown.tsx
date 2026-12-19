@@ -42,7 +42,8 @@ import { createNativeChatItemLinkExtension } from './native-chat-markdown-item-l
 import { NativeChatLinkPeek } from '../links/previews/NativeChatLinkPeek'
 import {
   NativeChatPullRequestChip,
-  NativeChatPullRequestChipLoadContext
+  NativeChatPullRequestChipLoadContext,
+  NativeChatPullRequestLinkPrefetch
 } from '../links/previews/NativeChatPullRequestChip'
 import {
   isPullRequestChipLabel,
@@ -60,7 +61,11 @@ import type { SlackPeople } from '../../../../../shared/connectors/slack-message
 import { NativeChatLinkPeekContext } from '../links/previews/native-chat-link-peek-context'
 import { useNativeChatLinkClick } from '../links/actions/native-chat-link-click-context'
 import { nativeChatPullRequestChipLinkClick } from '../links/actions/native-chat-pull-request-row-link'
-import type { ElementContent } from 'hast'
+import {
+  containsImage,
+  plainLinkText,
+  type MarkdownElementProps
+} from './native-chat-markdown-link-content'
 import './native-chat-markdown.css'
 
 /** Existing words stay opaque when a reply first starts growing. */
@@ -148,28 +153,6 @@ function withFileDestinations(
     },
     components: { ...visualExtension?.components, ...mentions?.components, ...items.components }
   }
-}
-
-type MarkdownElementProps = { node?: { tagName: string }; children?: ReactNode }
-
-/** The link's words, or null when it holds anything but text (an image, code, emphasis). */
-function plainLinkText(node: { children: readonly ElementContent[] } | undefined): string | null {
-  let text = ''
-  for (const child of node?.children ?? []) {
-    if (child.type !== 'text') {
-      return null
-    }
-    text += child.value
-  }
-  return text
-}
-
-function containsImage(children: ReactNode): boolean {
-  return Children.toArray(children).some(
-    (child) =>
-      isValidElement<MarkdownElementProps>(child) &&
-      (child.props.node?.tagName === 'img' || containsImage(child.props.children))
-  )
 }
 
 // The chat's own text blocks: list items take the paragraphs' line height (the shared comment
@@ -298,6 +281,13 @@ function createNativeChatImageExtension(
             <NativeChatPullRequestChip link={pullRequest} githubUrl={githubUrl} />,
             githubUrl,
             ChipAnchor
+          )
+        }
+        if (pullRequest && !containsImage(props.children)) {
+          return renderAnchor(
+            <NativeChatPullRequestLinkPrefetch link={pullRequest}>
+              {props.children}
+            </NativeChatPullRequestLinkPrefetch>
           )
         }
         if (!renderImages) {

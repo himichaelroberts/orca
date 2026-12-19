@@ -12,6 +12,7 @@ import type {
 } from '../../../../../shared/github/work-items/work-item-types'
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
 import { onGitHubWorkItemDetailsCacheMutation } from '@/lib/work-items/github/github-work-item-details-cache-events'
+import { invalidatePrPageSnapshots } from '@/lib/work-items/github/pr-page-cache/pr-page-snapshots'
 
 // Bound cached details for instant reopen; refresh stale entries on open. See docs/gh-work-item-drawer-cache.md.
 export const WORK_ITEM_DETAILS_CACHE_MAX = 50
@@ -24,6 +25,8 @@ export type WorkItemDetailsCacheEntry = {
   error?: string
   // Why: invalidation keeps the shown details but owes one fresh read; the read's start clears it.
   rereadOwed?: true
+  // Why: shown from a saved snapshot and not yet confirmed by a read this session; merge waits on it.
+  unverified?: true
   viewed?: { requests: Map<string, object>; paths: ReadonlySet<string> }
 }
 export const optimisticWorkItemComments = new Map<string, PRComment[]>()
@@ -92,7 +95,32 @@ export function touchWorkItemDetailsCache(key: string, entry: WorkItemDetailsCac
   notifyWorkItemDetailsCache()
 }
 
+/** Paints a saved PR snapshot into an entry that has nothing yet; a pending read stays and replaces it.
+ *  Only a copy read moments ago this session counts as fresh; anything else owes a read and stays unverified. */
+export function seedWorkItemDetailsFromSnapshot(
+  key: string,
+  snapshot: { details: GitHubWorkItemDetails; fetchedAt: number },
+  fresh: boolean
+): boolean {
+  const prev = workItemDetailsCache.get(key)
+  if (prev?.details) {
+    return false
+  }
+  touchWorkItemDetailsCache(key, {
+    ...prev,
+    details: snapshot.details,
+    fetchedAt: snapshot.fetchedAt,
+    error: undefined,
+    ...(fresh ? {} : { rereadOwed: true as const, unverified: true as const })
+  })
+  return true
+}
+
 export function invalidateWorkItemDetailsCacheForKey(key: string): void {
+  const [type, number] = key.split('\0').slice(-2)
+  if (type === 'pr') {
+    invalidatePrPageSnapshots(Number(number))
+  }
   const existed = markWorkItemDetailsRereadOwed(key)
   if (existed) {
     notifyWorkItemDetailsCache()
@@ -111,6 +139,7 @@ function markWorkItemDetailsRereadOwed(key: string): boolean {
       details: prev.details,
       fetchedAt: prev.fetchedAt,
       rereadOwed: true,
+      unverified: prev.unverified,
       viewed: prev.viewed
     })
   } else {
@@ -129,6 +158,9 @@ export function invalidateWorkItemDetailsCacheByMatch(args: {
   if (!args.repoId && !args.repoPath) {
     // Why: an empty path would otherwise match every runtime-only entry of that type/number across repos.
     return
+  }
+  if (args.type === 'pr') {
+    invalidatePrPageSnapshots(args.number)
   }
   const suffix = `\0${args.type}\0${args.number}`
   let removed = false
