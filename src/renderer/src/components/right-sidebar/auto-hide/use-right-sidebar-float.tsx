@@ -6,6 +6,7 @@ import { EDGE_SLIDE_MS, useEdgeAutoHide } from '@/components/edge-auto-hide/use-
 import { useEdgeSummon } from '@/components/edge-auto-hide/use-edge-summon'
 import { useHoldWhilePressedInside } from '@/components/edge-auto-hide/use-hold-while-pressed-inside'
 import { EdgePinHandle } from '@/components/edge-auto-hide/EdgePinHandle'
+import { edgeSlideMs, setEdgeAutoHide } from '@/components/edge-auto-hide/edge-auto-hide-toggle'
 import { useTranslate } from '@/i18n/use-translate'
 
 /** A side panel covers far more of the page than the rail, so it waits for a firmer rest at the edge. */
@@ -57,7 +58,7 @@ export function useRightSidebarFloat({ activityBarWidth }: { activityBarWidth: n
     }
     const timer = window.setTimeout(
       () => useAppStore.setState({ rightSidebarOpen: false }),
-      EDGE_SLIDE_MS
+      edgeSlideMs(EDGE_SLIDE_MS)
     )
     return () => window.clearTimeout(timer)
   }, [floating, peeking])
@@ -139,9 +140,7 @@ export function useRightSidebarFloat({ activityBarWidth }: { activityBarWidth: n
           ? t('rightSidebar.autoHide.keepOpen', 'Keep sidebar open')
           : t('rightSidebar.autoHide.hide', 'Hide sidebar automatically')
       }
-      onToggle={() => {
-        void useAppStore.getState().updateSettings({ rightSidebarAutoHide: !floating })
-      }}
+      onToggle={() => setEdgeAutoHide('right', !floating, 'pin_handle')}
     />
   )
 

@@ -26,12 +26,36 @@ export function appRailWidthBucket(width: number): AppRailWidthBucket {
   return width < 2560 ? '1920_2559' : 'gte_2560'
 }
 
+export type SidebarAutoHideSource = EventProps<'sidebar_auto_hide_toggled'>['source']
+
+function sampled(): boolean {
+  sampledIn ??= Math.random() < SAMPLE_RATE
+  return sampledIn
+}
+
+export function trackSidebarAutoHideToggled(
+  side: 'left' | 'right',
+  autoHide: boolean,
+  source: SidebarAutoHideSource
+): void {
+  if (!sampled()) {
+    return
+  }
+  track('sidebar_auto_hide_toggled', {
+    side,
+    auto_hide: autoHide,
+    source,
+    window_width_bucket: appRailWidthBucket(window.innerWidth),
+    screen_width_bucket: appRailWidthBucket(window.screen.width),
+    sample_rate: SAMPLE_RATE
+  })
+}
+
 export function trackAppRailAutoHideToggled(
   autoHide: boolean,
   source: AppRailAutoHideSource
 ): void {
-  sampledIn ??= Math.random() < SAMPLE_RATE
-  if (!sampledIn) {
+  if (!sampled()) {
     return
   }
   track('app_rail_auto_hide_toggled', {
