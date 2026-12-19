@@ -2,6 +2,9 @@ import React, { useEffect, useMemo } from 'react'
 import { ChevronDown, GitBranch } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
+import { WorktreeOpenInPlaceContext } from '@/components/sidebar/workspace-card/controller/worktree-open-in-place'
+import { botWorktreeOpenInPlace } from './project/bot-project-open'
+import { BotSidebarProjectSections } from './project/BotSidebarProjectSections'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
@@ -141,6 +144,8 @@ export function BotSidebarEntry({
       toggleCollapsedGroup(groupKey)
     }
   }, [activeLineId, groupKey, listedOnlyHere, toggleCollapsedGroup])
+  // A click on any worktree row under the bot shows it in place; only its menu opens the terminal.
+  const openInPlace = useMemo(() => botWorktreeOpenInPlace(bot), [bot])
   return (
     <BotSidebarDragFrame id={botSidebarEntryKey(bot)} drag={frameDrag}>
       <BotRow
@@ -177,15 +182,18 @@ export function BotSidebarEntry({
               : BOT_WORKSPACE_LINE_INDENT
           }}
         >
-          <BotSidebarList
-            bot={bot}
-            workspaces={workspaces}
-            allWorkspaces={ordered}
-            lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-            activeLine={activeLine}
-            onFoldBot={() => toggleCollapsedGroup(groupKey)}
-            onOpen={onOpen}
-          />
+          <WorktreeOpenInPlaceContext.Provider value={openInPlace}>
+            <BotSidebarList
+              bot={bot}
+              workspaces={workspaces}
+              allWorkspaces={ordered}
+              lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
+              activeLine={activeLine}
+              onFoldBot={() => toggleCollapsedGroup(groupKey)}
+              onOpen={onOpen}
+            />
+            <BotSidebarProjectSections bot={bot} onOpen={onOpen} />
+          </WorktreeOpenInPlaceContext.Provider>
         </div>
       )}
     </BotSidebarDragFrame>

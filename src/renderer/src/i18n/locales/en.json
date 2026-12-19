@@ -342,6 +342,9 @@
     "autoHide": {
       "keepOpen": "Keep sidebar open",
       "hide": "Hide sidebar automatically"
+    },
+    "worktreeMenu": {
+      "openTerminal": "Open terminal"
     }
   },
   "app": {
@@ -34327,6 +34330,17 @@
         "label": "Show project root: {{name}}"
       },
       "tab": "Project"
+    },
+    "sidebar": {
+      "projects": "Projects",
+      "worktrees": "Worktrees",
+      "worktreesLive": "{{count}} live",
+      "mainCheckout": "main",
+      "folder": "folder",
+      "notHere": "not here",
+      "openRootTab": "{{tab}}: {{name}}",
+      "removedItem": "Item #{{number}}",
+      "removedPr": "removed · #{{number}}"
     }
   },
   "plugins": {

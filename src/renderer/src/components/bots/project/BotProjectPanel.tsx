@@ -53,11 +53,11 @@ function BotProject({
   onVaultSearchFocusHandled
 }: BotProjectPanelProps & { bot: Bot; homeWorktreeId: string }): React.JSX.Element {
   const t = useTranslate()
-  const roots = useBotProjectRoots(bot, homeWorktreeId)
   // Kept for this home only, so leaving the bot's page shows its home again.
   const pinned = useAppStore((s) =>
     s.botProjectTarget?.homeWorktreeId === homeWorktreeId ? s.botProjectTarget : null
   )
+  const roots = useBotProjectRoots(bot, homeWorktreeId, pinned?.rootKey ?? null)
   const setTarget = useAppStore((s) => s.setBotProjectTarget)
   const setRightSidebarTab = useAppStore((s) => s.setRightSidebarTab)
   const selected = pinned ? (roots.find((root) => root.key === pinned.rootKey) ?? null) : roots[0]!

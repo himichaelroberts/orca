@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveBotProjectRoots } from './bot-project-roots'
+import { botRemovedWorkerRows, resolveBotProjectRoots } from './bot-project-roots'
 
 const repos = [
   { id: 'api', displayName: 'acme-api', kind: 'git' as const },
@@ -67,6 +67,63 @@ describe('resolveBotProjectRoots', () => {
     expect(result.map((root) => [root.repoId, root.worktreeId])).toEqual([
       [null, 'folder:home'],
       ['far', null]
+    ])
+  })
+})
+
+describe('botRemovedWorkerRows', () => {
+  const pr = (
+    worktreeId: string,
+    state: 'open' | 'draft' | 'merged' | 'closed',
+    number: number
+  ) => ({
+    shown: true as const,
+    ref: `acme/api#${number}`,
+    number,
+    url: `https://github.com/acme/api/pull/${number}`,
+    state,
+    checks: null,
+    review: null,
+    checkedAt: null,
+    worktreeId
+  })
+  const dispatch = (p: ReturnType<typeof pr>) => ({
+    kind: 'dispatch' as const,
+    ref: `d-${p.number}`,
+    latest: null,
+    title: null,
+    state: 'completed' as const,
+    host: null,
+    startedAt: null,
+    settledAt: null,
+    report: null,
+    pr: p
+  })
+
+  it('keeps a gone worker until its PR merges or closes, once per worktree', () => {
+    const items = [
+      {
+        number: 204,
+        links: [dispatch(pr('wt-gone', 'open', 801)), dispatch(pr('wt-live', 'open', 802))]
+      },
+      {
+        number: 205,
+        links: [dispatch(pr('wt-merged', 'merged', 803)), dispatch(pr('wt-gone', 'open', 801))]
+      },
+      {
+        number: 206,
+        links: [dispatch(pr('wt-closed', 'closed', 804)), dispatch(pr('wt-draft', 'draft', 805))]
+      }
+    ]
+    expect(
+      botRemovedWorkerRows(items, new Set(['wt-live'])).map((row) => [
+        row.worktreeId,
+        row.itemNumber,
+        row.pr.number
+      ])
+    ).toEqual([
+      ['wt-gone', 204, 801],
+      ['wt-draft', 206, 805]
     ])
   })
 })
