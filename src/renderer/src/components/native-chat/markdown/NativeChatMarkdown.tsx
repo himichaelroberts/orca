@@ -42,7 +42,8 @@ import { createNativeChatItemLinkExtension } from './native-chat-markdown-item-l
 import { NativeChatLinkPeek } from '../links/previews/NativeChatLinkPeek'
 import {
   NativeChatPullRequestChip,
-  NativeChatPullRequestChipLoadContext
+  NativeChatPullRequestChipLoadContext,
+  NativeChatPullRequestLinkPrefetch
 } from '../links/previews/NativeChatPullRequestChip'
 import {
   isPullRequestChipLabel,
@@ -298,6 +299,13 @@ function createNativeChatImageExtension(
             <NativeChatPullRequestChip link={pullRequest} githubUrl={githubUrl} />,
             githubUrl,
             ChipAnchor
+          )
+        }
+        if (pullRequest && !containsImage(props.children)) {
+          return renderAnchor(
+            <NativeChatPullRequestLinkPrefetch link={pullRequest}>
+              {props.children}
+            </NativeChatPullRequestLinkPrefetch>
           )
         }
         if (!renderImages) {

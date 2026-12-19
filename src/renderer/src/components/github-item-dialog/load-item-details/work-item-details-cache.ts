@@ -24,6 +24,8 @@ export type WorkItemDetailsCacheEntry = {
   error?: string
   // Why: invalidation keeps the shown details but owes one fresh read; the read's start clears it.
   rereadOwed?: true
+  // Why: shown from a saved snapshot and not yet confirmed by a read this session; merge waits on it.
+  unverified?: true
   viewed?: { requests: Map<string, object>; paths: ReadonlySet<string> }
 }
 export const optimisticWorkItemComments = new Map<string, PRComment[]>()
@@ -92,6 +94,27 @@ export function touchWorkItemDetailsCache(key: string, entry: WorkItemDetailsCac
   notifyWorkItemDetailsCache()
 }
 
+/** Paints a saved PR snapshot into an entry that has nothing yet; a pending read stays and replaces it.
+ *  Only a copy read moments ago this session counts as fresh; anything else owes a read and stays unverified. */
+export function seedWorkItemDetailsFromSnapshot(
+  key: string,
+  snapshot: { details: GitHubWorkItemDetails; fetchedAt: number },
+  fresh: boolean
+): boolean {
+  const prev = workItemDetailsCache.get(key)
+  if (prev?.details) {
+    return false
+  }
+  touchWorkItemDetailsCache(key, {
+    ...prev,
+    details: snapshot.details,
+    fetchedAt: snapshot.fetchedAt,
+    error: undefined,
+    ...(fresh ? {} : { rereadOwed: true as const, unverified: true as const })
+  })
+  return true
+}
+
 export function invalidateWorkItemDetailsCacheForKey(key: string): void {
   const existed = markWorkItemDetailsRereadOwed(key)
   if (existed) {
@@ -111,6 +134,7 @@ function markWorkItemDetailsRereadOwed(key: string): boolean {
       details: prev.details,
       fetchedAt: prev.fetchedAt,
       rereadOwed: true,
+      unverified: prev.unverified,
       viewed: prev.viewed
     })
   } else {

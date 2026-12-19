@@ -1,6 +1,7 @@
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { GhAccountBinding } from '../../../../../shared/github/accounts/account-binding'
 import { toast } from 'sonner'
+import { useCallback } from 'react'
 import { setPRFileViewedForRepo } from '@/components/github/github-work-item-comment-mutations'
 import { resolvePullRequestRepo } from '@/components/github/github-work-item-identity'
 import { translate } from '@/i18n/i18n'
@@ -141,4 +142,53 @@ export async function syncPRFileViewedState(args: {
   } finally {
     claim.finish()
   }
+}
+
+type PRFileViewedContext = Omit<Parameters<typeof syncPRFileViewedState>[0], 'path' | 'viewed'>
+
+/** The page's file-viewed toggle, bound to the PR it shows. */
+export function usePRFileViewedChange(
+  context: PRFileViewedContext
+): (path: string, viewed: boolean) => Promise<boolean> {
+  const {
+    canUseDetailsRepoContext,
+    pullRequestId,
+    workItem,
+    effectiveRepoId,
+    detailsCacheKey,
+    repoPath,
+    sourceContext,
+    projectOrigin,
+    expectedGhAccount,
+    target
+  } = context
+  return useCallback(
+    (path, viewed) =>
+      syncPRFileViewedState({
+        canUseDetailsRepoContext,
+        pullRequestId,
+        workItem,
+        effectiveRepoId,
+        detailsCacheKey,
+        repoPath,
+        sourceContext,
+        projectOrigin,
+        expectedGhAccount,
+        target,
+        path,
+        viewed
+      }),
+    [
+      canUseDetailsRepoContext,
+      pullRequestId,
+      workItem,
+      effectiveRepoId,
+      detailsCacheKey,
+      repoPath,
+      sourceContext,
+      projectOrigin,
+      expectedGhAccount,
+      target
+    ]
+  )
 }

@@ -10,6 +10,7 @@ import type {
 import { touchWorkItemDetailsCache, workItemDetailsCache } from './work-item-details-cache'
 import { useGitHubWorkItemDetails } from './use-github-work-item-details'
 import type * as FetchSettle from './work-item-details-fetch-settle'
+import { resetPrPageSnapshotsForTest } from '@/lib/work-items/github/pr-page-cache/pr-page-snapshots'
 
 const loadDetails = vi.hoisted(() => vi.fn<() => Promise<GitHubWorkItemDetails | null>>())
 
@@ -87,6 +88,7 @@ async function mount(): Promise<void> {
 beforeEach(() => {
   commits = []
   workItemDetailsCache.clear()
+  resetPrPageSnapshotsForTest()
   loadDetails.mockReset()
   container = document.createElement('div')
   document.body.appendChild(container)

@@ -34,7 +34,10 @@ import {
   ensureWorkItemDetailsFetch,
   getAcceptedWorkItemDetails
 } from './work-item-details-fetch-settle'
-import { syncPRFileViewedState } from './pr-file-viewed-change'
+import { usePRFileViewedChange } from './pr-file-viewed-change'
+import { readPrPageDetailsOnce } from '@/lib/work-items/github/pr-page-cache/pr-page-snapshots'
+import { usePrPageSnapshotSeed } from './use-pr-page-snapshot-seed'
+import { usePrDetailsFreshness } from './use-pr-details-freshness'
 
 export function useGitHubWorkItemDetails({
   workItem,
@@ -151,6 +154,14 @@ export function useGitHubWorkItemDetails({
     (!cachedEntry || !!cachedEntry.rereadOwed)
   const detailsPending = !details && !error && (loading || detailsReadOwed)
 
+  const snapshotKey = usePrPageSnapshotSeed({
+    isPullRequest: workItem?.type === 'pr',
+    resource,
+    canUseDetailsRepoContext,
+    operationTarget,
+    expectedGhAccount,
+    detailsCacheKey
+  })
   // Invalidation keeps shown details without changing fetch dependencies; a tick starts the one owed read.
   const [refetchTick, setRefetchTick] = useState(0)
   useEffect(() => {
@@ -170,22 +181,26 @@ export function useGitHubWorkItemDetails({
     if (invalidOpenedItem) {
       return
     }
+    const load = () =>
+      loadOrdinaryWorkItemDetails(
+        {
+          repoPath: repoPath ?? '',
+          repoId: effectiveRepoId,
+          sourceContext,
+          ownerRepo: resource?.repository,
+          target: operationTarget,
+          expectedGhAccount,
+          item: workItem
+        },
+        cache,
+        binding
+      )
+    // A first read joins a prefetch already under way; a reread after a change never does.
+    const entry = workItemDetailsCache.get(detailsCacheKey)
+    const join = !entry?.rereadOwed || !!entry.unverified
     ensureWorkItemDetailsFetch(
       detailsCacheKey,
-      () =>
-        loadOrdinaryWorkItemDetails(
-          {
-            repoPath: repoPath ?? '',
-            repoId: effectiveRepoId,
-            sourceContext,
-            ownerRepo: resource?.repository,
-            target: operationTarget,
-            expectedGhAccount,
-            item: workItem
-          },
-          cache,
-          binding
-        ),
+      snapshotKey ? () => readPrPageDetailsOnce(snapshotKey, load, { join }) : load,
       { target: resource, isCurrent: () => !binding || cache.current(binding) }
     )
   }, [
@@ -202,7 +217,8 @@ export function useGitHubWorkItemDetails({
     invalidOpenedItem,
     refetchTick,
     binding,
-    cache
+    cache,
+    snapshotKey
   ])
 
   const addressedWorkItem = useMemo(
@@ -271,38 +287,21 @@ export function useGitHubWorkItemDetails({
     sourceContext
   })
 
-  const handlePRFileViewedChange = useCallback(
-    async (path: string, viewed: boolean): Promise<boolean> => {
-      return syncPRFileViewedState({
-        canUseDetailsRepoContext,
-        pullRequestId: details?.pullRequestId,
-        workItem: displayWorkItem,
-        effectiveRepoId,
-        detailsCacheKey,
-        repoPath,
-        sourceContext,
-        projectOrigin,
-        expectedGhAccount,
-        target: operationTarget,
-        path,
-        viewed
-      })
-    },
-    [
-      canUseDetailsRepoContext,
-      details?.pullRequestId,
-      detailsCacheKey,
-      projectOrigin,
-      operationTarget,
-      expectedGhAccount,
-      repoPath,
-      sourceContext,
-      displayWorkItem,
-      effectiveRepoId
-    ]
-  )
+  const handlePRFileViewedChange = usePRFileViewedChange({
+    canUseDetailsRepoContext,
+    pullRequestId: details?.pullRequestId,
+    workItem: displayWorkItem,
+    effectiveRepoId,
+    detailsCacheKey,
+    repoPath,
+    sourceContext,
+    projectOrigin,
+    expectedGhAccount,
+    target: operationTarget
+  })
 
   const isIssuePage = workItem?.type === 'issue'
+  const freshness = usePrDetailsFreshness(snapshotKey ? cachedEntry : undefined, detailsCacheKey)
 
   return {
     targetContext,
@@ -322,6 +321,7 @@ export function useGitHubWorkItemDetails({
     invalidateCurrentDetailsCache,
     handlePRFileViewedChange,
     pendingViewedPaths,
-    isIssuePage
+    isIssuePage,
+    freshness
   }
 }

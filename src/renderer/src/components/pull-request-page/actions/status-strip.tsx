@@ -1,5 +1,5 @@
 import React from 'react'
-import { ChevronDown, ExternalLink, GitMerge, LoaderCircle, Wrench } from 'lucide-react'
+import { Check, ChevronDown, ExternalLink, GitMerge, LoaderCircle, Wrench } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -25,6 +25,62 @@ import type { PRCheckDetail } from '../../../../../shared/github/checks/check-ty
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { getSolidStateTone } from '../presentation/state-badge'
 import type { PullRequestStateActions } from './pull-request-state-actions'
+import type { PrDetailsFreshness } from '@/components/github-item-dialog/load-item-details/use-pr-details-freshness'
+import { formatTimeAgo } from '@/components/right-sidebar/ai-vault/session-list/ai-vault-session-time'
+import type { Translate } from '@/i18n/use-translate'
+
+function FreshnessNote({
+  freshness,
+  onRetry,
+  t
+}: {
+  freshness: NonNullable<PrDetailsFreshness>
+  onRetry?: () => void
+  t: Translate
+}): React.JSX.Element {
+  const age = formatTimeAgo(freshness.fetchedAt, t).toLowerCase()
+  if (freshness.state === 'updated') {
+    return (
+      <span className="flex shrink-0 items-center gap-1 text-muted-foreground" role="status">
+        <Check className="size-3.5" aria-hidden />
+        {t('auto.components.PullRequestPage.statusUpdated', 'Updated')}
+      </span>
+    )
+  }
+  const refreshing = freshness.state === 'refreshing'
+  const tooltip = refreshing
+    ? t(
+        'auto.components.PullRequestPage.statusRefreshingTooltip',
+        'Showing a saved copy from {{age}} while Orca checks GitHub. Merge waits for the check.',
+        { age }
+      )
+    : t(
+        'auto.components.PullRequestPage.statusSavedTooltip',
+        'This is a saved copy; the last check with GitHub failed. Click to try again.'
+      )
+  const label = refreshing ? (
+    <span className="flex shrink-0 items-center gap-1 text-muted-foreground" role="status">
+      <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
+      {t('auto.components.PullRequestPage.statusRefreshing', 'Refreshing…')}
+    </span>
+  ) : (
+    <button
+      type="button"
+      className="shrink-0 text-muted-foreground underline-offset-2 hover:underline"
+      onClick={onRetry}
+    >
+      {t('auto.components.PullRequestPage.statusSaved', 'Saved {{age}}', { age })}
+    </button>
+  )
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{label}</TooltipTrigger>
+      <TooltipContent side="bottom" sideOffset={6}>
+        {tooltip}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
 
 const DOT_TONE: Record<HostedReviewMergeTone, string> = {
   neutral: 'bg-muted-foreground',
@@ -41,7 +97,9 @@ export function PRStatusStrip({
   actions,
   canFixChecks,
   fixChecksPending,
-  onFixChecks
+  onFixChecks,
+  freshness = null,
+  onRetryFreshness
 }: {
   item: GitHubWorkItem
   localState: GitHubWorkItem['state']
@@ -52,10 +110,16 @@ export function PRStatusStrip({
   /** A Fix checks request or launch is in flight. */
   fixChecksPending: boolean
   onFixChecks: () => void
+  /** Set while the state, head and checks shown are a saved copy not yet confirmed by GitHub. */
+  freshness?: PrDetailsFreshness
+  onRetryFreshness?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const actionItem = { ...item, state: localState }
-  const { canMutateState, canMergeWithRepoContext, mergeMethods } = actions
+  const { canMutateState, mergeMethods } = actions
+  // Why: merging on a saved copy could act on a head or checks GitHub no longer has; wait for the read.
+  const unconfirmed = freshness?.state === 'refreshing' || freshness?.state === 'stale'
+  const canMergeWithRepoContext = actions.canMergeWithRepoContext && !unconfirmed
 
   // Why: merged, closed and draft reuse the header chip's fill so both read as the same state.
   let dotClass = getSolidStateTone(actionItem)
@@ -235,7 +299,8 @@ export function PRStatusStrip({
       )
   }
 
-  const needsRepo = localState !== 'merged' && localState !== 'closed' && !canMergeWithRepoContext
+  const needsRepo =
+    localState !== 'merged' && localState !== 'closed' && !actions.canMergeWithRepoContext
   const labelNode = <span className="min-w-0 truncate text-foreground">{label}</span>
 
   return (
@@ -256,6 +321,7 @@ export function PRStatusStrip({
           {t('auto.components.PullRequestPage.statusNeedsLocalRepo', 'Needs a local repo')}
         </span>
       ) : null}
+      {freshness ? <FreshnessNote freshness={freshness} onRetry={onRetryFreshness} t={t} /> : null}
       <span className="min-w-0 flex-1" />
       <div className="flex min-w-0 items-center justify-end gap-2">{trailing}</div>
     </div>
