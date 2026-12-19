@@ -87,6 +87,15 @@ export async function readDocPreviewTerminalFile(
     call('files.resolveTerminalPath', { worktree: owner.worktreeSelector, pathText })
 
   const resolution = await resolve(absolutePath)
+  // Why: every host answers a missing file with exists: false; only a file that exists lacks a target on an old host.
+  if (
+    typeof resolution === 'object' &&
+    resolution !== null &&
+    'exists' in resolution &&
+    resolution.exists === false
+  ) {
+    throw new Error('Not found')
+  }
   const target =
     typeof resolution === 'object' && resolution !== null && 'openTarget' in resolution
       ? resolution.openTarget
