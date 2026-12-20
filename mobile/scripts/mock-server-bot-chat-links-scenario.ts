@@ -136,7 +136,7 @@ export function handleMockBotChatLinksRequest(
   if (!enabled) {
     return false
   }
-  const params = (request.params ?? {}) as Record<string, unknown>
+  const params = request.params ?? {}
   switch (request.method) {
     case 'status.get':
       respond(
