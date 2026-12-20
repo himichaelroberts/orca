@@ -1,5 +1,5 @@
-// What an item row shows once expanded, as an ordered list of sections. Its pull request leads; later
-// sections (fields, goals, sub-agents) join this list after it.
+// What an item row shows once expanded, as an ordered list of sections. Its pull request leads, then its
+// worker's workspace; later sections (fields, goals, sub-agents) join this list after them.
 import { Fragment } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -7,6 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { BotItemPrSection } from './BotItemPrSection'
+import { BotItemWorkspaceSection } from './BotItemWorkspaceSection'
 
 /** `tabbable`: the row is in the Tab order; a long group's other rows keep their controls out of it. */
 type BotItemPanelContext = { item: BotItem; now: number; tabbable: boolean }
@@ -19,6 +20,10 @@ const SECTIONS: readonly BotItemPanelSection[] = [
     render: ({ item, now, tabbable }) => (
       <BotItemPrSection links={item.links} now={now} tabbable={tabbable} />
     )
+  },
+  {
+    id: 'workspace',
+    render: ({ item, tabbable }) => <BotItemWorkspaceSection item={item} tabbable={tabbable} />
   }
 ]
 

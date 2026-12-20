@@ -1,5 +1,6 @@
 import { Suspense, useMemo } from 'react'
-import { Files, GitBranch, ListChecks } from 'lucide-react'
+import { ArrowLeft, Files, GitBranch, ListChecks } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useWorktreeById } from '@/store/workspaces/selection/use-selected-worktree'
@@ -15,6 +16,7 @@ import {
 } from '@/components/right-sidebar/panel-target/panel-target'
 import { AgentSessionHistoryIcon } from '@/components/right-sidebar/activity-bar/agent-session-history-icon'
 import { useBotForWorkspace } from '../bot-workspace'
+import { revealExpandedBotItem } from '../items/use-bot-items-expanded'
 import { useBotProjectRoots } from './use-bot-project-roots'
 import { BotProjectRootPicker } from './BotProjectRootPicker'
 import { BotProjectUnavailable } from './BotProjectUnavailable'
@@ -110,11 +112,24 @@ function BotProject({
   ]
   // A root with no Git shows Files in place of its Git tabs.
   const shown = tabs.some((entry) => entry.id === tab) ? tab : 'explorer'
+  const origin = pinned?.origin
   const select = (root: BotProjectRoot): void =>
     setTarget(root.kind === 'home' ? null : { homeWorktreeId, rootKey: root.key })
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 pt-2">
+        {origin ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="self-start"
+            onClick={() => returnToItem(bot, origin)}
+          >
+            <ArrowLeft />
+            {t('bots.project.backToItem', 'Item #{{number}}', { number: origin.itemNumber })}
+          </Button>
+        ) : null}
         <BotProjectRootPicker
           roots={roots}
           selected={selected}
@@ -157,6 +172,14 @@ function BotProject({
       )}
     </div>
   )
+}
+
+/** Back to the bot's Items tab with the item expanded where it was. */
+function returnToItem(bot: Bot, origin: { itemUid: string; itemNumber: number }): void {
+  revealExpandedBotItem(bot.id, { uid: origin.itemUid, number: origin.itemNumber })
+  const state = useAppStore.getState()
+  state.setRightSidebarTab('bot-activity')
+  state.setRightSidebarOpen(true)
 }
 
 function unavailableReason(

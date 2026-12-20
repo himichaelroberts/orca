@@ -35,7 +35,8 @@ import { botItemGroupName } from '../../../../../shared/bots/bot-item-status-nam
 import { botItemsByBot, setBotItemsStatus } from './use-bot-items'
 import { useBotItemSnoozing, type BotItemSnoozing } from './BotItemSnooze'
 import { BotItemRowsWindow } from './BotItemRowsWindow'
-import { useBotItemsExpanded } from './use-bot-items-expanded'
+import { BotItemBotContext } from './bot-item-bot-context'
+import { useBotItemsExpanded, useRevealExpandedBotItem } from './use-bot-items-expanded'
 import { useBotItemGroupBack } from './use-bot-item-group-back'
 import {
   BOT_ITEMS_SCROLLER_ATTR,
@@ -85,7 +86,7 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
   const t = useTranslate()
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [anchor, setAnchor] = useState<string | null>(null)
-  const { expanded, expand } = useBotItemsExpanded()
+  const { expanded, expand } = useBotItemsExpanded(owner.foldKey)
   const ordered = useMemo(() => BOT_ITEM_GROUP_IDS.flatMap((id) => groups[id]), [groups])
   // Every row's number column fits the widest number, so titles start in one column at #100 too.
   const numberColumn = useMemo(
@@ -105,6 +106,7 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
   // The scroller and this list, attached as the list mounts (before it's painted): the scroller by its
   // mark, since its own ref is set only after this list's effects. Nothing renders again for it.
   const listRef = useRef<HTMLDivElement | null>(null)
+  useRevealExpandedBotItem(owner.foldKey, listRef, ordered)
   const viewport = useBotItemsViewport()
   useLayoutEffect(() => {
     const list = listRef.current
@@ -203,10 +205,10 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
     </div>
   )
   return (
-    <>
+    <BotItemBotContext.Provider value={botOf}>
       {props.allClear}
       {list}
-    </>
+    </BotItemBotContext.Provider>
   )
 }
 
