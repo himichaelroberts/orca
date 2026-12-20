@@ -1,7 +1,9 @@
-# Sourced by the fork scripts: loads the fork identity and the private credentials outside the repo.
+# Sourced by the fork scripts: loads the fork identity, and reads credentials from 1Password into env without touching disk.
+# shellcheck shell=bash disable=SC2034
 FORK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MOBILE_DIR="$(dirname "$FORK_DIR")"
 REPO_DIR="$(dirname "$MOBILE_DIR")"
+# Local state only (the gateway's SQLite, the release's app.json backup); credentials never go here.
 CONFIG_DIR="${ORCA_FORK_IOS_CONFIG_DIR:-$HOME/.config/orca-fork-ios}"
 
 die() {
@@ -12,18 +14,38 @@ die() {
 set -a
 # shellcheck source=ios-identity.env
 . "$FORK_DIR/ios-identity.env"
-[ -f "$CONFIG_DIR/credentials.env" ] || die "missing $CONFIG_DIR/credentials.env (see mobile/FORK.md)"
-# shellcheck disable=SC1091
-. "$CONFIG_DIR/credentials.env"
 set +a
 
-require_vars() {
-  local name
-  for name in "$@"; do
-    [ -n "${!name:-}" ] || die "$name is not set in $CONFIG_DIR/credentials.env"
-  done
+mkdir -p "$CONFIG_DIR" && chmod 700 "$CONFIG_DIR"
+
+op_ref() {
+  printf 'op://%s/%s/%s' "$ORCA_FORK_OP_VAULT" "$ORCA_FORK_OP_ITEM" "$1"
 }
 
-require_file() {
-  [ -f "$1" ] || die "missing $1 (see mobile/FORK.md)"
+op_cli() {
+  if [ -n "$ORCA_FORK_OP_ACCOUNT" ]; then
+    op --account "$ORCA_FORK_OP_ACCOUNT" "$@"
+  else
+    op "$@"
+  fi
+}
+
+# Usage: op_load VAR=field-or-file ... Reads every reference once, up front, and dies naming the first that fails.
+op_load() {
+  command -v op >/dev/null 2>&1 ||
+    die "1Password CLI 'op' not found; install it (brew install 1password-cli) and see mobile/FORK.md"
+  local account_hint=""
+  [ -n "$ORCA_FORK_OP_ACCOUNT" ] && account_hint=" --account $ORCA_FORK_OP_ACCOUNT"
+  op_cli whoami >/dev/null 2>&1 ||
+    die "1Password CLI is not signed in; run 'op signin$account_hint' (or turn on 1Password app integration) and retry"
+
+  local pair name ref value
+  for pair in "$@"; do
+    name="${pair%%=*}"
+    ref="$(op_ref "${pair#*=}")"
+    value="$(op_cli read "$ref")" || die "could not read $ref from 1Password (see mobile/FORK.md)"
+    [ -n "$value" ] || die "$ref is empty in 1Password"
+    printf -v "$name" '%s' "$value"
+    export "${name?}"
+  done
 }

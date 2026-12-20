@@ -7,43 +7,81 @@ because Stably's gateway holds an APNs key for `com.stably.orca.mobile` only.
 
 The repo keeps upstream's identity. The fork identity comes from env, so upstream merges stay clean:
 
-| Setting           | Where it is set                                              | Upstream default when unset         |
-| ----------------- | ------------------------------------------------------------ | ----------------------------------- |
-| Bundle id         | `IOS_BUNDLE_IDENTIFIER` in `mobile/fork/ios-identity.env`    | `com.stably.orca.mobile` (app.json) |
-| Home-screen name  | `ORCA_IOS_DISPLAY_NAME` in the same file                     | the Expo `name` "Orca"              |
-| Apple team id     | `APPLE_TEAM_ID` in `~/.config/orca-fork-ios/credentials.env` | CI secret                           |
-| APNs topic        | the gateway script sets it to the bundle id                  | `com.stably.orca.mobile`            |
-| TestFlight groups | `IOS_TESTFLIGHT_GROUPS`, upstream lanes only                 | `peeps`                             |
+| Setting           | Where it is set                                           | Upstream default when unset         |
+| ----------------- | --------------------------------------------------------- | ----------------------------------- |
+| Bundle id         | `IOS_BUNDLE_IDENTIFIER` in `mobile/fork/ios-identity.env` | `com.stably.orca.mobile` (app.json) |
+| Home-screen name  | `ORCA_IOS_DISPLAY_NAME` in the same file                  | the Expo `name` "Orca"              |
+| Apple team id     | `APPLE_TEAM_ID` in the 1Password item (below)             | CI secret                           |
+| APNs topic        | the gateway script sets it to the bundle id               | `com.stably.orca.mobile`            |
+| TestFlight groups | `IOS_TESTFLIGHT_GROUPS`, upstream lanes only              | `peeps`                             |
 
 Never push a `mobile-ios-v*` tag to the fork. That tag triggers upstream's release workflow, which
 has no secrets here and would fail.
 
 ## One-time setup
 
-Do these in order. Put every file under `~/.config/orca-fork-ios/`, never in the repo:
+Every credential lives in one 1Password item. The scripts read it with the 1Password CLI (`op`)
+when they start, straight into their environment. No key or id is ever written to disk, so delete
+each `.p8` from `~/Downloads` once it is attached to the item.
+
+`~/.config/orca-fork-ios/` holds only local data: the gateway's SQLite database in `push-data/`,
+and a backup of `app.json` while a release runs. Scripts create it on first run.
+
+### The 1Password item
+
+Create it as you go through steps 1 to 5. It is a Secure Note, by default named `Orca Fork iOS` in
+the `Private` vault, with these fields. Field names must match exactly, and must sit in the item's
+default section, not in a named section:
+
+| Field name       | Kind       | Value                                                          | Step |
+| ---------------- | ---------- | -------------------------------------------------------------- | ---- |
+| `APPLE_TEAM_ID`  | text       | Team ID, from developer.apple.com, Account, Membership details | 1    |
+| `APNS_KEY_ID`    | text       | Key ID of the APNs auth key                                    | 2    |
+| `apns-key.p8`    | attachment | the APNs auth key file, `AuthKey_<KEY ID>.p8`, renamed         | 2    |
+| `ASC_KEY_ID`     | text       | Key ID of the App Store Connect API key                        | 4    |
+| `ASC_ISSUER_ID`  | text       | Issuer ID from the top of the API keys page                    | 4    |
+| `asc-api-key.p8` | attachment | the App Store Connect API key file, renamed                    | 4    |
+
+In the 1Password app, add each id as a text field labelled with its field name, and attach each
+key as a file renamed to the name in the table. Or create the whole item from the CLI once you have both keys:
 
 ```sh
-mkdir -p ~/.config/orca-fork-ios && chmod 700 ~/.config/orca-fork-ios
+op item create --category "Secure Note" --vault Private --title "Orca Fork iOS" \
+  'APPLE_TEAM_ID[text]=<team id>' 'APNS_KEY_ID[text]=<apns key id>' \
+  'ASC_KEY_ID[text]=<asc key id>' 'ASC_ISSUER_ID[text]=<issuer id>' \
+  'apns-key.p8[file]=/path/to/AuthKey_<apns key id>.p8' \
+  'asc-api-key.p8[file]=/path/to/AuthKey_<asc key id>.p8'
 ```
 
-When you finish, the folder holds:
-
-```
-~/.config/orca-fork-ios/
-  credentials.env    # the four ids below
-  asc-api-key.p8     # App Store Connect API key (step 4)
-  apns-key.p8        # APNs auth key (step 2)
-  push-data/         # the gateway's SQLite database, created on first start
-```
-
-`credentials.env` holds:
+Then check every reference. Each id prints its value, and each key prints its first PEM line:
 
 ```sh
-APPLE_TEAM_ID=XXXXXXXXXX   # Membership details in developer.apple.com
-ASC_KEY_ID=XXXXXXXXXX      # step 4
-ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  # step 4
-APNS_KEY_ID=XXXXXXXXXX     # step 2
+op read "op://Private/Orca Fork iOS/APPLE_TEAM_ID"
+op read "op://Private/Orca Fork iOS/APNS_KEY_ID"
+op read "op://Private/Orca Fork iOS/apns-key.p8" | head -1
+op read "op://Private/Orca Fork iOS/ASC_KEY_ID"
+op read "op://Private/Orca Fork iOS/ASC_ISSUER_ID"
+op read "op://Private/Orca Fork iOS/asc-api-key.p8" | head -1
 ```
+
+### The 1Password CLI
+
+Install it with `brew install 1password-cli`. In the 1Password app, open Settings, then Developer,
+and turn on **Integrate with 1Password CLI**, so `op` unlocks with Touch ID. If `op whoami` says
+you are not signed in, run `op signin`. Each script checks `op whoami` before reading.
+
+The vault, item and account come from env, with defaults in `mobile/fork/ios-identity.env`:
+
+| Variable               | Default         | Use                                                                                                 |
+| ---------------------- | --------------- | --------------------------------------------------------------------------------------------------- |
+| `ORCA_FORK_OP_VAULT`   | `Private`       | the vault that holds the item                                                                       |
+| `ORCA_FORK_OP_ITEM`    | `Orca Fork iOS` | the item's name                                                                                     |
+| `ORCA_FORK_OP_ACCOUNT` | unset           | passed as `op --account` when set; use it when several 1Password accounts are signed in on this Mac |
+
+Each script reads only what it needs, once, when it starts. The release reads `APPLE_TEAM_ID`,
+`ASC_KEY_ID`, `ASC_ISSUER_ID` and `asc-api-key.p8`. The gateway reads `APPLE_TEAM_ID`,
+`APNS_KEY_ID` and `apns-key.p8`. If a read fails, the script stops and names the `op://`
+reference that failed.
 
 ### 1. Register the bundle id (5 min)
 
@@ -53,14 +91,16 @@ Choose App IDs, then App, and fill in:
 - **Bundle ID:** Explicit, `com.himichaelroberts.orca`.
 - **Capabilities:** tick **Push Notifications**.
 
+Your Team ID is under Account, then Membership details. Put it in `APPLE_TEAM_ID`.
+
 ### 2. Create the APNs auth key (5 min)
 
-In Keys, click +. Name it, tick **Apple Push Notifications service (APNs)** and continue. If the
-portal asks which environment, choose **Sandbox & Production**, or Production. TestFlight builds
-use production APNs.
+In Certificates, Identifiers & Profiles, open Keys and click +. Name it, tick **Apple Push
+Notifications service (APNs)** and continue. If the portal asks which environment, choose
+**Sandbox & Production**, or Production. TestFlight builds use production APNs.
 
-Download the key. You can download it only once. Save it as
-`~/.config/orca-fork-ios/apns-key.p8`, and put its Key ID in `APNS_KEY_ID`.
+Download the key. You can download it only once. Attach it to the item as `apns-key.p8`, put its
+Key ID in `APNS_KEY_ID`, and delete the downloaded file.
 
 ### 3. Create the App Store Connect app record (5 min)
 
@@ -76,11 +116,11 @@ You never submit this record for review.
 
 ### 4. Create the App Store Connect API key (5 min)
 
-In Users and Access, open Integrations, then App Store Connect API, then Team Keys, then +. Give it
-the **App Manager** role.
+In App Store Connect, open Users and Access, then Integrations, then App Store Connect API, then
+Team Keys, then +. Give it the **App Manager** role.
 
-Download it once and save it as `~/.config/orca-fork-ios/asc-api-key.p8`. Put the Key ID in
-`ASC_KEY_ID`, and the Issuer ID from the top of that page in `ASC_ISSUER_ID`.
+Download it once. Attach it to the item as `asc-api-key.p8`, put the Key ID in `ASC_KEY_ID` and
+the Issuer ID from the top of that page in `ASC_ISSUER_ID`, and delete the downloaded file.
 
 The release script uses this key to read the latest build number and to upload. It does not use it
 for signing.
@@ -125,7 +165,7 @@ mobile/fork/release-ios.sh
 
 The script runs these steps:
 
-1. Loads the fork identity and your credentials.
+1. Loads the fork identity, and reads the four release credentials from 1Password.
 2. Picks the next TestFlight build number for `com.himichaelroberts.orca`.
 3. Runs `expo prebuild --clean`, with production APNs and the fork bundle id and name.
 4. Installs CocoaPods.
@@ -153,6 +193,10 @@ mobile/fork/push-gateway.sh
 
 It listens on `http://127.0.0.1:8787`. Set `ORCA_FORK_PUSH_PORT` to use another port. The first
 start installs and builds `cloud/`. After that, set `ORCA_FORK_PUSH_SKIP_BUILD=1` to start faster.
+
+It reads the APNs key and ids from 1Password when it starts. To start it without APNs, for
+example to test pairing, set `ORCA_FORK_PUSH_ALLOW_NO_APNS=1`; it then skips 1Password, and iOS
+pushes fail.
 
 Node listens on every interface, not only loopback. Every route except `/health` and `/ready`
 needs a signed host session, and a host can push only to devices that it registered itself.
@@ -193,7 +237,8 @@ environment. That route is untested.
    notification, and the next counters line shows `delivery_sent`. If the gateway logs
    `orca_push_delivery_failed`,
    look at its reason:
-   - `apns_not_configured`: the gateway started without `apns-key.p8`.
+   - `apns_not_configured`: the gateway started with `ORCA_FORK_PUSH_ALLOW_NO_APNS=1`, so without
+     the APNs key.
    - A topic or token error: the build's bundle id and the gateway topic differ.
 
 If the phone registered while the desktop was pointed at another gateway, unpair it and pair it
