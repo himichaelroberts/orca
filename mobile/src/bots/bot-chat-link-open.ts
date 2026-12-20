@@ -9,7 +9,11 @@ import { readHostMethodReply } from '../host-screen/sidebar-feed/host-sidebar-fe
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
-import { botLinkUnreachableLine } from './bot-link-copy'
+import {
+  botLinkOpenFailureLine,
+  botLinkUnreachableLine,
+  botLinkUpdateNeededLine
+} from './bot-link-copy'
 
 const chatOpen = bindDeferredRpcOperation(
   defineRpcOperation({
@@ -45,21 +49,44 @@ function botChatLinkNoAgentLine(t: Translate): string {
   )
 }
 
-/** The session the host shows for one of `botId`'s chats; `missing` when it has no such chat. */
+type ChatOpenFailure = 'missing' | 'older-host' | 'refused' | 'unreachable'
+
+// A host before phones could call bots.chats.open refuses it by name (forbidden), or never had it.
+const OLDER_HOST_CODES: ReadonlySet<string> = new Set(['forbidden', 'method_not_found'])
+
+/** The session the host shows for one of `botId`'s chats, or why it showed none. */
 async function openedChatSession(
   client: RpcClient,
   botId: string,
   chatId: string
-): Promise<{ sessionId: string } | 'missing' | 'unreachable'> {
+): Promise<{ sessionId: string } | ChatOpenFailure> {
   try {
     const reply = await chatOpen.request(client, { bot: botId, chatId })
     if (!reply.ok) {
-      return reply.error.code === 'invalid_argument' ? 'missing' : 'unreachable'
+      const { code } = reply.error
+      return code === 'invalid_argument'
+        ? 'missing'
+        : OLDER_HOST_CODES.has(code)
+          ? 'older-host'
+          : 'refused'
     }
     const answer = readHostMethodReply(reply, chatOpen.interpret)
-    return answer.kind === 'answered' ? { sessionId: answer.value.sessionId } : 'unreachable'
+    return answer.kind === 'answered' ? { sessionId: answer.value.sessionId } : 'refused'
   } catch {
     return 'unreachable'
+  }
+}
+
+function chatOpenFailureLine(t: Translate, failure: ChatOpenFailure): string {
+  switch (failure) {
+    case 'missing':
+      return botChatLinkMissingLine(t)
+    case 'older-host':
+      return botLinkUpdateNeededLine(t, [], getUiIntlLocale())
+    case 'refused':
+      return botLinkOpenFailureLine(t, undefined)
+    case 'unreachable':
+      return botLinkUnreachableLine(t, [], getUiIntlLocale())
   }
 }
 
@@ -92,11 +119,8 @@ export async function readBotChatLinkTarget<B extends LinkBot>(
       : { kind: 'failed', line: botChatLinkMissingLine(t) }
   }
   const opened = await openedChatSession(client, botId, link.chat)
-  if (opened === 'missing') {
-    return { kind: 'failed', line: botChatLinkMissingLine(t) }
-  }
-  if (opened === 'unreachable') {
-    return { kind: 'failed', line: botLinkUnreachableLine(t, [], getUiIntlLocale()) }
+  if (typeof opened === 'string') {
+    return { kind: 'failed', line: chatOpenFailureLine(t, opened) }
   }
   return other
     ? { kind: 'elsewhere', bot: other, sessionId: opened.sessionId }

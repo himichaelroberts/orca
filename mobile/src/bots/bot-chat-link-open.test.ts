@@ -60,7 +60,11 @@ describe('readBotChatLinkTarget', () => {
     expect((await read({ chat: ID, botId: 'bot_gone' })).target).toEqual(missing)
     expect((await read({ chat: ID }, { ok: false, code: 'forbidden' })).target).toEqual({
       kind: 'failed',
-      line: 'bots.link.unreachableUnnamed'
+      line: 'bots.link.updateNeededUnnamed'
+    })
+    expect((await read({ chat: ID }, { ok: false, code: 'internal_error' })).target).toEqual({
+      kind: 'failed',
+      line: 'bots.link.chatOpenFailedUnnamed'
     })
     expect((await read({ chat: ID }, undefined, null)).target).toEqual({
       kind: 'failed',

@@ -64,14 +64,21 @@ const CHATS: MockChat[] = [
 const tabId = (chat: MockChat): string => structuredAgentSessionTabId(chat.sessionId)
 
 let activeSession = HOME_SESSION
+// The side chat starts closed: opening its link gives its tab back, as the host's bots.chats.open does.
+let openSessions = new Set([HOME_SESSION])
+let tabsVersion = 1
+let tabsStream: { id: string; respond: Respond } | null = null
 
 export function resetMockBotChatLinks(): void {
   activeSession = HOME_SESSION
+  openSessions = new Set([HOME_SESSION])
+  tabsVersion = 1
+  tabsStream = null
 }
 
 function tabsResult(version: number): RuntimeMobileSessionTabsResult {
   const active = CHATS.find((chat) => chat.sessionId === activeSession) ?? CHATS[0]!
-  const tabs = CHATS.map((chat) => ({
+  const tabs = CHATS.filter((chat) => openSessions.has(chat.sessionId)).map((chat) => ({
     type: 'agent-session' as const,
     id: tabId(chat),
     title: chat.title,
@@ -171,10 +178,11 @@ export function handleMockBotChatLinksRequest(
       )
       return true
     case 'session.tabs.list':
-      respond(success(request.id, tabsResult(1)))
+      respond(success(request.id, tabsResult(tabsVersion)))
       return true
     case 'session.tabs.subscribe':
-      respond(success(request.id, { type: 'snapshot', ...tabsResult(1) }, true))
+      tabsStream = { id: request.id, respond }
+      respond(success(request.id, { type: 'snapshot', ...tabsResult(tabsVersion) }, true))
       return true
     case 'session.tabs.unsubscribe':
       respond(success(request.id, { unsubscribed: true }))
@@ -196,6 +204,13 @@ export function handleMockBotChatLinksRequest(
       if (!chat) {
         respond(failure(request.id, 'invalid_argument', `Ola has no chat ${chatId}.`))
         return true
+      }
+      if (!openSessions.has(chat.sessionId)) {
+        openSessions.add(chat.sessionId)
+        tabsVersion += 1
+        tabsStream?.respond(
+          success(tabsStream.id, { type: 'updated', ...tabsResult(tabsVersion) }, true)
+        )
       }
       respond(success(request.id, { sessionId: chat.sessionId }))
       return true
