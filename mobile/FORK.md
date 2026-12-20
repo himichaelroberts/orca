@@ -43,15 +43,18 @@ default section, not in a named section:
 | `asc-api-key.p8` | attachment | the App Store Connect API key file, renamed                    | 4    |
 
 In the 1Password app, add each id as a text field labelled with its field name, and attach each
-key as a file renamed to the name in the table. Or create the whole item from the CLI once you have both keys:
+key as a file renamed to the name in the table. Or create the whole item from the CLI once you
+have both keys:
 
 ```sh
 op item create --category "Secure Note" --vault Private --title "Orca Fork iOS" \
   'APPLE_TEAM_ID[text]=<team id>' 'APNS_KEY_ID[text]=<apns key id>' \
   'ASC_KEY_ID[text]=<asc key id>' 'ASC_ISSUER_ID[text]=<issuer id>' \
-  'apns-key.p8[file]=/path/to/AuthKey_<apns key id>.p8' \
-  'asc-api-key.p8[file]=/path/to/AuthKey_<asc key id>.p8'
+  'apns-key\.p8[file]=/path/to/AuthKey_<apns key id>.p8' \
+  'asc-api-key\.p8[file]=/path/to/AuthKey_<asc key id>.p8'
 ```
+
+The backslash before each `.p8` stops `op` reading the dot as a section separator.
 
 Then check every reference. Each id prints its value, and each key prints its first PEM line:
 
@@ -67,8 +70,9 @@ op read "op://Private/Orca Fork iOS/asc-api-key.p8" | head -1
 ### The 1Password CLI
 
 Install it with `brew install 1password-cli`. In the 1Password app, open Settings, then Developer,
-and turn on **Integrate with 1Password CLI**, so `op` unlocks with Touch ID. If `op whoami` says
-you are not signed in, run `op signin`. Each script checks `op whoami` before reading.
+and turn on **Integrate with 1Password CLI**, so `op` unlocks with Touch ID. When a read fails,
+the script runs `op whoami` to tell you whether the CLI is signed out, in which case run
+`op signin`, or the reference is wrong.
 
 The vault, item and account come from env, with defaults in `mobile/fork/ios-identity.env`:
 
@@ -82,6 +86,10 @@ Each script reads only what it needs, once, when it starts. The release reads `A
 `ASC_KEY_ID`, `ASC_ISSUER_ID` and `asc-api-key.p8`. The gateway reads `APPLE_TEAM_ID`,
 `APNS_KEY_ID` and `apns-key.p8`. If a read fails, the script stops and names the `op://`
 reference that failed.
+
+If you set up the fork before this item existed, `~/.config/orca-fork-ios/` still holds
+`credentials.env`, `asc-api-key.p8` and `apns-key.p8`. Delete them once every `op read` above
+works. The scripts no longer read them.
 
 ### 1. Register the bundle id (5 min)
 
