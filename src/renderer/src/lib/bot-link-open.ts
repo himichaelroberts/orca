@@ -29,25 +29,15 @@ import {
 } from './bot-catalog-snapshot'
 import { openBotHome, openBotHomeTab, refreshBots } from './bot-catalog'
 import { botHostTarget, botTarget } from './bot-hosts'
-import {
-  activateAiVaultStructuredSession,
-  structuredSessionOpenFeedback
-} from './agent-session/open/activate-ai-vault-structured-session'
-import { pairedBotThreadOpenDeps } from './agent-session/open/open-existing-structured-session'
-import { activateStructuredAgentSessionById } from './agent-session/structured-agent-session-tab-activation'
 import { isHome } from '../../../shared/bots/bot-homes'
 import type { BotDeepLink } from '../../../shared/bot-deep-link'
-import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
-import { getRuntimeEnvironmentRegistration } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
-import { getRuntimeEnvironmentConnectionGeneration } from '@/store/slices/runtime-status/runtime-status-connection-generation'
 import {
-  bindPendingBotThreadChat,
-  bindPendingBotThreadHost,
   cancelPendingBotThreadOpen,
   runBotThreadOpen
 } from './agent-session/open/bot-thread-open-lifecycle'
+import { revealBotChat } from './bot-chat-reveal'
 import {
   withBotThreadOpenNavigation,
   type BotThreadNavigate
@@ -60,7 +50,7 @@ function sayThreadMissing(): void {
 }
 
 /** Every bot host's answer from the catalog: a disconnected server can't say, an older one can't list. */
-function botLinkHostAnswers(): BotLinkHostAnswer<Bot, ExecutionHostId>[] {
+export function botLinkHostAnswers(): BotLinkHostAnswer<Bot, ExecutionHostId>[] {
   return [
     ...readBotHostIds().map((hostId): BotLinkHostAnswer<Bot, ExecutionHostId> => ({
       hostId,
@@ -81,7 +71,7 @@ function hostNames(hostIds: readonly ExecutionHostId[]): string {
   return hostIds.map((hostId) => selectExecutionHostDisplayLabel(state, hostId)).join(', ')
 }
 
-function sayUnreachable(hostIds: readonly ExecutionHostId[]): void {
+export function sayUnreachable(hostIds: readonly ExecutionHostId[]): void {
   toast.info(
     translate(
       'bots.deepLink.unreachable',
@@ -142,70 +132,22 @@ async function resolveBotLinkHome(
   const resolution = resolveBotLink(botId, botLinkHostAnswers())
   switch (resolution.kind) {
     case 'open': {
-      const { hostId, bot } = resolution.match
+      const { bot } = resolution.match
       if (!link) {
         await openBotHomeTab(bot)
         return
       }
       const { conversation, signal, navigate } = link
-      const target = botTarget(bot)
-      const environmentId = runtimeTargetEnvironmentId(target)
-      const registration = environmentId
-        ? getRuntimeEnvironmentRegistration(environmentId)
-        : undefined
-      const currentPairing = (): boolean =>
-        !environmentId || getRuntimeEnvironmentRegistration(environmentId) === registration
-      if (environmentId) {
-        const connection = getRuntimeEnvironmentConnectionGeneration(environmentId)
-        bindPendingBotThreadHost(
-          signal,
-          () =>
-            currentPairing() &&
-            getRuntimeEnvironmentConnectionGeneration(environmentId) === connection
-        )
-      }
-      const sessionId =
-        hostId === LOCAL_EXECUTION_HOST_ID ? null : await serverThreadSession(bot, conversation)
-      if (signal.aborted || !currentPairing()) {
-        return
-      }
-      if (!sessionId) {
-        sayThreadMissing()
-        return
-      }
-      const workspaceId = folderWorkspaceKey(bot.folderWorkspaceId)
-      bindPendingBotThreadChat(signal, {
-        executionHostId: hostId,
-        worktreeId: workspaceId,
-        sessionId
-      })
-      // Home selects the paired workspace and starts its ordinary tab subscription.
-      if (!navigate(() => openBotHome(bot))) {
-        return
-      }
-      const current = (): boolean => {
-        const { activeWorktreeId, activeWorkspaceExecutionHostId, activeView } =
-          useAppStore.getState()
-        return (
-          !signal.aborted &&
-          currentPairing() &&
-          activeWorktreeId === workspaceId &&
-          activeWorkspaceExecutionHostId === hostId &&
-          activeView === 'terminal'
-        )
-      }
-      await activateAiVaultStructuredSession(
-        { structuredSession: { workspaceId, sessionId } },
-        {
-          deps: {
-            ...structuredSessionOpenFeedback,
-            ...pairedBotThreadOpenDeps(workspaceId, sessionId, target, signal, current, (args) =>
-              navigate(() => activateStructuredAgentSessionById(args))
-            )
-          },
-          retry: () => openBotLinkHome(botId, conversation)
-        },
-        target
+      await revealBotChat(
+        resolution.match,
+        signal,
+        navigate,
+        async () =>
+          resolution.match.hostId === LOCAL_EXECUTION_HOST_ID
+            ? null
+            : serverThreadSession(bot, conversation),
+        () => openBotLinkHome(botId, conversation),
+        sayThreadMissing
       )
       return
     }
@@ -223,7 +165,7 @@ async function resolveBotLinkHome(
 }
 
 /** Why a link whose bot was found on no one computer opens nothing. */
-function sayNotOpened(
+export function sayNotOpened(
   resolution: Exclude<BotLinkResolution<Bot, ExecutionHostId>, { kind: 'open' | 'missing' }>
 ): void {
   switch (resolution.kind) {

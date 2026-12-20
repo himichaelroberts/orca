@@ -1,6 +1,7 @@
 // `orca bot chats` as text: each chat's id first (all `--chat` takes), then its title, when it was
-// last active, and its last exchange, as `orca worktree ps` shows an agent's.
+// last active, its last exchange, as `orca worktree ps` shows an agent's, and the link that opens it.
 import { BOT_CHAT_ID_PREFIX, type BotChatRow } from '../../shared/bots/bot-chat-row'
+import { BOT_HOME_CHAT, botChatReference } from '../../shared/bots/bot-chat-references'
 import { botAddressArgument } from '../../shared/bot-roster'
 import { ago, oneLine } from '../workspaces/worktree-ps-format'
 
@@ -20,6 +21,11 @@ function formatChat(chat: BotChatRow, address: string, now: number): string {
         : '(untitled)'
   const asked = oneLine(chat.lastAsked)
   const said = oneLine(chat.lastSaid)
+  // The current Home is linked as Home, so the link follows it when a new Home Chat replaces it.
+  const link =
+    ownerHome && !chat.closed
+      ? botChatReference('Home Chat', BOT_HOME_CHAT)
+      : botChatReference(title || 'chat', chat.id)
   return [
     [
       `${BOT_CHAT_ID_PREFIX}${chat.id}`,
@@ -29,7 +35,8 @@ function formatChat(chat: BotChatRow, address: string, now: number): string {
       ...(ownerHome && !chat.closed ? [`<- where --to ${address} lands`] : [])
     ].join('  '),
     ...(asked ? [`  last asked: ${asked}`] : []),
-    ...(said ? [`  last said:  ${said}`] : [])
+    ...(said ? [`  last said:  ${said}`] : []),
+    ...(link ? [`  link as:    ${link}`] : [])
   ].join('\n')
 }
 
@@ -42,7 +49,8 @@ export function formatBotChats(result: BotChatsResult, now = Date.now()): string
     ...result.chats.map((chat) => formatChat(chat, address, now)),
     [
       "Titles only help match your owner's words; if more than one chat fits, ask them which.",
-      `Ask one: orca orchestration send --to ${address} --chat <id> --type question|handoff --subject '<text>'`
+      `Ask one: orca orchestration send --to ${address} --chat <id> --type question|handoff --subject '<text>'`,
+      'Point your owner at one in an Orca reply with its link as line; the words are yours to choose.'
     ].join('\n')
   ].join('\n\n')
 }
