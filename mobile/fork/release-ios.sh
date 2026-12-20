@@ -3,11 +3,12 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-require_vars APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID
-asc_key="$CONFIG_DIR/asc-api-key.p8"
-require_file "$asc_key"
-ASC_API_KEY_P8="$(base64 -i "$asc_key" | tr -d '\n')"
+op_load APPLE_TEAM_ID=APPLE_TEAM_ID ASC_KEY_ID=ASC_KEY_ID ASC_ISSUER_ID=ASC_ISSUER_ID asc_key_pem=asc-api-key.p8
+# fastlane takes the key base64-encoded; encode it in memory and drop the PEM.
+# shellcheck disable=SC2154 # asc_key_pem is set by op_load
+ASC_API_KEY_P8="$(printf '%s\n' "$asc_key_pem" | base64 | tr -d '\n')"
 export ASC_API_KEY_P8
+unset asc_key_pem
 
 # Use full Xcode without touching the system-wide xcode-select choice.
 if [ -z "${DEVELOPER_DIR:-}" ]; then

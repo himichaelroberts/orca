@@ -13,17 +13,10 @@ export ORCA_PUSH_APNS_TOPIC="$IOS_BUNDLE_IDENTIFIER"
 export ORCA_PUSH_FCM_PROJECT_ID=orca-fork-no-fcm
 unset ORCA_PUSH_DATABASE_URL
 
-apns_key="$CONFIG_DIR/apns-key.p8"
-if [ -f "$apns_key" ]; then
-  require_vars APPLE_TEAM_ID APNS_KEY_ID
-  ORCA_PUSH_APNS_KEY="$(cat "$apns_key")"
-  export ORCA_PUSH_APNS_KEY
-  export ORCA_PUSH_APNS_KEY_ID="$APNS_KEY_ID"
-  export ORCA_PUSH_APPLE_TEAM_ID="$APPLE_TEAM_ID"
-elif [ "${ORCA_FORK_PUSH_ALLOW_NO_APNS:-}" = "1" ]; then
-  echo "warning: $apns_key not found; starting without APNs, so iOS pushes will fail" >&2
+if [ "${ORCA_FORK_PUSH_ALLOW_NO_APNS:-}" = "1" ]; then
+  echo "warning: ORCA_FORK_PUSH_ALLOW_NO_APNS=1; starting without APNs, so iOS pushes will fail" >&2
 else
-  die "missing $apns_key (set ORCA_FORK_PUSH_ALLOW_NO_APNS=1 to start without it)"
+  op_load ORCA_PUSH_APPLE_TEAM_ID=APPLE_TEAM_ID ORCA_PUSH_APNS_KEY_ID=APNS_KEY_ID ORCA_PUSH_APNS_KEY=apns-key.p8
 fi
 
 cd "$REPO_DIR/cloud"
