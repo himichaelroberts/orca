@@ -6775,7 +6775,9 @@
       "needsNewerOrca": "Abrir este link requer uma versão mais recente.",
       "itemNotOpened": "Não é possível abrir isto",
       "itemNotOwner": "Este trabalho é acompanhado no Orca do proprietário. Só o proprietário do agente pode abri-lo.",
-      "itemMissing": "Esse item não está neste computador."
+      "itemMissing": "Esse item não está neste computador.",
+      "chatMissing": "Esse chat não está disponível. Pode ter sido excluído ou pertencer a outro agente.",
+      "chatNoAgent": "Este link de chat não indica nenhum agente. Abra-o a partir dos chats desse agente ou copie o link novamente."
     },
     "activity": {
       "loading": "Carregando atividade…",

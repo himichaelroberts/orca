@@ -1,6 +1,10 @@
 import type { PhrasingContent } from 'mdast'
 import { Fragment, type ReactNode } from 'react'
 import type { TextProps } from 'react-native'
+import {
+  parseBotChatTarget,
+  type BotChatReference
+} from '../../../../../src/shared/bots/bot-chat-references'
 import { botItemReferenceNumber } from '../../../../../src/shared/bots/bot-item-references'
 import { openExternalLink } from '../../../platform/external-links/external-link'
 import {
@@ -19,6 +23,8 @@ export type MarkdownInlineContext = {
   onOpenFile?: (pathText: string) => void
   // `item:<n>` links call this in a bot's chat; omit to keep them words.
   onOpenItem?: (number: number) => void
+  // `chat:<id>` links call this in a session; omit to keep them words.
+  onOpenChat?: (chat: BotChatReference) => void
   // Web links other than mail go here; the screen decides where they open.
   onOpenLink: (url: string) => void
   /** Host-confirmed paths are already links in the tree; draw no others. */
@@ -35,7 +41,7 @@ type SpanStyle = TextProps['style']
 // Send web/mail links to system handler; desktop-compatible file:/scheme-less targets go to onOpenFile.
 export function openMarkdownHref(
   href: string,
-  ctx: Pick<MarkdownInlineContext, 'onOpenFile' | 'onOpenItem' | 'onOpenLink'>
+  ctx: Pick<MarkdownInlineContext, 'onOpenFile' | 'onOpenItem' | 'onOpenChat' | 'onOpenLink'>
 ): void {
   const route = routeMarkdownHref(href)
   if (route.kind === 'web') {
@@ -53,6 +59,9 @@ export function openMarkdownHref(
   }
   if (route.kind === 'item') {
     ctx.onOpenItem?.(route.number)
+  }
+  if (route.kind === 'chat') {
+    ctx.onOpenChat?.(route.chat)
   }
 }
 
@@ -165,8 +174,10 @@ function renderPhrasing(
         : renderInlineCode(key, node.value, ctx, outer)
     case 'link': {
       const only = node.children.length === 1 ? node.children[0] : undefined
-      // `item:<n>` where nothing opens items stays words, as desktop draws it.
-      const inert = !ctx.onOpenItem && botItemReferenceNumber(node.url) !== null
+      // `item:<n>` or `chat:<id>` where nothing opens them stays words, as desktop draws items.
+      const inert =
+        (!ctx.onOpenItem && botItemReferenceNumber(node.url) !== null) ||
+        (!ctx.onOpenChat && parseBotChatTarget(node.url) !== null)
       if (only?.type === 'inlineCode') {
         return renderInlineCode(
           key,

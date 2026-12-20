@@ -6271,7 +6271,9 @@
       "needsNewerOrca": "Opening this link needs a newer version.",
       "itemNotOpened": "Can’t open this",
       "itemNotOwner": "This work is tracked in its owner’s Orca. Only the agent’s owner can open it.",
-      "itemMissing": "That item isn’t on this computer."
+      "itemMissing": "That item isn’t on this computer.",
+      "chatMissing": "That chat isn’t available. It may have been deleted, or it belongs to another agent.",
+      "chatNoAgent": "This chat link names no agent. Open it from that agent’s chats, or copy the link again."
     },
     "activity": {
       "loading": "Loading activity…",

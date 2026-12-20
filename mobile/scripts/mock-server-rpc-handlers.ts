@@ -8,6 +8,10 @@ import {
   type TerminalQuickCommandMutation
 } from '../../src/shared/terminal/quick-commands/terminal-quick-commands'
 import type { TerminalQuickCommand } from '../../src/shared/terminal/quick-commands/terminal-quick-command-types'
+import {
+  handleMockBotChatLinksRequest,
+  resetMockBotChatLinks
+} from './mock-server-bot-chat-links-scenario'
 import { handleMockFilePreviewRequest } from './mock-server-file-preview-data'
 import { handleMockForkedChatsRequest } from './mock-server-forked-chats-scenario'
 import { handleMockGitRequest, resetMockGitState } from './mock-server-git-state'
@@ -27,6 +31,7 @@ import { createMockRepos, createMockWorktrees, readScenarioNumber } from './mobi
 export type MockRequestOptions = {
   nativeChat?: MockNativeChatOptions
   forkedChats?: boolean
+  botChatLinks?: boolean
 }
 
 const MOCK_REPO_COUNT = readScenarioNumber('MOCK_REPO_COUNT', 2)
@@ -66,6 +71,7 @@ export function resetMockHostState(): void {
   resetMockAccountSubscriptions()
   resetMockAccountState()
   resetMockNativeChatState()
+  resetMockBotChatLinks()
 }
 
 export type RpcRequest = {
@@ -151,6 +157,7 @@ export function handleRequest(
   // Each returns false for methods it does not own; first owner wins.
   if (
     handleMockForkedChatsRequest(request, respond, success, options?.forkedChats) ||
+    handleMockBotChatLinksRequest(request, respond, success, error, options?.botChatLinks) ||
     handleMockGitRequest(request, respond, success) ||
     handleMockFilePreviewRequest(request, respond, success, error) ||
     handleMockAccountRequest(request, respond, success, error) ||

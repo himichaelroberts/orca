@@ -6528,7 +6528,9 @@
       "needsNewerOrca": "打开此链接需要更新的版本。",
       "itemNotOpened": "无法打开",
       "itemNotOwner": "此工作记录在其所有者的 Orca 中。只有该智能体的所有者才能打开。",
-      "itemMissing": "该事项不在此电脑上。"
+      "itemMissing": "该事项不在此电脑上。",
+      "chatMissing": "该聊天不可用。它可能已被删除，或属于另一个智能体。",
+      "chatNoAgent": "此聊天链接未指明智能体。请从该智能体的聊天中打开，或重新复制链接。"
     },
     "activity": {
       "loading": "正在加载活动…",

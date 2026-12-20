@@ -6840,7 +6840,9 @@
       "needsNewerOrca": "開啟此連結需要更新的版本。",
       "itemNotOpened": "無法開啟此項目",
       "itemNotOwner": "此工作由其擁有者的 Orca 追蹤。只有代理程式的擁有者可以開啟。",
-      "itemMissing": "該項目不在這台電腦上。"
+      "itemMissing": "該項目不在這台電腦上。",
+      "chatMissing": "該聊天無法使用。它可能已被刪除，或屬於另一個代理程式。",
+      "chatNoAgent": "此聊天連結未指明代理程式。請從該代理程式的聊天中開啟，或重新複製連結。"
     },
     "activity": {
       "loading": "正在載入活動…",

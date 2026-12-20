@@ -7142,7 +7142,9 @@
       "needsNewerOrca": "Bu bağlantıyı açmak daha yeni bir sürüm gerektirir.",
       "itemNotOpened": "Bu açılamıyor",
       "itemNotOwner": "Bu iş, sahibinin Orca’sında izleniyor. Yalnızca ajanın sahibi açabilir.",
-      "itemMissing": "O öğe bu bilgisayarda yok."
+      "itemMissing": "O öğe bu bilgisayarda yok.",
+      "chatMissing": "Bu sohbet kullanılamıyor. Silinmiş olabilir veya başka bir ajana ait olabilir.",
+      "chatNoAgent": "Bu sohbet bağlantısı bir ajan belirtmiyor. Bağlantıyı o ajanın sohbetlerinden açın veya yeniden kopyalayın."
     },
     "settings": {
       "remove": "Kaldır",

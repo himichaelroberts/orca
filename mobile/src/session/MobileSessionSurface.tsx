@@ -8,12 +8,14 @@ import { MobileSessionHeader } from './MobileSessionHeader'
 import { MobileSessionSheets } from './MobileSessionSheets'
 import { MobileWorkerAutoCloseStrip } from './tabs/MobileWorkerAutoCloseStrip'
 import {
+  BotChatLinkOpenContext,
   BotChatOpenContext,
   BotItemNumberOpenContext,
   BotItemOpenContext,
   BotPanelOpenContext
 } from '../bots/bot-item-open'
 import { openBotChatTab } from './bot-chat-tab-open'
+import { useMobileBotChatLinkOpen } from './use-mobile-bot-chat-link-open'
 import { useResponsiveLayout } from '../layout/responsive-layout'
 import { MobileSessionSidebar } from './tabs/MobileSessionSidebar'
 import { MobileSessionSidebarStage } from './tabs/MobileSessionSidebarStage'
@@ -82,6 +84,7 @@ export function MobileSessionSurface({ controller }: { controller: MobileSession
       ),
     [homeChatId, sessionTabs, activeSessionTabId, switchSessionTab, openNativeSession, worktreeId]
   )
+  const openChatLink = useMobileBotChatLinkOpen(controller)
   return (
     <View ref={setMobileSessionRootRef} style={styles.container}>
       <MobileSessionSidebarStage
@@ -105,21 +108,23 @@ export function MobileSessionSurface({ controller }: { controller: MobileSession
             connectionIssue={connectionIssue}
           />
           <MobileWorkerAutoCloseStrip controller={controller} />
-          {/* A chat's item chips and `item:<n>` links open the item's page in the bot panel. */}
+          {/* A chat's item chips and `item:<n>` links open the item's page in the bot panel; `chat:` links a chat. */}
           <BotItemOpenContext.Provider value={openItem}>
             <BotItemNumberOpenContext.Provider value={openItemNumber}>
               <BotChatOpenContext.Provider value={openChat}>
-                <BotPanelOpenContext.Provider value={panelOpener}>
-                  <SidebarPageDragContext.Provider value={sidebar.pageDrag}>
-                    {/* Split pane headings read their agent marks from the bar's summaries. */}
-                    <MobileSessionTabSummariesContext.Provider value={summaries}>
-                      <MobileSessionContentRow
-                        controller={controller}
-                        connectionIssue={connectionIssue}
-                      />
-                    </MobileSessionTabSummariesContext.Provider>
-                  </SidebarPageDragContext.Provider>
-                </BotPanelOpenContext.Provider>
+                <BotChatLinkOpenContext.Provider value={openChatLink}>
+                  <BotPanelOpenContext.Provider value={panelOpener}>
+                    <SidebarPageDragContext.Provider value={sidebar.pageDrag}>
+                      {/* Split pane headings read their agent marks from the bar's summaries. */}
+                      <MobileSessionTabSummariesContext.Provider value={summaries}>
+                        <MobileSessionContentRow
+                          controller={controller}
+                          connectionIssue={connectionIssue}
+                        />
+                      </MobileSessionTabSummariesContext.Provider>
+                    </SidebarPageDragContext.Provider>
+                  </BotPanelOpenContext.Provider>
+                </BotChatLinkOpenContext.Provider>
               </BotChatOpenContext.Provider>
             </BotItemNumberOpenContext.Provider>
           </BotItemOpenContext.Provider>

@@ -6775,7 +6775,9 @@
       "needsNewerOrca": "L’ouverture de ce lien nécessite une version plus récente.",
       "itemNotOpened": "Impossible d’ouvrir cet élément",
       "itemNotOwner": "Ce travail est suivi dans l’Orca de son propriétaire. Seul le propriétaire de l’agent peut l’ouvrir.",
-      "itemMissing": "Cet élément ne se trouve pas sur cet ordinateur."
+      "itemMissing": "Cet élément ne se trouve pas sur cet ordinateur.",
+      "chatMissing": "Cette conversation n’est pas disponible. Elle a peut-être été supprimée ou appartient à un autre agent.",
+      "chatNoAgent": "Ce lien de conversation ne nomme aucun agent. Ouvrez-le depuis les conversations de cet agent ou copiez à nouveau le lien."
     },
     "activity": {
       "loading": "Chargement de l’activité…",
