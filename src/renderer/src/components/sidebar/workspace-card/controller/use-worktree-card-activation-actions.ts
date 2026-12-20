@@ -6,6 +6,7 @@ import '@/diagnostics/crash-reporting/crash-diagnostics'
 import { recordRendererCrashBreadcrumb } from '../../../../diagnostics/crash-reporting/crash-breadcrumb-recorder'
 import { activateWorktreeFromSidebar } from '@/lib/workspace/activation/sidebar-worktree-activation'
 import { isEventTargetInsideCurrentTarget } from './worktree-card-dom-events'
+import { useWorktreeOpenInPlace } from './worktree-open-in-place'
 import {
   noteWorktreeRowHoverEnd,
   noteWorktreeRowHoverStart,
@@ -51,6 +52,7 @@ export function useWorktreeCardActivationActions({
   > &
   Pick<LinkedDetails, 'isDeleting'>) {
   const worktreeRef = useRef(worktree)
+  const openInPlace = useWorktreeOpenInPlace()
   useLayoutEffect(() => {
     worktreeRef.current = worktree
   }, [worktree])
@@ -85,6 +87,11 @@ export function useWorktreeCardActivationActions({
         event.stopPropagation()
         return
       }
+      if (openInPlace) {
+        onWorktreeCardClick?.()
+        openInPlace.open(worktreeRef.current)
+        return
+      }
       onWorktreeCardClick?.()
       // Use shared activation so sidebar navigation participates in back/forward history.
       recordRendererCrashBreadcrumb('sidebar_worktree_activate', {
@@ -114,7 +121,8 @@ export function useWorktreeCardActivationActions({
       onActivate,
       onWorktreeCardClick,
       onImmediateActivate,
-      onSelectionGesture
+      onSelectionGesture,
+      openInPlace
     ]
   )
 
@@ -142,13 +150,15 @@ export function useWorktreeCardActivationActions({
         event.altKey ||
         isActive ||
         isDeleting ||
-        isSshDisconnected
+        isSshDisconnected ||
+        // A click here shows it in place, so there is no terminal to warm.
+        openInPlace
       ) {
         return
       }
       noteWorktreeRowPress(worktree.id)
     },
-    [isActive, isDeleting, isSshDisconnected, worktree.id]
+    [isActive, isDeleting, isSshDisconnected, openInPlace, worktree.id]
   )
 
   const handlePointerLeave = useCallback(() => {

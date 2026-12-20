@@ -1,3 +1,4 @@
+import type { BotItem } from './bot-items'
 import type { Bot } from './bot-record-schemas'
 import type { Project, ProjectHostSetup } from '../project/project-types'
 import type { Repo } from '../repository/repo-types'
@@ -123,4 +124,42 @@ export function resolveBotProjectRoots(args: {
     })
   }
   return roots
+}
+
+/** A finished worker whose worktree is gone, kept beside the live ones until its PR merges or closes. */
+export type BotRemovedWorkerRow = {
+  key: string
+  worktreeId: string
+  itemNumber: number
+  pr: { number: number; url: string; state: 'open' | 'draft'; title: string | null }
+}
+
+/** From the bot's items: each worker PR read for a worktree that no longer exists, while still open. */
+export function botRemovedWorkerRows(
+  items: readonly Pick<BotItem, 'number' | 'links'>[],
+  liveWorktreeIds: ReadonlySet<string>
+): BotRemovedWorkerRow[] {
+  const rows = new Map<string, BotRemovedWorkerRow>()
+  for (const item of items) {
+    for (const link of item.links) {
+      const pr = link.kind === 'dispatch' ? link.pr : null
+      const worktreeId = pr?.shown ? pr.worktreeId : null
+      if (
+        !pr?.shown ||
+        !worktreeId ||
+        liveWorktreeIds.has(worktreeId) ||
+        rows.has(worktreeId) ||
+        (pr.state !== 'open' && pr.state !== 'draft')
+      ) {
+        continue
+      }
+      rows.set(worktreeId, {
+        key: `removed:${worktreeId}`,
+        worktreeId,
+        itemNumber: item.number,
+        pr: { number: pr.number, url: pr.url, state: pr.state, title: pr.title ?? null }
+      })
+    }
+  }
+  return [...rows.values()]
 }

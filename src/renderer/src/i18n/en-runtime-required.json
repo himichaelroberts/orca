@@ -3620,8 +3620,7 @@
   },
   "dashboard": {
     "sidebar": {
-      "closeActivity": "Turn off activity view",
-      "openActivity": "View activity"
+      "closeActivity": "Turn off activity view"
     }
   },
   "dashboardPopout": {
