@@ -24,7 +24,8 @@ export function PrMarkdown({
     () => ({
       fileLinks: null,
       githubRepo: owner && repo ? { owner, repo } : null,
-      openItem: null
+      openItem: null,
+      openChat: null
     }),
     [owner, repo]
   )

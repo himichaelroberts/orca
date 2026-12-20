@@ -143,6 +143,7 @@ function MobileMarkdownContent({
     chatMath,
     onOpenFile,
     onOpenItem: links?.openItem ?? undefined,
+    onOpenChat: links?.openChat ?? undefined,
     onOpenLink,
     filePathsLinkedInTree: fileLinkExists !== undefined,
     tone,

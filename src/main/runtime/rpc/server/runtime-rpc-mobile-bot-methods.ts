@@ -13,6 +13,8 @@ export const MOBILE_BOT_RPC_METHODS = [
   'bots.chat.reset',
   'bots.chatTree',
   'bots.chats',
+  // An agent's `chat:<id>` link: the host resolves the id and gives the chat's tab back.
+  'bots.chats.open',
   'bots.chats.own',
   'bots.chats.search',
   'bots.chats.seen',

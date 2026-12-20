@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { BotPanelOpen } from './MobileBotPanel'
+import type { BotChatReference } from '../../../src/shared/bots/bot-chat-references'
 
 /** The page one bot item opens on. */
 export const BOT_ITEM_ROUTE = 'bot-item'
@@ -19,6 +20,10 @@ export const BotItemNumberOpenContext = createContext<((number: number) => void)
 export const BotChatOpenContext = createContext<
   ((chat: { chatId: string; home?: true }) => void) | null
 >(null)
+
+/** Opens the chat an agent's `chat:<id>` or `chat:home` link names, read on the chat's computer
+ *  (MobileSessionSurface provides it); null where nothing can open one, so the link stays words. */
+export const BotChatLinkOpenContext = createContext<((chat: BotChatReference) => void) | null>(null)
 
 /** Opens the chat's bot's panel on a page, as Settings › Memory or an automation's editor (MobileSessionSurface
  *  provides it); null where nothing can (an older host), so a card keeps its plain line. */

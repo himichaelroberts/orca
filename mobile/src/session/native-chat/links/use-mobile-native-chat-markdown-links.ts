@@ -29,7 +29,7 @@ import {
   useRecheckNativeChatFileLinksWhenSettled,
   type MobileMarkdownLinks
 } from '../../../components/markdown/links/mobile-markdown-links-context'
-import { BotItemNumberOpenContext } from '../../../bots/bot-item-open'
+import { BotChatLinkOpenContext, BotItemNumberOpenContext } from '../../../bots/bot-item-open'
 import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import type { UnvalidatedRpcRequestPort } from '../../../transport/rpc/unvalidated-rpc-request-port'
 import { isMobileMethodUnavailableError } from '../../../transport/rpc/mobile-method-unavailable'
@@ -295,5 +295,9 @@ export function useMobileNativeChatMarkdownLinks({
   }, [client, asksGithub, worktreeId, worktreeHostId])
 
   const openItem = useContext(BotItemNumberOpenContext)
-  return useMemo(() => ({ fileLinks, githubRepo, openItem }), [fileLinks, githubRepo, openItem])
+  const openChat = useContext(BotChatLinkOpenContext)
+  return useMemo(
+    () => ({ fileLinks, githubRepo, openItem, openChat }),
+    [fileLinks, githubRepo, openItem, openChat]
+  )
 }
