@@ -23927,7 +23927,12 @@
         "orcaSessionIdCopied": "Orca session ID copied",
         "orcaSessionIdCopyFailed": "Unable to copy Orca session ID",
         "orcaSessionIdTooltip": "Orca's ID for this chat, separate from the agent CLI's own session ID. Agents use it to refer to each other through Orca.",
-        "noSessionContext": "No chat context is available."
+        "noSessionContext": "No chat context is available.",
+        "copyChatLink": "Copy Link",
+        "chatLinkTooltip": "A link to this chat. Paste it in another chat in Orca to open this one from there; it keeps working after a rename.",
+        "chatLinkCopied": "Chat link copied",
+        "chatLinkCopyFailed": "Unable to copy link",
+        "backToHomeChat": "Back to Home Chat"
       },
       "dismissDeliveryNotice": "Dismiss",
       "editDeliveryNotice": "Edit",
@@ -34361,6 +34366,10 @@
       "openRootTab": "{{tab}}: {{name}}",
       "removedItem": "Item #{{number}}",
       "removedPr": "removed · #{{number}}"
+    },
+    "chatLink": {
+      "missing": "That chat isn't available. It may have been deleted, or it belongs to another agent.",
+      "noAgent": "This chat link names no agent. Open it from that agent's chats, or copy the link again."
     }
   },
   "plugins": {

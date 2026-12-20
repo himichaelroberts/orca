@@ -3,15 +3,21 @@
 
 const ITEM_TARGET = /^item:([1-9]\d{0,9})$/
 
+/** A title as a link's words: one line, with no bracket that would end them early. */
+export function botLinkWords(title: string): string {
+  return (
+    title
+      .replace(/[[\]]/g, (bracket) => (bracket === '[' ? '(' : ')'))
+      // A backslash would escape what follows it, even the link's closing bracket.
+      .replace(/\\/g, '\\\\')
+      .replace(/\s+/g, ' ')
+      .trim()
+  )
+}
+
 /** The link an agent writes for an item: its title on one line as the words. */
 export function botItemReference(title: string, number: number): string {
-  const words = title
-    .replace(/[[\]]/g, (bracket) => (bracket === '[' ? '(' : ')'))
-    // A backslash would escape what follows it, even the link's closing bracket.
-    .replace(/\\/g, '\\\\')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return `[${words || `#${number}`}](item:${number})`
+  return `[${botLinkWords(title) || `#${number}`}](item:${number})`
 }
 
 /** The item number an `item:<number>` link target names, else null. */
