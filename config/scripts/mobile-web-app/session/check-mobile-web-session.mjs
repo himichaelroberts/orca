@@ -378,6 +378,13 @@ async function runScenario({ scenario, browser, origin, mockHost, artifactsDir }
           subscriptions,
           connection,
           settle,
+          // Saved only when an artifacts dir is given, for showing a scenario's steps.
+          screenshot: async (name) => {
+            if (artifactsDir) {
+              await mkdir(artifactsDir, { recursive: true })
+              await page.screenshot({ path: join(artifactsDir, `${scenario.id}-${name}.png`) })
+            }
+          },
           nextGeneration: () => {
             generation += 1
             return generation

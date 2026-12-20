@@ -219,6 +219,47 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
     }
   },
   {
+    id: 'bot-chat-links',
+    routes: ['/h/[hostId]/session/[worktreeId]'],
+    initialRoute: {
+      pathname: `/h/mock-host/session/${encodeURIComponent('folder:folder-ola')}`,
+      params: { name: 'Ola' }
+    },
+    initialStorage: { 'orca:defaultSessionView': 'chat' },
+    mockOptions: { botChatLinks: true },
+    // Optional chat reads an older host lacks too; the chat falls back without them.
+    allowedUnknownMethods: [
+      'agentSession.commands',
+      'agentSession.modelCatalog',
+      'agentSession.options',
+      'orchestration.workerDockRead',
+      'bots.activity'
+    ],
+    async run(ctx) {
+      const { page, calls } = ctx
+      const shot = (name) => ctx.screenshot(name)
+      await page.getByText('Here are the side chats:').waitFor()
+      await shot('1-home-chat')
+
+      const opened = once(calls, 'bots.chats.open')
+      // The link, not the tab strip's tab of the same name.
+      await page.getByText('iOS Engineer', { exact: true }).last().click()
+      await opened
+      await page.getByText('Side chat ready.', { exact: false }).waitFor()
+      await shot('2-side-chat')
+
+      await page.getByText('Back to Home Chat').last().click()
+      await page.getByText('Here are the side chats:').waitFor()
+      await shot('3-back-home')
+
+      await page.getByText('Old chat', { exact: true }).click()
+      await page.getByText('That chat isn’t available', { exact: false }).waitFor()
+      // The toast fades in; let it land before the picture.
+      await page.waitForTimeout(400)
+      await shot('4-missing-chat')
+    }
+  },
+  {
     id: 'new-workspace',
     routes: ['/h/[hostId]/new-workspace'],
     initialRoute: { pathname: '/h/mock-host/new-workspace' },
