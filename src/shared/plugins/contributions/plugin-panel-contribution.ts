@@ -6,6 +6,7 @@ import {
   pluginPathFieldDoc,
   pluginFieldDoc,
   PLUGIN_PANEL_PATH_ICON_SINCE,
+  PLUGIN_PANEL_RAIL_SINCE,
   PLUGIN_PANEL_WHEN_HIDDEN_SINCE,
   PLUGIN_PANEL_UI_SINCE,
   PLUGIN_SCHEMA_SINCE_V1,
@@ -113,6 +114,36 @@ export const pluginPanelIconSchema = lazyZodSchema(() =>
   z.union([z.enum(PLUGIN_PANEL_ICONS), pluginPanelPathIconSchema])
 )
 
+/** `rail`: a toggle on the left app rail that opens this panel in the right sidebar. */
+export const pluginPanelRailSchema = lazyZodSchema(() =>
+  z
+    .strictObject({
+      title: safePluginDisplayText(z.string().min(1).max(256))
+        .optional()
+        .meta(
+          pluginFieldDoc(
+            "Tooltip and accessible name of the rail button. Defaults to the panel's `title`.",
+            PLUGIN_PANEL_RAIL_SINCE,
+            ['Dashboard']
+          )
+        ),
+      icon: pluginPanelIconSchema
+        .optional()
+        .meta(
+          pluginFieldDoc(
+            "Rail button icon, in the same forms as the panel `icon`. Defaults to the panel's `icon`, then the plugin's `icon` image, then `puzzle`.",
+            PLUGIN_PANEL_RAIL_SINCE,
+            ['gauge']
+          )
+        )
+    })
+    .meta({
+      id: 'PanelRailEntry',
+      description:
+        'A button on the left app rail. A click opens the right sidebar on this panel; a click while it shows the panel closes the sidebar. With sidebar auto-hide on, the sidebar floats in instead. Only enabled plugins show it. Older Orca refuses the field.'
+    })
+)
+
 export const pluginPanelContributionSchema = z
   .object({
     id: pluginIdSchema.meta(
@@ -161,6 +192,16 @@ export const pluginPanelContributionSchema = z
           'What happens to the panel page while it is hidden (another sidebar tab is picked, or the sidebar is closed). `close` (default) closes the page; it loads again when the panel is shown. `keep` keeps the page running, so it comes back without reloading, with its scroll position and inputs. Only `html` panels keep a page: a `components` panel ignores `keep`, with a warning. `keep` is a hint, not a promise: Orca keeps only a few hidden pages and still closes one to make room for another, after it stays hidden for a long time, or when the plugin changes, is disabled or its page crashes. A closed page gets no notice, so save as you go. Do not rely on `document.visibilityState`, `visibilitychange` or slowed timers to learn that the panel is hidden: a kept page may see none of them and keep running at full speed, so keep its background work light. A kept page holds its memory the whole time, so use `keep` only when a reload loses something people care about.',
           PLUGIN_PANEL_WHEN_HIDDEN_SINCE,
           ['keep']
+        )
+      ),
+    rail: z
+      .union([z.literal(true), pluginPanelRailSchema])
+      .optional()
+      .meta(
+        pluginFieldDoc(
+          'Adds a button for this panel to the left app rail. `true` uses the panel title and icon; an object may set `title` and `icon` for the button.',
+          PLUGIN_PANEL_RAIL_SINCE,
+          [true, { icon: 'gauge' }]
         )
       )
   })

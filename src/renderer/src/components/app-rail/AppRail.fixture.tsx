@@ -3,6 +3,7 @@ import { defineFixture } from '../../component-fixtures/component-fixture'
 import { useAppStore } from '@/store'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { AppRail } from './AppRail'
+import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { stubBots } from '../../component-fixtures/fixture-bots'
 import { publishBots } from '@/lib/bot-catalog-snapshot'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
@@ -302,4 +303,52 @@ export const botsCardManyChats = railBotsFixture(836, openHarborCard, {
     title: `Side chat ${index + 1}`,
     runningTotal: index % 4 === 0 ? 1 : 0
   }))
+})
+
+const BOARD_TAB = 'plugin:samples.board/main' as const
+
+// A plugin panel that asked for a rail button, with the right sidebar showing it (the button reads as pressed).
+function seedRailPlugin(): void {
+  echoSettingsWrites({ pluginSystemEnabled: true })
+  usePluginPanelsStore.getState().setPlugins([
+    {
+      pluginKey: 'samples.board',
+      consentFingerprint: 'fixture',
+      name: 'Board',
+      version: '1.0.0',
+      publisher: 'samples',
+      status: 'running',
+      needsReconsent: false,
+      isDev: false,
+      official: false,
+      bundled: false,
+      capabilities: [],
+      panels: [
+        {
+          id: 'main',
+          title: 'Board',
+          icon: 'gauge',
+          tabKey: BOARD_TAB,
+          rail: { title: 'Board' }
+        }
+      ],
+      commands: [],
+      hasWorker: false,
+      restarts: 0
+    }
+  ])
+  useAppStore.setState({ rightSidebarOpen: true, rightSidebarTab: BOARD_TAB })
+}
+
+export const pluginPanelShown = defineFixture({
+  width: 300,
+  setup: seedRailPlugin,
+  render: () => <RailFrame height={TALL_PX} />
+})
+
+export const pluginPanelFolded = defineFixture({
+  width: 420,
+  setup: seedRailPlugin,
+  render: () => <RailFrame height={SHORT_PX} />,
+  interact: () => click('[data-app-rail-item="more"]')
 })

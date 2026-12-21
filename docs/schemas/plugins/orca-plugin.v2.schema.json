@@ -648,6 +648,25 @@
             "close",
             "keep"
           ]
+        },
+        "rail": {
+          "description": "Adds a button for this panel to the left app rail. `true` uses the panel title and icon; an object may set `title` and `icon` for the button.",
+          "x-orca-since": "1.4.301",
+          "examples": [
+            true,
+            {
+              "icon": "gauge"
+            }
+          ],
+          "anyOf": [
+            {
+              "type": "boolean",
+              "const": true
+            },
+            {
+              "$ref": "#/$defs/PanelRailEntry"
+            }
+          ]
         }
       },
       "required": [
@@ -657,6 +676,122 @@
       ],
       "additionalProperties": false,
       "description": "A sidebar panel. Requires the `sandboxed-ui` execution profile or higher."
+    },
+    "PanelRailEntry": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "description": "Tooltip and accessible name of the rail button. Defaults to the panel's `title`.",
+          "x-orca-since": "1.4.301",
+          "examples": [
+            "Dashboard"
+          ],
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "icon": {
+          "description": "Rail button icon, in the same forms as the panel `icon`. Defaults to the panel's `icon`, then the plugin's `icon` image, then `puzzle`.",
+          "x-orca-since": "1.4.301",
+          "examples": [
+            "gauge"
+          ],
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "activity",
+                "bar-chart-3",
+                "bell",
+                "blocks",
+                "book",
+                "bot",
+                "bug",
+                "calendar",
+                "cloud",
+                "code",
+                "database",
+                "file-text",
+                "flag",
+                "folder",
+                "gauge",
+                "globe",
+                "hammer",
+                "layers",
+                "lightbulb",
+                "package",
+                "plug",
+                "puzzle",
+                "rocket",
+                "star",
+                "terminal",
+                "wrench",
+                "zap",
+                "add",
+                "remove",
+                "delete",
+                "edit",
+                "refresh",
+                "search",
+                "settings",
+                "check",
+                "close",
+                "info",
+                "warning",
+                "error",
+                "open-external",
+                "copy",
+                "download",
+                "upload",
+                "play",
+                "pause",
+                "stop",
+                "more",
+                "expand",
+                "collapse",
+                "next",
+                "filter",
+                "branch",
+                "file",
+                "agent",
+                "link"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096,
+                  "pattern": "^[Mm][MmLlHhVvCcSsQqTtAaZz0-9 \\t\\r\\n\\f,.+\\-eE]*$",
+                  "description": "SVG path data (the `d` attribute of one `<path>`)."
+                },
+                "viewBox": {
+                  "description": "Coordinate box of `path`. Defaults to `0 0 24 24`.",
+                  "type": "string",
+                  "pattern": "^0 0 (?:[1-9]\\d{0,2}|10[01]\\d|102[0-4]) (?:[1-9]\\d{0,2}|10[01]\\d|102[0-4])$"
+                },
+                "mode": {
+                  "description": "`stroke` (default) draws the outline 2 units wide with round caps and joins, like Lucide, which suits a viewBox of about 24; validation warns above 48. `fill` fills the shape.",
+                  "type": "string",
+                  "enum": [
+                    "stroke",
+                    "fill"
+                  ]
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false,
+              "x-orca-since": "1.4.274"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "A button on the left app rail. A click opens the right sidebar on this panel; a click while it shows the panel closes the sidebar. With sidebar auto-hide on, the sidebar floats in instead. Only enabled plugins show it. Older Orca refuses the field."
     },
     "CommandContribution": {
       "type": "object",

@@ -107,6 +107,16 @@ export function projectPluginPanelIcon(
   return iconPath ? { iconPath } : {}
 }
 
+/** The panel's rail button, or nothing when the manifest asked for none. */
+export function projectPluginPanelRail(
+  panel: Pick<PluginPanelContribution, 'title' | 'rail'>
+): Pick<PluginHostPanel, 'rail'> {
+  const own = panel.rail === true ? {} : panel.rail
+  return own
+    ? { rail: { title: own.title ?? panel.title, ...projectPluginPanelIcon(own.icon) } }
+    : {}
+}
+
 export async function buildPluginList(
   service: PluginService,
   lock: PluginLockfile,
@@ -230,7 +240,8 @@ export async function buildPluginList(
           title: panel.title,
           ...projectPluginPanelIcon(panel.icon),
           tabKey: pluginPanelTabKey(plugin.pluginKey, panel.id),
-          ...projectPluginPanelRetention(panel)
+          ...projectPluginPanelRetention(panel),
+          ...projectPluginPanelRail(panel)
         })),
         customEditors: plugin.manifest.contributes.customEditors.map((editor, index) => ({
           id: editor.id,

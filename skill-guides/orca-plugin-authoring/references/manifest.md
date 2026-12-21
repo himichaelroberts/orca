@@ -63,6 +63,14 @@ A sidebar panel. Requires the `sandboxed-ui` execution profile or higher.
 - `entry` (string, required, since 1.4.160): What the panel runs: an HTML page for `ui: "html"`, a `.js`/`.mjs` module for `ui: "components"`. Either may instead be a `.ts`/`.tsx`/`.mts`/`.jsx` file, which Orca transpiles when it loads (needs `engines.orca` `>=1.4.246`; an `html` panel then gets a generated page around it). It is trusted code: install panels you trust.
 - `ui` ("html" | "components", since 1.4.246): How the panel draws its UI. `html` (default) shows `entry` as a web page in an isolated frame; `components` runs `entry` as a hidden module and Orca draws the component tree it returns with its own controls.
 - `whenHidden` ("close" | "keep", since 1.4.291): What happens to the panel page while it is hidden (another sidebar tab is picked, or the sidebar is closed). `close` (default) closes the page; it loads again when the panel is shown. `keep` keeps the page running, so it comes back without reloading, with its scroll position and inputs. Only `html` panels keep a page: a `components` panel ignores `keep`, with a warning. `keep` is a hint, not a promise: Orca keeps only a few hidden pages and still closes one to make room for another, after it stays hidden for a long time, or when the plugin changes, is disabled or its page crashes. A closed page gets no notice, so save as you go. Do not rely on `document.visibilityState`, `visibilitychange` or slowed timers to learn that the panel is hidden: a kept page may see none of them and keep running at full speed, so keep its background work light. A kept page holds its memory the whole time, so use `keep` only when a reload loses something people care about.
+- `rail` (true | PanelRailEntry, since 1.4.301): Adds a button for this panel to the left app rail. `true` uses the panel title and icon; an object may set `title` and `icon` for the button.
+
+## PanelRailEntry
+
+A button on the left app rail. A click opens the right sidebar on this panel; a click while it shows the panel closes the sidebar. With sidebar auto-hide on, the sidebar floats in instead. Only enabled plugins show it. Older Orca refuses the field.
+
+- `title` (string, since 1.4.301): Tooltip and accessible name of the rail button. Defaults to the panel's `title`.
+- `icon` (one of activity, bar-chart-3, bell, blocks, book, bot, bug, calendar, cloud, code, database, file-text, flag, folder, gauge, globe, hammer, layers, lightbulb, package, plug, puzzle, rocket, star, terminal, wrench, zap, add, remove, delete, edit, refresh, search, settings, check, close, info, warning, error, open-external, copy, download, upload, play, pause, stop, more, expand, collapse, next, filter, branch, file, agent, link | object, since 1.4.301): Rail button icon, in the same forms as the panel `icon`. Defaults to the panel's `icon`, then the plugin's `icon` image, then `puzzle`.
 
 ## CommandContribution
 

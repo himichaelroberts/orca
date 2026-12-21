@@ -23,13 +23,17 @@ const APP_RAIL_ITEM_IDS = [
   'revealCurrent',
   'account'
 ] as const
-/** A bot avatar's id is `bot:` and its list key, so roving focus and focus recovery treat it like any rail item. */
-export type AppRailItemId = (typeof APP_RAIL_ITEM_IDS)[number] | AppRailBotItemId
+/** A bot avatar's id is `bot:` and its list key, and a plugin panel's button its `plugin:` tab key, so roving focus
+ *  and focus recovery treat them like any rail item. */
+export type AppRailItemId =
+  | (typeof APP_RAIL_ITEM_IDS)[number]
+  | AppRailBotItemId
+  | `plugin:${string}`
 
 export function isAppRailItemId(value: unknown): value is AppRailItemId {
   return (
     APP_RAIL_ITEM_IDS.some((id) => id === value) ||
-    (typeof value === 'string' && value.startsWith('bot:'))
+    (typeof value === 'string' && (value.startsWith('bot:') || value.startsWith('plugin:')))
   )
 }
 

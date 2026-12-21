@@ -20,7 +20,13 @@ export type PluginHostPanel = {
   /** The html panel's manifest set `whenHidden: "keep"`. Absent when it did not, and on older
    *  hosts, which close a hidden panel as before. */
   retainWhenHidden?: true
+  /** The manifest asked for a left-rail button; `title` already falls back to the panel's. Icons
+   *  are the rail's own only: clients fall back to the panel's, then the plugin's image. Absent on
+   *  older hosts, which show no button. */
+  rail?: PluginHostPanelRail
 }
+
+export type PluginHostPanelRail = { title: string } & Pick<PluginHostPanel, 'icon' | 'iconPath'>
 
 /** pending awaits consent; idle defers worker startup; errored exhausted retries or failed startup. */
 export type PluginHostStatus =

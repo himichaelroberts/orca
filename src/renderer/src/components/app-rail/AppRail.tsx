@@ -47,6 +47,12 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { railBotItemId } from './app-rail-bots'
 import { destinationIcon } from './app-rail-destination-icon'
 import { AppRailBots, useAppRailBots } from './use-app-rail-bots'
+import {
+  AppRailPluginPanelButtons,
+  railPluginPanelMoreRows,
+  useAppRailPluginPanels,
+  useShownRailPluginPanel
+} from './AppRailPluginPanels'
 
 /** Icon-only app navigation below the left titlebar; one tab stop, arrow keys move within it. */
 export function AppRail({
@@ -126,13 +132,19 @@ export function AppRail({
   const fixedExtraSlots =
     (activityInbox ? 1 : 0) + (revealCurrentShown ? 1 : 0) + (workspaceBoardShown ? 1 : 0)
   const { bots: railBotList, reader: railBotsReader } = useAppRailBots()
+  // Plugin panel buttons follow the pages and fold with them, from the bottom.
+  const pluginPanels = useAppRailPluginPanels()
+  const shownPluginPanel = useShownRailPluginPanel(pluginPanels)
   const partition = partitionAppRail(
-    shownDestinations.length,
+    shownDestinations.length + pluginPanels.length,
     Math.max(0, capacity - fixedExtraSlots),
     railBotList.length
   )
   const railDestinations = shownDestinations.slice(0, partition.shownDestinations)
   const foldedDestinations = shownDestinations.slice(partition.shownDestinations)
+  const pluginPanelsKept = Math.max(0, partition.shownDestinations - shownDestinations.length)
+  const railPluginPanels = pluginPanels.slice(0, pluginPanelsKept)
+  const foldedPluginPanels = pluginPanels.slice(pluginPanelsKept)
   const railBots = railBotList.slice(0, partition.shownBots)
   const foldedBots = railBotList.slice(partition.shownBots)
   const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
@@ -141,6 +153,7 @@ export function AppRail({
     'workspaces',
     ...(activityInbox ? (['activity'] as const) : []),
     ...railDestinations,
+    ...railPluginPanels.map((panel) => panel.tabKey),
     partition.more ? 'more' : 'customize',
     ...railBots.map((row) => railBotItemId(row.key)),
     ...(revealCurrentShown ? (['revealCurrent'] as const) : []),
@@ -371,20 +384,28 @@ export function AppRail({
               />
             </RailItem>
           ))}
+          <AppRailPluginPanelButtons
+            panels={railPluginPanels}
+            shownTabKey={shownPluginPanel}
+            tabStopItem={tabStopItem}
+          />
           {partition.more ? (
             <AppRailMoreMenu
               tabStop={tabStopItem === 'more'}
               customizeRows={customizeRows}
               bots={foldedBots}
-              destinations={foldedDestinations.map((id) => ({
-                id,
-                label: destinationLabel(id),
-                icon: destinationIcon(id, 14),
-                current: destinationActive(id),
-                // Automations focuses its own title when opened.
-                ownsFocusOnOpen: id === 'automations',
-                onSelect: () => activateRailDestination(id)
-              }))}
+              destinations={[
+                ...foldedDestinations.map((id) => ({
+                  id,
+                  label: destinationLabel(id),
+                  icon: destinationIcon(id, 14),
+                  current: destinationActive(id),
+                  // Automations focuses its own title when opened.
+                  ownsFocusOnOpen: id === 'automations',
+                  onSelect: () => activateRailDestination(id)
+                })),
+                ...railPluginPanelMoreRows(foldedPluginPanels)
+              ]}
             />
           ) : (
             <AppRailCustomizeMenu rows={customizeRows} tabStop={tabStopItem === 'customize'} />
