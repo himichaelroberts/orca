@@ -14,6 +14,7 @@ import {
   RailItem
 } from './AppRailButton'
 import type { AppRailMoreDestination } from './AppRailMoreMenuContent'
+import { navigateFromRail } from './app-rail-navigation'
 import {
   NO_RAIL_PLUGIN_PANELS,
   collectRailPluginPanels,
@@ -102,7 +103,9 @@ export function AppRailPluginPanelButtons({
             tabStop={tabStopItem === panel.tabKey}
             // Why: a click here must not count as outside the floating sidebar, or its own toggle reopens it.
             {...{ [EDGE_SUMMON_TOGGLE_ATTRIBUTE]: '' }}
-            onClick={() => togglePluginPanelFromRail(useAppStore, panel.tabKey)}
+            onClick={() =>
+              navigateFromRail(() => togglePluginPanelFromRail(useAppStore, panel.tabKey))
+            }
           />
         </RailItem>
       ))}
@@ -119,6 +122,6 @@ export function railPluginPanelMoreRows(
     label: panel.title,
     icon: <RailPluginPanelIcon panel={panel} size={14} />,
     current: false,
-    onSelect: () => togglePluginPanelFromRail(useAppStore, panel.tabKey)
+    onSelect: () => navigateFromRail(() => togglePluginPanelFromRail(useAppStore, panel.tabKey))
   }))
 }
